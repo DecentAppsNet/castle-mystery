@@ -1,6 +1,6 @@
 import { assert } from "decent-portal";
 import BrickLayer, { createDefaultBrickLayer } from "./types/BrickLayer";
-import { addBrickToLayer, areBrickCoordinatesValid, findBricksInLayerCuboid } from "./brickUtil";
+import { addBrickToLayer, areBrickCoordinatesValid, findBricksInLayerCuboid, removeBrickFromLayer } from "./brickUtil";
 import BrickKind from "./types/BrickKind";
 import Brick from "./types/Brick";
 import { rand } from "@/common/randUtil";
@@ -9,7 +9,9 @@ import BrickRef from "./types/BrickRef";
 class BrickLayout implements Iterable<BrickRef> {
   private _layers:BrickLayer[];
 
-  constructor() {
+  constructor(private readonly _horizontalDepthShift:number = 0.5, private readonly _verticalDepthShift:number = 0.5) {
+    assert(_horizontalDepthShift > 0 && _horizontalDepthShift < 1);
+    assert(_verticalDepthShift > 0 && _verticalDepthShift < 1);
     this._layers = [];
   }
 
@@ -44,7 +46,7 @@ class BrickLayout implements Iterable<BrickRef> {
     if (!this.isCuboidEmpty(x, y, z, width, depth)) throw Error(`At least one existing brick overlaps brick placement at (${x},${y},${z}).`);
     const brick = { x, y, z, width, depth, kind, randomSalt:rand() };
     const layer = this._getOrAddLayer(y);
-    addBrickToLayer(brick, layer);
+    addBrickToLayer(brick, layer, this._horizontalDepthShift, this._verticalDepthShift);
     return brick;
   }
 
@@ -52,7 +54,7 @@ class BrickLayout implements Iterable<BrickRef> {
     assert(areBrickCoordinatesValid(brick.x, brick.y, brick.z, brick.width, brick.depth));
     const layer = this._layers[brick.y];
     if (!layer) return;
-    layer.bricks = layer.bricks.filter(b => b !== brick);
+    removeBrickFromLayer(brick, layer);
   }
 
   moveBrick(brick:BrickRef, x:number, y:number, z:number) {
@@ -62,7 +64,7 @@ class BrickLayout implements Iterable<BrickRef> {
     const layer = this._getOrAddLayer(y);
     const writable = brick as Brick;
     writable.x = x; writable.y = y; writable.z = z;
-    addBrickToLayer(brick, layer);
+    addBrickToLayer(brick, layer, this._horizontalDepthShift, this._verticalDepthShift);
   }
 }
 
