@@ -1,15 +1,11 @@
 import type Brick from './Brick';
-import BrickRef from './BrickRef';
-
-type SpatialIndex = (BrickRef|undefined)[][];
 
 type BrickLayer = {
-  bricks:Brick[],
-  spatialIndex:SpatialIndex
+  bricks:Brick[]
 }
 
 export function createDefaultBrickLayer():BrickLayer {
-  return { bricks:[], spatialIndex:[] };
+  return { bricks:[] };
 }
 
 export default BrickLayer;

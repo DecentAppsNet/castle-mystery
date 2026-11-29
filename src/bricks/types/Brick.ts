@@ -1,5 +1,4 @@
 import BrickKind from "./BrickKind";
-import BrickRef from "./BrickRef";
 
 type Brick = {
   kind:BrickKind,
@@ -8,8 +7,7 @@ type Brick = {
   y:number,
   z:number,
   width:number,
-  depth:number,
-  occluded:Set<BrickRef>
+  depth:number
 }
 
 export default Brick;
