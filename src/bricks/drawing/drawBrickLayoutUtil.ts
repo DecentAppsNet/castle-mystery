@@ -19,15 +19,18 @@ function _drawBrick(brick:BrickRef, projection:BrickLayoutProjection, context:Ca
   const { width:canvasWidth, height:canvasHeight } = context.canvas;
   const [originX, originY] = projection.canvasOrigin;
   const scale = projection.worldToScreenScale * canvasHeight;
+  const { width, depth } = brick;
+  const x = brick.x + brick.drawOffsetX;
+  const y = brick.y + brick.drawOffsetY;
+  const z = brick.z + brick.drawOffsetZ;
+  const rightX = x + width;
+  const bottomY = y + 1;
+  const nearZ = z + depth;
   const project = (x:number, y:number, z:number):Point => [
     originX * canvasWidth + (x + z * projection.horizontalDepthShift) * scale,
     originY * canvasHeight + (y + z * projection.verticalDepthShift) * scale,
   ];
 
-  const { x, y, z, width, depth } = brick;
-  const rightX = x + width;
-  const bottomY = y + 1;
-  const nearZ = z + depth;
   const farTopLeft = project(x, y, z);
   const farTopRight = project(rightX, y, z);
   const farBottomLeft = project(x, bottomY, z);

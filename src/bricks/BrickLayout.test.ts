@@ -63,4 +63,17 @@ describe("BrickLayout iteration", () => {
     expect(() => layout.addBrick(0, 0, 4)).toThrow(/overlaps/);
     expect(layout.isCuboidEmpty(0, 0, 5, 1, 1)).toBe(true);
   });
+
+  it("sets fractional draw offsets without changing occupancy or paint order", () => {
+    const layout = new BrickLayout();
+    const frontBrick = layout.addBrick(0, 0, 1);
+    const backBrick = layout.addBrick(0, 0, 0);
+
+    expect(backBrick).toMatchObject({ drawOffsetX:0, drawOffsetY:0, drawOffsetZ:0 });
+    layout.setBrickDrawOffsets(backBrick, 0.25, -2.5, 3.75);
+
+    expect(backBrick).toMatchObject({ x:0, y:0, z:0, drawOffsetX:0.25, drawOffsetY:-2.5, drawOffsetZ:3.75 });
+    expect(layout.findBricksInCuboid(0, 0, 0, 1, 1)).toEqual([backBrick]);
+    expect([...layout]).toEqual([backBrick, frontBrick]);
+  });
 });

@@ -7,7 +7,10 @@ type Brick = {
   y:number,
   z:number,
   width:number,
-  depth:number
+  depth:number,
+  drawOffsetX:number,
+  drawOffsetY:number,
+  drawOffsetZ:number
 }
 
 export default Brick;

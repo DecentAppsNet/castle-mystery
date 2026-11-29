@@ -51,10 +51,17 @@ class BrickLayout implements Iterable<BrickRef> {
     assert(areBrickCoordinatesValid(x, y, z, width, depth));
     // The problem below is really a debug error, but safer to do a runtime check rather than an assertion that compiles out.
     if (!this.isCuboidEmpty(x, y, z, width, depth)) throw Error(`At least one existing brick overlaps brick placement at (${x},${y},${z}).`);
-    const brick = { x, y, z, width, depth, kind, randomSalt:rand() };
+    const brick:Brick = { x, y, z, width, depth, kind, randomSalt:rand(), drawOffsetX:0, drawOffsetY:0, drawOffsetZ:0 };
     const layer = this._getOrAddLayer(y);
     addBrickToLayer(brick, layer, this._horizontalDepthShift, this._verticalDepthShift);
     return brick;
+  }
+
+  setBrickDrawOffsets(brick:BrickRef, drawOffsetX:number, drawOffsetY:number, drawOffsetZ:number) {
+    const writable = brick as Brick;
+    writable.drawOffsetX = drawOffsetX;
+    writable.drawOffsetY = drawOffsetY;
+    writable.drawOffsetZ = drawOffsetZ;
   }
 
   removeBrick(brick:BrickRef) {

@@ -1,6 +1,16 @@
 import { assert } from "decent-portal";
 import BrickLayout from "./BrickLayout";
 import { areBrickCoordinatesValid } from "./brickUtil";
+import { rand } from "@/common/randUtil";
+import BrickRef from "./types/BrickRef";
+
+const X_JIGGLE_RANGE = .1, Z_JIGGLE_RANGE = .1;
+
+function _jiggleBrick(brick:BrickRef, layout:BrickLayout) {
+  const dx = rand() * X_JIGGLE_RANGE - (X_JIGGLE_RANGE / 2);
+  const dz = rand() * Z_JIGGLE_RANGE - (Z_JIGGLE_RANGE / 2);
+  layout.setBrickDrawOffsets(brick, dx, 0, dz);
+}
 
 export function addBrickFloor(floorX:number, floorY:number, floorZ:number, floorWidth:number, floorDepth:number, layout:BrickLayout) {
   const BRICK_WIDTH = 2, HALF_BRICK_WIDTH = 1, BRICK_DEPTH = 1;
@@ -33,9 +43,11 @@ export function addBrickFloorWithBrickSize(floorX:number, floorY:number, floorZ:
       const pieceLength = runOffset === 0 && stripI % 2 === 1 && stagger > 0 ? stagger : brickLength;
       const clippedPieceLength = Math.min(pieceLength, runLength - runOffset);
       if (staggerColumns) {
-        layout.addBrick(floorX + stripOffset, floorY, floorZ + runOffset, clippedStripSize, clippedPieceLength);
+        const brick = layout.addBrick(floorX + stripOffset, floorY, floorZ + runOffset, clippedStripSize, clippedPieceLength);
+        _jiggleBrick(brick, layout);
       } else {
-        layout.addBrick(floorX + runOffset, floorY, floorZ + stripOffset, clippedPieceLength, clippedStripSize);
+        const brick = layout.addBrick(floorX + runOffset, floorY, floorZ + stripOffset, clippedPieceLength, clippedStripSize);
+        _jiggleBrick(brick, layout);
       }
       runOffset += clippedPieceLength;
     }
