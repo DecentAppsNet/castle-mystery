@@ -1,10 +1,6 @@
 import BrickLayer from "./types/BrickLayer";
 import BrickRef from "./types/BrickRef";
 
-function _isPositiveInteger(value:number):boolean {
-  return Number.isInteger(value) && value >= 0;
-}
-
 function _isPositiveNonZeroInteger(value:number):boolean {
   return Number.isInteger(value) && value > 0;
 }
@@ -68,7 +64,7 @@ export function removeBrickFromLayer(brick:BrickRef, layer:BrickLayer) {
 }
 
 export function areBrickCoordinatesValid(x:number, y:number, z:number, width:number = 1, depth:number = 1) {
-  return _isPositiveInteger(x) && _isPositiveInteger(y) && _isPositiveInteger(z) &&
+  return Number.isInteger(x) && Number.isInteger(y) && Number.isInteger(z) &&
       _isPositiveNonZeroInteger(width) && _isPositiveNonZeroInteger(depth);
 }
 

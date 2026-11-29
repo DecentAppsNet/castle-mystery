@@ -7,35 +7,42 @@ import { rand } from "@/common/randUtil";
 import BrickRef from "./types/BrickRef";
 
 class BrickLayout implements Iterable<BrickRef> {
-  private _layers:BrickLayer[];
+  private readonly _layers = new Map<number, BrickLayer>();
+  private _layersInPaintOrder:BrickLayer[] = [];
 
   constructor(private readonly _horizontalDepthShift:number = 0.5, private readonly _verticalDepthShift:number = 0.5) {
     assert(_horizontalDepthShift > 0 && _horizontalDepthShift < 1);
     assert(_verticalDepthShift > 0 && _verticalDepthShift < 1);
-    this._layers = [];
   }
 
   *[Symbol.iterator]():IterableIterator<BrickRef> {
-    for (const layer of this._layers) {
-      if (layer) yield* layer.bricks;
+    for (const layer of this._layersInPaintOrder) {
+      yield* layer.bricks;
     }
   }
 
   private _getOrAddLayer(y:number):BrickLayer {
-    if (!this._layers[y]) this._layers[y] = createDefaultBrickLayer();
-    return this._layers[y];
+    const existingLayer = this._layers.get(y);
+    if (existingLayer) return existingLayer;
+
+    const layer = createDefaultBrickLayer();
+    this._layers.set(y, layer);
+    this._layersInPaintOrder = [...this._layers]
+      .sort(([firstY], [secondY]) => secondY - firstY)
+      .map(([, brickLayer]) => brickLayer);
+    return layer;
   }
 
   findBricksInCuboid(x:number, y:number, z:number, width:number, depth:number):Brick[] {
     assert(areBrickCoordinatesValid(x, y, z, width, depth));
-    const layer = this._layers[y];
+    const layer = this._layers.get(y);
     if (!layer) return [];
     return findBricksInLayerCuboid(layer, x, z, width, depth);
   }
 
   isCuboidEmpty(x:number, y:number, z:number, width:number, depth:number):boolean {
     assert(areBrickCoordinatesValid(x, y, z, width, depth));
-    const layer = this._layers[y];
+    const layer = this._layers.get(y);
     if (!layer) return true;
     return findBricksInLayerCuboid(layer, x, z, width, depth, false).length === 0;
   }
@@ -52,7 +59,7 @@ class BrickLayout implements Iterable<BrickRef> {
 
   removeBrick(brick:BrickRef) {
     assert(areBrickCoordinatesValid(brick.x, brick.y, brick.z, brick.width, brick.depth));
-    const layer = this._layers[brick.y];
+    const layer = this._layers.get(brick.y);
     if (!layer) return;
     removeBrickFromLayer(brick, layer);
   }
