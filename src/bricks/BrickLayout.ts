@@ -1,0 +1,69 @@
+import { assert } from "decent-portal";
+import BrickLayer, { createDefaultBrickLayer } from "./types/BrickLayer";
+import { addBrickToLayer, areBrickCoordinatesValid, findBricksInLayerCuboid } from "./brickUtil";
+import BrickKind from "./types/BrickKind";
+import Brick from "./types/Brick";
+import { rand } from "@/common/randUtil";
+import BrickRef from "./types/BrickRef";
+
+class BrickLayout implements Iterable<BrickRef> {
+  private _layers:BrickLayer[];
+
+  constructor() {
+    this._layers = [];
+  }
+
+  *[Symbol.iterator]():IterableIterator<BrickRef> {
+    for (const layer of this._layers) {
+      if (layer) yield* layer.bricks;
+    }
+  }
+
+  private _getOrAddLayer(y:number):BrickLayer {
+    if (!this._layers[y]) this._layers[y] = createDefaultBrickLayer();
+    return this._layers[y];
+  }
+
+  findBricksInCuboid(x:number, y:number, z:number, width:number, depth:number):Brick[] {
+    assert(areBrickCoordinatesValid(x, y, z, width, depth));
+    const layer = this._layers[y];
+    if (!layer) return [];
+    return findBricksInLayerCuboid(layer, x, z, width, depth);
+  }
+
+  isCuboidEmpty(x:number, y:number, z:number, width:number, depth:number):boolean {
+    assert(areBrickCoordinatesValid(x, y, z, width, depth));
+    const layer = this._layers[y];
+    if (!layer) return true;
+    return findBricksInLayerCuboid(layer, x, z, width, depth, false).length === 0;
+  }
+
+  addBrick(x:number, y:number, z:number, width:number = 1, depth:number = 1, kind:BrickKind = 'limestone'):BrickRef {
+    assert(areBrickCoordinatesValid(x, y, z, width, depth));
+    // The problem below is really a debug error, but safer to do a runtime check rather than an assertion that compiles out.
+    if (!this.isCuboidEmpty(x, y, z, width, depth)) throw Error(`At least one existing brick overlaps brick placement at (${x},${y},${z}).`);
+    const brick = { x, y, z, width, depth, kind, randomSalt:rand() };
+    const layer = this._getOrAddLayer(y);
+    addBrickToLayer(brick, layer);
+    return brick;
+  }
+
+  removeBrick(brick:BrickRef) {
+    assert(areBrickCoordinatesValid(brick.x, brick.y, brick.z, brick.width, brick.depth));
+    const layer = this._layers[brick.y];
+    if (!layer) return;
+    layer.bricks = layer.bricks.filter(b => b !== brick);
+  }
+
+  moveBrick(brick:BrickRef, x:number, y:number, z:number) {
+    assert(areBrickCoordinatesValid(x, y, z, brick.width, brick.depth));
+    this.removeBrick(brick);
+    if (!this.isCuboidEmpty(x, y, z, brick.width, brick.depth)) throw Error(`At least one existing brick overlaps brick placement at (${x},${y},${z}).`);
+    const layer = this._getOrAddLayer(y);
+    const writable = brick as Brick;
+    writable.x = x; writable.y = y; writable.z = z;
+    addBrickToLayer(brick, layer);
+  }
+}
+
+export default BrickLayout;
