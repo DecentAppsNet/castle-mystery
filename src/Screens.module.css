@@ -1,0 +1,32 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1002;
+  background: black;
+  animation-duration: 1000ms;
+  animation-fill-mode: both;
+}
+
+.covering {
+  animation-name: fadeToBlack;
+}
+
+.revealing {
+  animation-name: fadeFromBlack;
+}
+
+@keyframes fadeToBlack {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fadeFromBlack {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay {
+    animation-duration: 0ms;
+  }
+}

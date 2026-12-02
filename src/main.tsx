@@ -1,20 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { botch } from 'decent-portal';
 
 import { initApp } from './init/init.ts';
 import './index.css';
-import HomeScreen from './homeScreen/HomeScreen.tsx';
-import TitleScreen from './titleScreen/TitleScreen.tsx';
-
-function Screens() {
-  const [screenId, setScreenId] = useState<string>('title');
-  switch(screenId) {
-    case 'title': return <TitleScreen onChangeScreen={setScreenId} />;
-    case 'game': return <HomeScreen onChangeScreen={setScreenId} />
-    default: botch();
-  }
-}
+import Screens from './Screens.tsx';
 
 initApp().then(isSupported => {
   if (!isSupported) return;
