@@ -30,7 +30,11 @@ function _isEditableTarget(target:EventTarget|null):boolean {
   return target.isContentEditable || tagName === "INPUT" || tagName === "TEXTAREA" || tagName === "SELECT" || tagName === "BUTTON";
 }
 
-function HomeScreen() {
+type Props = {
+  onChangeScreen:(screenId:string) => void
+}
+
+function HomeScreen({ onChangeScreen }:Props) {
   const applicationRootRef = useRef<HTMLDivElement|null>(null);
   const levelViewRef = useRef<LevelViewHandle|null>(null);
   const loadRequestRef = useRef<LevelLoadRequest>({ pending:null, isMounted:true });
@@ -218,6 +222,11 @@ function HomeScreen() {
       if (event.code === "Tab") {
         event.preventDefault();
         updateNextCharacter();
+        return;
+      }
+
+      if (event.code === "Escape") {
+        onChangeScreen('title');
         return;
       }
     };
