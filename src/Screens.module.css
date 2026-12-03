@@ -11,6 +11,10 @@
   animation-name: fadeToBlack;
 }
 
+.waiting {
+  opacity: 1;
+}
+
 .revealing {
   animation-name: fadeFromBlack;
 }

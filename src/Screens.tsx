@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { botch } from 'decent-portal';
 
 import HomeScreen from './homeScreen/HomeScreen.tsx';
@@ -6,7 +6,7 @@ import TitleScreen from './titleScreen/TitleScreen.tsx';
 import styles from './Screens.module.css';
 
 type ScreenState =
-  | { screenId: string; phase: 'idle' | 'revealing' }
+  | { screenId: string; phase: 'idle' | 'waiting' | 'revealing' }
   | { screenId: string; phase: 'covering'; nextScreenId: string };
 
 export default function Screens() {
@@ -21,18 +21,23 @@ export default function Screens() {
 
   function finishFade() {
     setState(current => {
+      if (current.phase !== state.phase) return current;
       if (current.phase === 'covering') {
-        return { screenId: current.nextScreenId, phase: 'revealing' };
+        return { screenId: current.nextScreenId, phase: 'waiting' };
       }
       if (current.phase === 'revealing') return { ...current, phase: 'idle' };
       return current;
     });
   }
 
+  const finishInitialization = useCallback(() => {
+    setState(current => current.phase === 'waiting' ? { ...current, phase: 'revealing' } : current);
+  }, []);
+
   let screen;
   switch (state.screenId) {
-    case 'title': screen = <TitleScreen onChangeScreen={changeScreen} />; break;
-    case 'game': screen = <HomeScreen onChangeScreen={changeScreen} />; break;
+    case 'title': screen = <TitleScreen onChangeScreen={changeScreen} onInitComplete={finishInitialization} />; break;
+    case 'game': screen = <HomeScreen onChangeScreen={changeScreen} onInitComplete={finishInitialization} />; break;
     default: return botch();
   }
 

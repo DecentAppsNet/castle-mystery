@@ -47,9 +47,10 @@ async function _chooseInitialLevelUrl(bookState:BookState):Promise<string> {
 }
 
 /** Loads the initial level and prepares runtime state with the supplied session image store. */
-export async function init(imageSet:ImageSet):Promise<InitResults> {
+export async function init(imageSet:ImageSet, onInitComplete:() => void):Promise<InitResults> {
   const book = await _loadInitialBook(BOOK_URL);
   const initialLevelUrl = await _chooseInitialLevelUrl(book.bookState);
+  onInitComplete(); // Call this "early" so that the loading UI (curtains) can be displayed while rest of loading completes.
   const { level, errors } = await loadLevelFromUrl(initialLevelUrl);
   if (!level) {
     console.error(errors.describeErrors());

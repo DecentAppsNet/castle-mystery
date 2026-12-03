@@ -31,10 +31,11 @@ function _isEditableTarget(target:EventTarget|null):boolean {
 }
 
 type Props = {
-  onChangeScreen:(screenId:string) => void
+  onChangeScreen:(screenId:string) => void,
+  onInitComplete:() => void
 }
 
-function HomeScreen({ onChangeScreen }:Props) {
+function HomeScreen({ onChangeScreen, onInitComplete }:Props) {
   const applicationRootRef = useRef<HTMLDivElement|null>(null);
   const levelViewRef = useRef<LevelViewHandle|null>(null);
   const loadRequestRef = useRef<LevelLoadRequest>({ pending:null, isMounted:true });
@@ -137,7 +138,7 @@ function HomeScreen({ onChangeScreen }:Props) {
 
   async function _initializeSession():Promise<InitResults> {
     if (!imageSetRef.current) imageSetRef.current = await createImageSet();
-    return init(imageSetRef.current);
+    return init(imageSetRef.current, onInitComplete);
   }
   
   useEffect(() => {
@@ -160,15 +161,17 @@ function HomeScreen({ onChangeScreen }:Props) {
       if (isCancelled || !loadRequestRef.current.isMounted) return;
       setBookState(initResults.bookState);
       setActiveCharacterId(initResults.gameState.activeCharacterId);
+      //onInitComplete();
     }).catch((error:unknown) => {
       if (isCancelled || !loadRequestRef.current.isMounted) return;
       setInitErrorMessage(error instanceof Error ? error.message : 'Failed to initialize the app.');
+      onInitComplete();
     });
 
     return () => {
       isCancelled = true;
     };
-  }, [isInitialClosedFramePainted]);
+  }, [isInitialClosedFramePainted, onInitComplete]);
 
   function _handleRevealLevel() {
     if (_isGameDisabled()) return;
