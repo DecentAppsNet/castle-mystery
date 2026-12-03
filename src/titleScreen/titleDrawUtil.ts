@@ -7,7 +7,9 @@ import { PageWriter } from '@/book';
 import { rand } from '@/common/randUtil';
 import { ImageSet } from '@/imageLoading';
 import { COLOR_MEDIUM_GREY } from '@/game/drawing/drawColorConstants';
+import Point from '@/game/types/Point';
 import Rect from '@/game/types/Rect';
+import { createCloudMotion, updateCloudMotion } from './cloudMotion';
 import { CASTLE_URL, CLOUD_URLS } from './titleImageUrls';
 
 const SKY_BOTTOM_COLOR = '#000000';
@@ -29,6 +31,7 @@ const CLOUD_HEIGHTS_CHR = [CLOUD_1_HEIGHT_CHR, CLOUD_2_HEIGHT_CHR, CLOUD_3_HEIGH
 const CLOUD_TOPS_CHR = [.5, .6, .7, .7, .8, .8];
 
 let clouds:ReturnType<typeof _placeClouds>|null = null;
+let lastFrameTimestamp:number|null = null;
 
 function _drawSky(context:CanvasRenderingContext2D):void {
   const { width, height } = context.canvas;
@@ -96,27 +99,48 @@ function _placeClouds(imageSet:ImageSet, widthChr:number) {
   });
   _placePair(clouds[2].rect, clouds[3].rect, widthChr);
   _placePair(clouds[4].rect, clouds[5].rect, widthChr);
-  return clouds;
+  return clouds.map(({ image, rect }) => ({ image, motion:createCloudMotion(rect) }));
+}
+
+function _getPointerChr(canvas:HTMLCanvasElement, pointerClient:Point|null):Point|null {
+  if (!pointerClient) return null;
+  const bounds = canvas.getBoundingClientRect();
+  const [clientX, clientY] = pointerClient;
+  if (clientX < bounds.left || clientX >= bounds.right || clientY < bounds.top || clientY >= bounds.bottom) return null;
+  const widthChr = canvas.width / canvas.height;
+  return [(clientX - bounds.left) / bounds.width * widthChr, (clientY - bounds.top) / bounds.height];
 }
 
 function _drawCloudLayer(context:CanvasRenderingContext2D, clouds:ReturnType<typeof _placeClouds>, firstIndex:number):void {
   const scale = context.canvas.height;
   for (let index = firstIndex; index < clouds.length; index += 2) {
-    const { image, rect } = clouds[index];
+    const { image, motion } = clouds[index];
+    if (motion.returnSeconds > 0) continue;
+    const { rect } = motion;
     context.drawImage(image, rect.x * scale, rect.y * scale, rect.width * scale, rect.height * scale);
   }
 }
 
 export function resetTitleClouds():void {
   clouds = null;
+  lastFrameTimestamp = null;
 }
 
-export function drawTitleScene(context:CanvasRenderingContext2D, imageSet:ImageSet|null):void {
+export function drawTitleScene(context:CanvasRenderingContext2D, imageSet:ImageSet|null,
+    timestamp:number|null, pointerClient:Point|null):void {
   _drawSky(context);
-  const { width, height } = context.canvas;
+  const canvas = context.canvas;
+  const { width, height } = canvas;
   if (!imageSet || !width || !height) return;
 
-  clouds ??= _placeClouds(imageSet, width / height);
+  const widthChr = width / height;
+  clouds ??= _placeClouds(imageSet, widthChr);
+  if (timestamp !== null) {
+    const elapsedSeconds = (timestamp - (lastFrameTimestamp ?? timestamp)) / 1000;
+    const pointerChr = _getPointerChr(canvas, pointerClient);
+    for (const { motion } of clouds) updateCloudMotion(motion, elapsedSeconds, widthChr, pointerChr);
+  }
+  lastFrameTimestamp = timestamp;
   _drawTitle(context);
   _drawCloudLayer(context, clouds, 0);
   const castleRect = _drawCastle(context, imageSet);
