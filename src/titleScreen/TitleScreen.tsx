@@ -4,7 +4,7 @@ import styles from './TitleScreen.module.css';
 import { init } from "./interactions/initialization";
 import Canvas from "@/components/canvas/Canvas";
 import { ImageSet } from "@/imageLoading";
-import { drawTitleScene } from "./titleDrawUtil";
+import { drawTitleScene, resetTitleClouds } from "./titleDrawUtil";
 
 type Props = {
   onChangeScreen:(screenId:string) => void,
@@ -30,13 +30,14 @@ function TitleScreen({onChangeScreen, onInitComplete}:Props) {
     });
     return () => {
       active = false;
+      resetTitleClouds();
       imageSet.current?.removeUnrequiredImages(new Set());
       imageSet.current = null;
     };
   }, [onInitComplete]);
 
   return (
-    <div className={styles.container} onMouseDown={() => { onChangeScreen('game'); }}>
+    <div className={styles.container} onMouseDown={() => onChangeScreen('game')}>
       <Canvas 
         isAnimated={true} 
         onDraw={context => drawTitleScene(context, imageSet.current)}

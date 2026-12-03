@@ -16,7 +16,7 @@ import PieceSlotAnimationState from '../types/PieceSlotAnimationState';
 import FontSize from '../types/FontSize';
 import { drawTallyMarks } from "./tallyMarkDrawUtil";
 
-type ColorName = 'black' | 'red' | 'grey';
+type ColorName = 'black' | 'red' | 'grey' | 'white' | 'yellow';
 type TextJustification = 'left' | 'right' | 'center';
 
 const TEXT_FLOW_RIGHT_MARGIN_PERCENT = 2;
@@ -28,7 +28,9 @@ const ILLUMINATION_HEIGHT_PERCENT_OF_PAGE_HEIGHT = 20;
 const colorNameToHex:Record<ColorName, string> = {
   'black': '#392b20',
   'grey': '#777777',
-  'red': '#9e302c'
+  'red': '#9e302c',
+  'white': '#ffffff',
+  'yellow': '#ffff00'
 }
 
 class PageWriter {
