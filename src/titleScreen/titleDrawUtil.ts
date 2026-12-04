@@ -10,16 +10,16 @@ import { COLOR_MEDIUM_GREY } from '@/game/drawing/drawColorConstants';
 import Point from '@/game/types/Point';
 import Rect from '@/game/types/Rect';
 import { createCloudMotion, updateCloudMotion } from './cloudMotion';
+import { TITLE_MENU_ITEMS } from './interactions/menu';
 import { CASTLE_URL, CLOUD_URLS } from './titleImageUrls';
 
-const SKY_BOTTOM_COLOR = '#000000';
-const TITLE_COLOR = '#ffffff';
+const SKY_BOTTOM_COLOR = '#f000f0';
+const TITLE_COLOR = '#ccc6';
 const TITLE_TEXT = 'Castle Mystery';
-const TITLE_HEIGHT_CHR = .2;
+const TITLE_HEIGHT_CHR = .3;
 const CASTLE_TOP_CHR = .2;
 const CASTLE_HEIGHT_CHR = .8;
 const MENU_TOP_PERCENT = 18;
-const MENU_LABELS = ['Continue', 'New Game', 'Tutorial', 'About', 'Settings'];
 const CLOUD_1_HEIGHT_CHR = .11;
 const CLOUD_2_HEIGHT_CHR = .22;
 const CLOUD_3_HEIGHT_CHR = .27;
@@ -70,11 +70,12 @@ function _drawCastle(context:CanvasRenderingContext2D, imageSet:ImageSet):Rect {
   return rect;
 }
 
-function _drawMenu(context:CanvasRenderingContext2D, imageSet:ImageSet, castleRect:Rect):void {
+function _drawMenu(context:CanvasRenderingContext2D, imageSet:ImageSet, castleRect:Rect, selectedMenuIndex:number):void {
   const writer = new PageWriter(castleRect, imageSet, context);
-  writer.setFontSize('l');
+  writer.setFontSize('xl');
   writer.jump(0, MENU_TOP_PERCENT);
-  MENU_LABELS.forEach((label, index) => writer.addTextLine(label, 'center', index === 0 ? 'yellow' : 'white'));
+  TITLE_MENU_ITEMS.forEach(({ label }, index) =>
+    writer.addTextLine(label, 'center', index === selectedMenuIndex ? 'yellow' : 'white'));
 }
 
 function _placePair(first:Rect, second:Rect, widthChr:number):void {
@@ -127,7 +128,7 @@ export function resetTitleClouds():void {
 }
 
 export function drawTitleScene(context:CanvasRenderingContext2D, imageSet:ImageSet|null,
-    timestamp:number|null, pointerClient:Point|null):void {
+  timestamp:number|null, pointerClient:Point|null, selectedMenuIndex:number):void {
   _drawSky(context);
   const canvas = context.canvas;
   const { width, height } = canvas;
@@ -144,6 +145,6 @@ export function drawTitleScene(context:CanvasRenderingContext2D, imageSet:ImageS
   _drawTitle(context);
   _drawCloudLayer(context, clouds, 0);
   const castleRect = _drawCastle(context, imageSet);
-  _drawMenu(context, imageSet, castleRect);
+  _drawMenu(context, imageSet, castleRect, selectedMenuIndex);
   _drawCloudLayer(context, clouds, 1);
 }

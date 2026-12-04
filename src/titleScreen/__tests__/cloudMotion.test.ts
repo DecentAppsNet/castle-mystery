@@ -37,6 +37,18 @@ describe('cloud motion', () => {
     expect(cloud.rect.x).toBeLessThan(1);
   });
 
+  it('can separate clouds with identical drift when both escape', () => {
+    setSeed(1);
+    const first = createCloudMotion({ x:1, y:.5, width:1, height:.2 });
+    setSeed(1);
+    const second = createCloudMotion({ x:1, y:.5, width:1, height:.2 });
+
+    updateCloudMotion(first, .1, 4, [1.25, .6]);
+    updateCloudMotion(second, .1, 4, [1.25, .6]);
+
+    expect(first.rect.x).not.toBeCloseTo(second.rect.x, 6);
+  });
+
   it('slows to ordinary drift while the pointer stays inside', () => {
     setSeed(1);
     const cloud = createCloudMotion({ x:1, y:.5, width:1, height:.2 });

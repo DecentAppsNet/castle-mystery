@@ -7,13 +7,15 @@ import Rect from '@/game/types/Rect';
 
 const MIN_DRIFT_CHR_PER_SECOND = .015;
 const MAX_DRIFT_CHR_PER_SECOND = .04;
-const ESCAPE_BOOST_CHR_PER_SECOND = .32;
+const MIN_ESCAPE_BOOST_CHR_PER_SECOND = .20;
+const MAX_ESCAPE_BOOST_CHR_PER_SECOND = .44;
 const ESCAPE_DURATION_SECONDS = .6;
 const OFFSCREEN_DELAY_SECONDS = 3;
 
 type CloudMotion = {
   rect:Rect;
   driftVelocity:number;
+  escapeBoost:number;
   escapeSeconds:number;
   returnSeconds:number;
   wasHovered:boolean;
@@ -22,7 +24,7 @@ type CloudMotion = {
 export function createCloudMotion(rect:Rect):CloudMotion {
   const direction = rand() < .5 ? -1 : 1;
   const speed = MIN_DRIFT_CHR_PER_SECOND + rand() * (MAX_DRIFT_CHR_PER_SECOND - MIN_DRIFT_CHR_PER_SECOND);
-  return { rect, driftVelocity:direction * speed, escapeSeconds:0, returnSeconds:0, wasHovered:false };
+  return { rect, driftVelocity:direction * speed, escapeBoost:0, escapeSeconds:0, returnSeconds:0, wasHovered:false };
 }
 
 function _containsPointer(rect:Rect, pointer:Point|null):pointer is Point {
@@ -35,6 +37,8 @@ function _updateEscapeOnEntry(cloud:CloudMotion, pointer:Point|null):void {
   if (isHovered && !cloud.wasHovered) {
     const direction = pointer[0] < cloud.rect.x + cloud.rect.width / 2 ? 1 : -1;
     cloud.driftVelocity = direction * Math.abs(cloud.driftVelocity);
+    cloud.escapeBoost = MIN_ESCAPE_BOOST_CHR_PER_SECOND +
+      rand() * (MAX_ESCAPE_BOOST_CHR_PER_SECOND - MIN_ESCAPE_BOOST_CHR_PER_SECOND);
     cloud.escapeSeconds = ESCAPE_DURATION_SECONDS;
   }
   cloud.wasHovered = isHovered;
@@ -44,7 +48,7 @@ function _advanceCloud(cloud:CloudMotion, elapsedSeconds:number):void {
   const before = cloud.escapeSeconds;
   const boostedSeconds = Math.min(before, elapsedSeconds);
   cloud.escapeSeconds -= boostedSeconds;
-  const averageBoost = ESCAPE_BOOST_CHR_PER_SECOND * (before + cloud.escapeSeconds) / (2 * ESCAPE_DURATION_SECONDS);
+  const averageBoost = cloud.escapeBoost * (before + cloud.escapeSeconds) / (2 * ESCAPE_DURATION_SECONDS);
   cloud.rect.x += cloud.driftVelocity * elapsedSeconds + Math.sign(cloud.driftVelocity) * averageBoost * boostedSeconds;
 }
 
