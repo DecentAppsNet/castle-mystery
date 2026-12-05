@@ -8,14 +8,13 @@ import { prepareLevelState } from '../levelPreparation';
 import { loadLevelFromUrl } from "@/levelLoading";
 import { ImageSet, updateImageSetForLevel } from '@/imageLoading';
 import InitResults from '../types/InitResults';
-import { decodeBookSaveState, findBookImageUrls, loadBookFromUrl } from '@/book';
+import { DEFAULT_BOOK_URL, decodeBookSaveState, findBookImageUrls, loadBookFromUrl } from '@/book';
 import BookState from '@/book/types/BookState';
 import { getBookSaveState } from '@/persistence/bookSaveState';
 import { getLastLevelUrl } from '@/persistence/lastLevel';
 import { urlToFilename } from '@/common/urlUtil';
 import { getClozeImageCandidateUrls } from '@/game/imageUrlUtil';
 
-const BOOK_URL = '/levels/book.md';
 type InitialBook = Pick<InitResults, 'bookState'|'bookUrl'|'bookLoadKind'>;
 
 function _isCanonicalBookImageUrl(url:string):boolean {
@@ -48,7 +47,7 @@ async function _chooseInitialLevelUrl(bookState:BookState):Promise<string> {
 
 /** Loads the initial level and prepares runtime state with the supplied session image store. */
 export async function init(imageSet:ImageSet, onInitComplete:() => void):Promise<InitResults> {
-  const book = await _loadInitialBook(BOOK_URL);
+  const book = await _loadInitialBook(DEFAULT_BOOK_URL);
   const initialLevelUrl = await _chooseInitialLevelUrl(book.bookState);
   onInitComplete(); // Call this "early" so that the loading UI (curtains) can be displayed while rest of loading completes.
   const { level, errors } = await loadLevelFromUrl(initialLevelUrl);

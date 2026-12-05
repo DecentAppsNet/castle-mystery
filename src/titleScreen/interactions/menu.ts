@@ -2,10 +2,9 @@
   If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
 import { assertNonNullable } from "decent-portal";
+import { DEFAULT_BOOK_URL } from "@/book";
 import ConfirmNewGameDialog from "../dialogs/ConfirmNewGame";
 import { getBookSaveState } from "@/persistence/bookSaveState";
-
-const BOOK_URL = '/levels/book.md'; // TODO - put this URL in a common place to import from for both screens.
 
 type MenuItem = {
   id:string,
@@ -27,7 +26,7 @@ function _findMenuItem(id:string):MenuItem {
 }
 
 export async function onNewGame(setModalDialogName:Function, onChangeScreen:(screenId:string) => void) {
-  const result = await getBookSaveState(BOOK_URL);
+  const result = await getBookSaveState(DEFAULT_BOOK_URL);
   if (result.kind === 'missing') { 
     // If there is no existing game, there is nothing to overwrite.
     onChangeScreen('game');

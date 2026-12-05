@@ -1,3 +1,8 @@
+/* This file exposes the public book API.
+	If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
+
+export const DEFAULT_BOOK_URL = '/levels/book.md';
+
 export { drawBook } from './drawing/bookDrawUtil';
 export { loadBookFromUrl } from './bookContentUtil';
 export { findBookImageUrls } from './bookImageUrlUtil';
