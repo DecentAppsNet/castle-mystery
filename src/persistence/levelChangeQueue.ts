@@ -84,6 +84,12 @@ export async function popLevelChanges(levelFilename:string):Promise<LevelChange[
   return _runInOrder(() => _popLevelChanges(key));
 }
 
+export async function clearLevelChanges(levelFilename:string):Promise<void> {
+  assert(theState.isInitialized);
+  const key = _getLevelChangeKey(levelFilename);
+  return _runInOrder(() => _removeKey(key));
+}
+
 // Call once per session to initialize tracking structure from persistent storage.
 export async function initLevelChanges() {
   if (theState.isInitialized) return;

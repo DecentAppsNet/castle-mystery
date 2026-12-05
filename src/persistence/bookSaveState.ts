@@ -1,7 +1,7 @@
-/* This file reads and writes persistent book snapshots keyed by book URL.
+/* This file manages persistent book snapshots keyed by book URL.
    If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
-import { getText, setText } from './pathStore';
+import { deleteByKey, getText, setText } from './pathStore';
 import BookSaveReadResult from './types/BookSaveReadResult';
 import BookSaveState, { isValidBookSaveState } from './types/BookSaveState';
 
@@ -34,4 +34,8 @@ export async function getBookSaveState(bookUrl:string):Promise<BookSaveReadResul
 
 export async function setBookSaveState(bookUrl:string, saveState:BookSaveState):Promise<void> {
   await setText(_getBookSaveKey(bookUrl), JSON.stringify(saveState));
+}
+
+export async function clearBookSaveState(bookUrl:string):Promise<void> {
+  await deleteByKey(_getBookSaveKey(bookUrl));
 }

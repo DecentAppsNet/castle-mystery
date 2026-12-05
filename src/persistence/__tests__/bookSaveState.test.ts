@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getBookSaveState, setBookSaveState } from '../bookSaveState';
+import { clearBookSaveState, getBookSaveState, setBookSaveState } from '../bookSaveState';
 import BookSaveState from '../types/BookSaveState';
 import fixtureText from './fixtures/bookSaveState.json?raw';
 import { pathStoreMock } from './pathStoreMock';
@@ -72,5 +72,29 @@ describe('bookSaveState', () => {
     const error = new Error('Storage write failed');
     pathStoreMock.setText.mockRejectedValueOnce(error);
     await expect(setBookSaveState(bookUrl, save)).rejects.toBe(error);
+  });
+
+  describe('clearBookSaveState()', () => {
+    it('clears only the requested book without reading its snapshot', async () => {
+      const secondUrl = '/levels/second/book.md';
+      await setBookSaveState(bookUrl, save);
+      await setBookSaveState(secondUrl, save);
+
+      await clearBookSaveState(bookUrl);
+
+      expect(pathStoreMock.getText).not.toHaveBeenCalled();
+      await expect(getBookSaveState(bookUrl)).resolves.toEqual({ kind:'missing' });
+      await expect(getBookSaveState(secondUrl)).resolves.toEqual({ kind:'found', saveState:save });
+    });
+
+    it('allows clearing a missing snapshot', async () => {
+      await expect(clearBookSaveState(bookUrl)).resolves.toBeUndefined();
+    });
+
+    it('propagates deletion failures', async () => {
+      const error = new Error('Storage deletion failed');
+      pathStoreMock.deleteByKey.mockRejectedValueOnce(error);
+      await expect(clearBookSaveState(bookUrl)).rejects.toBe(error);
+    });
   });
 });

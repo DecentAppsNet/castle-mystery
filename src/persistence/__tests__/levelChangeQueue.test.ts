@@ -84,4 +84,49 @@ describe('levelChangeQueue', () => {
     expect(pathStoreMock.getText).toHaveBeenCalledExactlyOnceWith(key);
     expect(pathStoreMock.deleteByKey).not.toHaveBeenCalled();
   });
+
+  describe('clearLevelChanges()', () => {
+    it('clears only the requested level without reading its payload', async () => {
+      const queue = await _startQueue();
+      await queue.pushLevelChanges(filename, revealRoom);
+      await queue.pushLevelChanges('second.md', completeLevel);
+      pathStoreMock.getText.mockClear();
+
+      await queue.clearLevelChanges(filename);
+
+      expect(pathStoreMock.deleteByKey).toHaveBeenCalledExactlyOnceWith(key);
+      expect(pathStoreMock.values[key]).toBeUndefined();
+      await expect(queue.popLevelChanges(filename)).resolves.toEqual([]);
+      expect(pathStoreMock.getText).not.toHaveBeenCalled();
+      await expect(queue.popLevelChanges('second.md')).resolves.toEqual([completeLevel]);
+    });
+
+    it('allows clearing a missing record', async () => {
+      const queue = await _startQueue();
+
+      await expect(queue.clearLevelChanges(filename)).resolves.toBeUndefined();
+      expect(pathStoreMock.deleteByKey).toHaveBeenCalledExactlyOnceWith(key);
+    });
+
+    it('clears an earlier overlapping push and accepts later changes', async () => {
+      const queue = await _startQueue();
+      await Promise.all([
+        queue.pushLevelChanges(filename, revealRoom),
+        queue.clearLevelChanges(filename),
+        queue.pushLevelChanges(filename, completeLevel)
+      ]);
+
+      await expect(queue.popLevelChanges(filename)).resolves.toEqual([completeLevel]);
+    });
+
+    it('propagates a failed deletion and leaves the batch pending', async () => {
+      const queue = await _startQueue();
+      await queue.pushLevelChanges(filename, revealRoom);
+      const error = new Error('Delete failed');
+      pathStoreMock.deleteByKey.mockRejectedValueOnce(error);
+
+      await expect(queue.clearLevelChanges(filename)).rejects.toBe(error);
+      await expect(queue.popLevelChanges(filename)).resolves.toEqual([revealRoom]);
+    });
+  });
 });

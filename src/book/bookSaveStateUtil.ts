@@ -1,6 +1,6 @@
 /** Clears all save state associated with a book, which includes levels associated with the book and pending level changes.
 */
-export async function clearBookAssociatedSaveState(bookUrl:string):Promise<void> {
+export async function clearBookAssociatedSaveState(_bookUrl:string):Promise<void> {
   /*
   Guidelines:
     * Don't return failures. 
