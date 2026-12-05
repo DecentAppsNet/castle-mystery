@@ -21,6 +21,8 @@ function _isBookStable(book:Readonly<BookState>):boolean {
 class BookSaveCoordinator {
   private _timer:ReturnType<typeof setTimeout>|null = null;
   private _hasImmediateRequest = false;
+  private _hasPendingResumeChange = false;
+  private _departureCapture:ReturnType<typeof Promise.withResolvers<void>>|null = null;
   private _isStopped = false;
   private _pending:Promise<void> = Promise.resolve();
 
@@ -46,11 +48,13 @@ class BookSaveCoordinator {
 
     this._hasImmediateRequest = false;
     const snapshot = encodeBookSaveState(this._book);
+    this._hasPendingResumeChange = false;
     this._pending = this._pending.then(() => setBookSaveState(this._bookUrl, snapshot)).catch(error => {
       const message = `Unable to save book progress for "${this._bookUrl}".`;
       console.error(message, error);
       this._onStorageError(message);
     });
+    this._departureCapture?.resolve();
   }
 
   requestDebouncedSave():void {
@@ -68,12 +72,25 @@ class BookSaveCoordinator {
     saveFreshBook:boolean = false):Promise<void> {
     if (this._isStopped) return;
     const addition = addLevelChapterToBook(this._book, level, levelUrl, reportQueueError);
-    if (addition === false ? saveFreshBook : await addition) this.requestImmediateSave();
+    const chapterAdded = await addition;
+    if (this._isStopped) return;
+    const resumeChanged = this._book.levelUrls.includes(levelUrl) && this._book.lastLevelUrl !== levelUrl;
+    if (resumeChanged) {
+      this._book.lastLevelUrl = levelUrl;
+      this._hasPendingResumeChange = !this._protectUnsupportedVersion;
+    }
+    if (chapterAdded || saveFreshBook || resumeChanged) this.requestImmediateSave();
   }
 
-  stopAndSettle():Promise<void> {
+  async stopAndSettle(flushResumeChange:boolean = false):Promise<void> {
     this._isStopped = true;
+    if (flushResumeChange && this._hasPendingResumeChange) {
+      this._departureCapture ??= Promise.withResolvers<void>();
+      this._capture();
+      await this._departureCapture.promise;
+    }
     this._cancelTimer();
+    this._departureCapture?.resolve();
     return this._pending;
   }
 }

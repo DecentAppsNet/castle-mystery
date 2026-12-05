@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ClozeBlank from '@/conclusions/types/ClozeBlank';
+import levelText from '@/game/__tests__/fixtures/save-state.md?raw';
+import { loadValidLevelForTest } from '@/levelLoading/__tests__/testLevelUtil';
 import { pathStoreMock } from '@/persistence/__tests__/pathStoreMock';
 import { getBookSaveState } from '@/persistence/bookSaveState';
 import BookSaveCoordinator from '../bookSaveCoordinator';
+import { decodeBookSaveState } from '../codec';
+import { bookSnapshot } from '../codec/__tests__/fixtures/bookSnapshot';
 import { createDefaultBookState } from '../types/BookState';
 import ConclusionPage from '../types/ConclusionPage';
 
@@ -153,6 +157,37 @@ describe('BookSaveCoordinator', () => {
     await vi.advanceTimersByTimeAsync(3000);
     await expect(getBookSaveState(bookUrl)).resolves.toMatchObject({ kind:'found', saveState:{ pageNo:2 } });
     await expect(getBookSaveState(otherUrl)).resolves.toMatchObject({ kind:'found', saveState:{ pageNo:3 } });
+  });
+
+  it('persists an authored revisit on departure after deferred capture becomes safe', async () => {
+    const book = decodeBookSaveState(bookSnapshot);
+    expect(book).not.toBeNull();
+    if (!book) return;
+    const writer = new BookSaveCoordinator(bookUrl, book, false, vi.fn());
+    const level = loadValidLevelForTest(levelText);
+    const piece = book.pieceStack[0];
+    book.pieceDragState = { piece, initialPiece:{ ...piece }, initialStackI:0, grabOffset:[0, 0], extractedAppearance:null };
+    await writer.acceptLevelChapter(level, '/levels/second.md', vi.fn());
+
+    const departure = writer.stopAndSettle(true);
+    book.pieceDragState = null;
+    await vi.advanceTimersByTimeAsync(100);
+    await departure;
+
+    await expect(getBookSaveState(bookUrl)).resolves.toMatchObject({ kind:'found',
+      saveState:{ lastLevelUrl:'/levels/second.md', pages:bookSnapshot.pages } });
+  });
+
+  it('preserves the authored resume target after visiting a developer level', async () => {
+    const { book, writer } = _createSession();
+    const level = loadValidLevelForTest(levelText);
+    book.levelUrls = ['/levels/first.md'];
+    await writer.acceptLevelChapter(level, '/levels/first.md', vi.fn());
+    await writer.acceptLevelChapter(level, '/levels/developer.md', vi.fn());
+    await writer.stopAndSettle(true);
+
+    await expect(getBookSaveState(bookUrl)).resolves.toMatchObject({ kind:'found',
+      saveState:{ lastLevelUrl:'/levels/first.md' } });
   });
 
   it('does not schedule or write for an unsupported snapshot version', async () => {

@@ -7,7 +7,6 @@ import { prepareLevelState } from '../levelPreparation';
 import { ImageSet, updateImageSetForLevel } from '@/imageLoading';
 import PreparedLevelState from '../types/PreparedLevelState';
 import { loadLevelFromUrl } from "@/levelLoading";
-import { setLastLevelUrl } from "@/persistence/lastLevel";
 import { msecsToMinutes } from '@/common/timeUtil';
 import type LevelLoadRequest from '../types/LevelLoadRequest';
 import LevelSaveCoordinator from '../levelSaveCoordinator';
@@ -47,8 +46,6 @@ async function _loadAndApplyLevel(levelUrl:string, onLevelPrepared:ChangeLevelPa
   setIsPlaying(false);
   setMinutes(msecsToMinutes(gameState.time));
   setActiveCharacterId(gameState.activeCharacterId);
-
-  await setLastLevelUrl(levelUrl);
 }
 
 /** Reuses the active request and ignores additional selections until close/load/apply settles. */

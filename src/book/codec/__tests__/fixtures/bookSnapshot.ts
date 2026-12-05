@@ -11,6 +11,7 @@ function _placedAnswers(pageI:number):SavedBookPiece[] {
 
 export const bookSnapshot:BookSaveState = {
   version:1, pageNo:5, levelUrls:['/levels/second.md', '/levels/first.md', '/levels/third.md'], pages:savedBookPages,
+  lastLevelUrl:'/levels/first.md',
   pieceStack:[
     { kind:'note', pageI:1, styleNo:0, text:'Cover note', xPercent:-12.25, yPercent:104 },
     ..._placedAnswers(4),

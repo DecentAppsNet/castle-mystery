@@ -5,7 +5,7 @@ import { deleteByKey, getText, setText } from "./pathStore";
 import { fillTemplate } from "./pathUtil";
 import LevelSaveState, { isValidLevelSaveState } from "./types/LevelSaveState";
 
-const keyTemplate = '/levelSaves/${levelFilename}.json';
+const keyTemplate = '/levelSaves/{levelFilename}.json';
 
 export async function getLevelSaveState(levelFilename:string):Promise<LevelSaveState|null> {
   const key = fillTemplate(keyTemplate, { levelFilename });

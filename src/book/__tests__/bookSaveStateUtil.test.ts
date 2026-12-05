@@ -6,13 +6,12 @@ vi.mock('@/persistence/pathStore', () => pathStoreMock);
 
 const bookUrl = '/levels/collection/book.md';
 const bookKey = '/bookSaves/%2Flevels%2Fcollection%2Fbook.md.json';
-const lastLevelKey = '/lastLevel.txt';
 const firstLevelKey = '/levelSaves/$first.md.json';
 const levelKeys = [
   firstLevelKey, '/levelChanges/first.md.json', '/levelSaves/$second.md.json', '/levelChanges/second.md.json'
 ];
 const unrelatedKeys = [
-  '/bookSaves/%2Fother%2Fbook.md.json', '/levelSaves/$unlisted.md.json', '/levelChanges/unlisted.md.json'
+  '/bookSaves/%2Fother%2Fbook.md.json', '/levelSaves/$unlisted.md.json', '/levelChanges/unlisted.md.json', '/lastLevel.txt'
 ];
 const storedPayload = 'not a parsed payload';
 
@@ -28,7 +27,7 @@ describe('clearBookAssociatedSaveState()', () => {
     vi.resetModules();
     pathStoreMock.reset();
     for (const key of [bookKey, ...levelKeys, ...unrelatedKeys]) pathStoreMock.values[key] = storedPayload;
-    pathStoreMock.values[lastLevelKey] = '/shared/second.md';
+    pathStoreMock.values[bookKey] = JSON.stringify({ lastLevelUrl:'/shared/second.md' });
     const queue = await import('@/persistence/levelChangeQueue');
     await queue.initLevelChanges();
     popLevelChanges = queue.popLevelChanges;
@@ -41,7 +40,7 @@ describe('clearBookAssociatedSaveState()', () => {
     vi.restoreAllMocks();
   });
 
-  it('clears the book, last level, and authored level records while preserving unrelated records', async () => {
+  it('clears the book save and authored level records while preserving unrelated records', async () => {
     vi.stubGlobal('fetch', async (url:string) => url === bookUrl
       ? new Response(bookText) : new Response(null, { status:404 }));
 
@@ -51,7 +50,7 @@ describe('clearBookAssociatedSaveState()', () => {
     await expect(popLevelChanges('first.md')).resolves.toEqual([]);
   });
 
-  it('clears the book save and last level but preserves level records if the list is unavailable', async () => {
+  it('clears the book save but preserves level records if the list is unavailable', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status:404 })));
     vi.spyOn(console, 'error').mockImplementation(() => {});
 

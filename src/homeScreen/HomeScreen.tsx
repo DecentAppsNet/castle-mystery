@@ -114,7 +114,7 @@ function HomeScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
     _setGameDisabled(true);
     clearPlayerEvents();
     await Promise.all([
-      bookSaveCoordinatorRef.current?.stopAndSettle(),
+      bookSaveCoordinatorRef.current?.stopAndSettle(true),
       saveCoordinatorRef.current?.stopAndSettle(true)
     ]);
     if (loadRequestRef.current.isMounted) onChangeScreen('title');

@@ -23,7 +23,7 @@ function _encodePiece(piece:Piece, pages:readonly BookPage[]):SavedBookPiece {
 }
 
 export function encodeBookSaveState(book:Readonly<BookState>):BookSaveState {
-  return { version:1, pageNo:book.pageNo, levelUrls:[...book.levelUrls], pages:encodeBookPages(book.pages),
+  return { version:1, pageNo:book.pageNo, levelUrls:[...book.levelUrls], lastLevelUrl:book.lastLevelUrl, pages:encodeBookPages(book.pages),
     pieceStack:book.pieceStack.map(piece => _encodePiece(piece, book.pages)) };
 }
 
@@ -66,11 +66,11 @@ function _decodePieceStack(savedStack:readonly SavedBookPiece[], pages:readonly 
 }
 
 export function decodeBookSaveState(save:BookSaveState):BookState|null {
-  const { pageNo, levelUrls } = save;
+  const { pageNo, levelUrls, lastLevelUrl } = save;
   if (!Number.isInteger(pageNo) || pageNo < 1 || pageNo > save.pages.length || levelUrls.length === 0) return null;
   const pages = decodeBookPages(save.pages);
   if (!pages) return null;
   const pieceStack = _decodePieceStack(save.pieceStack, pages);
   if (!pieceStack) return null;
-  return { ...createDefaultBookState(), pageNo, levelUrls:[...levelUrls], pages, pieceStack };
+  return { ...createDefaultBookState(), pageNo, levelUrls:[...levelUrls], lastLevelUrl, pages, pieceStack };
 }

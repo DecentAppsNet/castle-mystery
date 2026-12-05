@@ -21,7 +21,8 @@ type BookState = {
   hungryPieceSlot:PieceSlotLayout|null,
   pieceSlotTransitions:PieceSlotTransition[],
   pages:BookPage[],
-  levelUrls:string[]
+  levelUrls:string[],
+  lastLevelUrl:string|null
 }
 
 export function createDefaultBookState():BookState {
@@ -39,7 +40,8 @@ export function createDefaultBookState():BookState {
     hungryPieceSlot:null,
     pieceSlotTransitions:[],
     pages:[],
-    levelUrls:[]
+    levelUrls:[],
+    lastLevelUrl:null
   }
 }
 

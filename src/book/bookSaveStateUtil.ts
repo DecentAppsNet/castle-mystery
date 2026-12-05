@@ -6,7 +6,6 @@ import { clearBookSaveState } from '@/persistence/bookSaveState';
 import { clearLevelChanges } from '@/persistence/levelChangeQueue';
 import { clearLevelSaveState } from '@/persistence/levelSaveState';
 import { loadAuthoredBookLevelUrls } from './bookContentUtil';
-import { clearLastLevelUrl } from '@/persistence/lastLevel';
 
 async function _loadLevelFilenames(bookUrl:string):Promise<Set<string>> {
   try {
@@ -29,7 +28,6 @@ async function _attemptDelete(clear:(key:string) => Promise<void>, recordType:st
 export async function clearBookAssociatedSaveState(bookUrl:string):Promise<void> {
   const levelFilenames = await _loadLevelFilenames(bookUrl);
   await _attemptDelete(clearBookSaveState, 'book save', bookUrl);
-  try { await clearLastLevelUrl(); } catch(error) { console.error(`Unable to clear last level URL.`, error); }
   for (const levelFilename of levelFilenames) {
     await _attemptDelete(clearLevelSaveState, 'level save', levelFilename);
     await _attemptDelete(clearLevelChanges, 'pending level changes', levelFilename);

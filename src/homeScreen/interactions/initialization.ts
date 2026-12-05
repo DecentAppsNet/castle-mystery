@@ -11,7 +11,6 @@ import InitResults from '../types/InitResults';
 import { DEFAULT_BOOK_URL, decodeBookSaveState, findBookImageUrls, loadBookFromUrl } from '@/book';
 import BookState from '@/book/types/BookState';
 import { getBookSaveState } from '@/persistence/bookSaveState';
-import { getLastLevelUrl } from '@/persistence/lastLevel';
 import { urlToFilename } from '@/common/urlUtil';
 import { getClozeImageCandidateUrls } from '@/game/imageUrlUtil';
 
@@ -39,16 +38,16 @@ async function _loadInitialBook(bookUrl:string):Promise<InitialBook> {
     bookLoadKind:saved.kind === 'unsupportedVersion' ? 'unsupportedVersion' : 'fresh' };
 }
 
-async function _chooseInitialLevelUrl(bookState:BookState):Promise<string> {
-  const lastLevelUrl = await getLastLevelUrl(); // This might be a developer-selected level that is not part of the book.
+function _chooseInitialLevelUrl(bookState:BookState):string {
+  const { lastLevelUrl, levelUrls } = bookState;
   assert(bookState.levelUrls.length > 0);
-  return lastLevelUrl ?? bookState.levelUrls[0];
+  return lastLevelUrl !== null && levelUrls.includes(lastLevelUrl) ? lastLevelUrl : levelUrls[0];
 }
 
 /** Loads the initial level and prepares runtime state with the supplied session image store. */
 export async function init(imageSet:ImageSet, onInitComplete:() => void):Promise<InitResults> {
   const book = await _loadInitialBook(DEFAULT_BOOK_URL);
-  const initialLevelUrl = await _chooseInitialLevelUrl(book.bookState);
+  const initialLevelUrl = _chooseInitialLevelUrl(book.bookState);
   onInitComplete(); // Call this "early" so that the loading UI (curtains) can be displayed while rest of loading completes.
   const { level, errors } = await loadLevelFromUrl(initialLevelUrl);
   if (!level) {

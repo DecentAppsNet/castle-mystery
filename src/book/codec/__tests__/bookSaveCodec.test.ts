@@ -46,7 +46,7 @@ describe('bookSaveCodec', () => {
     const expected = _restoreFixture();
     expected.pieceStack.splice(3, 1);
     expect(decodeBookSaveState(snapshot)).toEqual({ ...createDefaultBookState(), pageNo:expected.pageNo,
-      pages:expected.pages, pieceStack:expected.pieceStack, levelUrls:expected.levelUrls });
+      pages:expected.pages, pieceStack:expected.pieceStack, levelUrls:expected.levelUrls, lastLevelUrl:expected.lastLevelUrl });
   });
 
   it('rejects a page number outside the book', () => {
