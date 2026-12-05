@@ -4,13 +4,14 @@
 
 import { assertNonNullable } from 'decent-portal';
 import { PageWriter } from '@/book';
+import { findTopmostControlAtPoint } from '@/canvasControls';
 import { rand } from '@/common/randUtil';
 import { ImageSet } from '@/imageLoading';
 import { COLOR_MEDIUM_GREY } from '@/game/drawing/drawColorConstants';
 import Point from '@/game/types/Point';
 import Rect from '@/game/types/Rect';
 import { createCloudMotion, updateCloudMotion } from './cloudMotion';
-import { TITLE_MENU_ITEMS } from './interactions/menu';
+import { theMenuItems } from './interactions/menu';
 import { CASTLE_URL, CLOUD_URLS } from './titleImageUrls';
 
 const SKY_BOTTOM_COLOR = '#f000f0';
@@ -32,6 +33,7 @@ const CLOUD_TOPS_CHR = [.5, .6, .7, .7, .8, .8];
 
 let clouds:ReturnType<typeof _placeClouds>|null = null;
 let lastFrameTimestamp:number|null = null;
+let menuHitAreas:{ canvas:HTMLCanvasElement; rows:{ index:number; rect:Rect; isVisible:boolean }[] }|null = null;
 
 function _drawSky(context:CanvasRenderingContext2D):void {
   const { width, height } = context.canvas;
@@ -74,8 +76,13 @@ function _drawMenu(context:CanvasRenderingContext2D, imageSet:ImageSet, castleRe
   const writer = new PageWriter(castleRect, imageSet, context);
   writer.setFontSize('xl');
   writer.jump(0, MENU_TOP_PERCENT);
-  TITLE_MENU_ITEMS.forEach(({ label }, index) =>
-    writer.addTextLine(label, 'center', index === selectedMenuIndex ? 'yellow' : 'white'));
+  const height = castleRect.height * writer.getLineHeight() / 100;
+  const rows = theMenuItems.map(({ label }, index) => {
+    const y = castleRect.y + castleRect.height * writer.getCursorYPercent() / 100;
+    writer.addTextLine(label, 'center', index === selectedMenuIndex ? 'yellow' : 'white');
+    return { index, isVisible:true, rect:{ x:castleRect.x, y, width:castleRect.width, height } };
+  });
+  menuHitAreas = { canvas:context.canvas, rows };
 }
 
 function _placePair(first:Rect, second:Rect, widthChr:number):void {
@@ -103,13 +110,18 @@ function _placeClouds(imageSet:ImageSet, widthChr:number) {
   return clouds.map(({ image, rect }) => ({ image, motion:createCloudMotion(rect) }));
 }
 
-function _getPointerChr(canvas:HTMLCanvasElement, pointerClient:Point|null):Point|null {
+function _getCanvasPoint(canvas:HTMLCanvasElement, pointerClient:Point|null):Point|null {
   if (!pointerClient) return null;
   const bounds = canvas.getBoundingClientRect();
   const [clientX, clientY] = pointerClient;
   if (clientX < bounds.left || clientX >= bounds.right || clientY < bounds.top || clientY >= bounds.bottom) return null;
-  const widthChr = canvas.width / canvas.height;
-  return [(clientX - bounds.left) / bounds.width * widthChr, (clientY - bounds.top) / bounds.height];
+  return [(clientX - bounds.left) / bounds.width * canvas.width, (clientY - bounds.top) / bounds.height * canvas.height];
+}
+
+export function findTitleMenuIndex(pointerClient:Point):number|null {
+  if (!menuHitAreas) return null;
+  const point = _getCanvasPoint(menuHitAreas.canvas, pointerClient);
+  return point ? findTopmostControlAtPoint(menuHitAreas.rows, ...point)?.index ?? null : null;
 }
 
 function _drawCloudLayer(context:CanvasRenderingContext2D, clouds:ReturnType<typeof _placeClouds>, firstIndex:number):void {
@@ -122,9 +134,10 @@ function _drawCloudLayer(context:CanvasRenderingContext2D, clouds:ReturnType<typ
   }
 }
 
-export function resetTitleClouds():void {
+export function resetTitleScene():void {
   clouds = null;
   lastFrameTimestamp = null;
+  menuHitAreas = null;
 }
 
 export function drawTitleScene(context:CanvasRenderingContext2D, imageSet:ImageSet|null,
@@ -138,7 +151,8 @@ export function drawTitleScene(context:CanvasRenderingContext2D, imageSet:ImageS
   clouds ??= _placeClouds(imageSet, widthChr);
   if (timestamp !== null) {
     const elapsedSeconds = (timestamp - (lastFrameTimestamp ?? timestamp)) / 1000;
-    const pointerChr = _getPointerChr(canvas, pointerClient);
+    const point = _getCanvasPoint(canvas, pointerClient);
+    const pointerChr:Point|null = point ? [point[0] / height, point[1] / height] : null;
     for (const { motion } of clouds) updateCloudMotion(motion, elapsedSeconds, widthChr, pointerChr);
   }
   lastFrameTimestamp = timestamp;
