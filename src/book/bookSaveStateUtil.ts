@@ -1,23 +1,35 @@
-/** Clears all save state associated with a book, which includes levels associated with the book and pending level changes.
-*/
-export async function clearBookAssociatedSaveState(_bookUrl:string):Promise<void> {
-  /*
-  Guidelines:
-    * Don't return failures. 
-    * Delete in top-to-bottom order, purposefully creating temporary orphans.
-    * Don't try to be atomic in deletes.
-    * Avoid loading data that isn't actually needed - more opportunities for failure.
-    * No directed IndexedDb calls or even /src/pathStore calls. Call through a /src/persistance/ file instead. Add more APIs to that data access layer if needed.
-    * No logic is needed to protect against two+ books referencing the same level.
-    * This function will be called solely from the bookSaveCoordinator, which will settle any pending writes in regard to book state before continuing.
-    * No guards against other persistent storage changes (e.g. level save state, level changes) are needed.
-  */
+/* This file manages cleanup of saves and pending changes associated with an authored book.
+   If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
-  /* Proposed algorithm:
-    For the bookUrl, look up level URLs associated with it. 
-    Delete book save state just for the bookUrl-based key.
-    For each level URL
-      Delete level save state
-      Delete level change queue state
-  */
+import { urlToFilename } from '@/common/urlUtil';
+import { clearBookSaveState } from '@/persistence/bookSaveState';
+import { clearLevelChanges } from '@/persistence/levelChangeQueue';
+import { clearLevelSaveState } from '@/persistence/levelSaveState';
+import { loadAuthoredBookLevelUrls } from './bookContentUtil';
+
+async function _loadLevelFilenames(bookUrl:string):Promise<Set<string>> {
+  try {
+    const levelUrls = await loadAuthoredBookLevelUrls(bookUrl);
+    return new Set(levelUrls.map(urlToFilename));
+  } catch (error) {
+    console.error(`Unable to read the authored level list for book "${bookUrl}".`, error);
+    return new Set();
+  }
+}
+
+async function _attemptDelete(clear:(key:string) => Promise<void>, recordType:string, key:string):Promise<void> {
+  try {
+    await clear(key);
+  } catch (error) {
+    console.error(`Unable to clear ${recordType} for "${key}".`, error);
+  }
+}
+
+export async function clearBookAssociatedSaveState(bookUrl:string):Promise<void> {
+  const levelFilenames = await _loadLevelFilenames(bookUrl);
+  await _attemptDelete(clearBookSaveState, 'book save', bookUrl);
+  for (const levelFilename of levelFilenames) {
+    await _attemptDelete(clearLevelSaveState, 'level save', levelFilename);
+    await _attemptDelete(clearLevelChanges, 'pending level changes', levelFilename);
+  }
 }

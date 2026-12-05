@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import bookText from './fixtures/book.md?raw';
-import { addLevelChapterToBook, loadBookFromText, loadBookFromUrl } from '../bookContentUtil';
+import bookResetText from './fixtures/book-save-reset.md?raw';
+import { addLevelChapterToBook, loadAuthoredBookLevelUrls, loadBookFromText, loadBookFromUrl } from '../bookContentUtil';
 import { loadValidLevelForTest } from '@/levelLoading/__tests__/testLevelUtil';
 import levelText from '@/game/__tests__/fixtures/save-state.md?raw';
 import { pushLevelChanges } from '@/persistence/levelChangeQueue';
@@ -89,6 +90,15 @@ describe('bookContentUtil', () => {
     const book = await loadBookFromUrl('/levels/book.md');
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(book.levelUrls[0]).toBe('/levels/01_birth_of_constantine.md');
+  });
+
+  it('resolves the authored list without requiring general metadata', async () => {
+    vi.stubGlobal('window', { location:{ pathname:'/' } });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(bookResetText)));
+
+    await expect(loadAuthoredBookLevelUrls('/levels/collection/book.md')).resolves.toEqual([
+      '/levels/collection/chapters/first.md', '/shared/second.md?edition=1#chapter', '/alternate/first.md'
+    ]);
   });
 
   it('rejects unsuccessful HTTP responses', async () => {

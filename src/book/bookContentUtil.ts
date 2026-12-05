@@ -79,8 +79,10 @@ export function addLevelChapterToBook(bookState:BookState, level:Level, levelUrl
 }
 
 function _parseLevelUrls(levelsSection:string):string[] {
-  return levelsSection.split('\n').map(line => line.trim())
+  const levelUrls = levelsSection.split('\n').map(line => line.trim())
     .filter(line => line.startsWith('*')).map(line => line.slice(1).trim()).filter(Boolean);
+  if (!levelUrls.length) throw new Error('Book has no level URLs.');
+  return levelUrls;
 }
 
 // This function is one of the rare exceptions where it is allowed to be exported for testing purposes.
@@ -92,7 +94,6 @@ export function loadBookFromText(text:string):BookState {
   if (!title) throw new Error('Book is missing general title.');
   const bookState = createDefaultBookState();
   bookState.levelUrls = _parseLevelUrls(sections.levels ?? '');
-  if (!bookState.levelUrls.length) throw new Error('Book has no level URLs.');
   const subtitle = general.subtitle ? convertStraightQuotesToDirectional(general.subtitle) : null;
   const author = convertStraightQuotesToDirectional(general.author || 'Unknown Author');
   _addBookStartPages(convertStraightQuotesToDirectional(title), subtitle, author, bookState.pages);
@@ -111,12 +112,25 @@ function _validateUniqueLevelFilenames(levelUrls:readonly string[]):void {
   }
 }
 
-export async function loadBookFromUrl(bookFileUrl:string):Promise<BookState> {
+async function _fetchBookText(bookFileUrl:string):Promise<string> {
   const response = await fetch(baseUrl(bookFileUrl));
   if (!response.ok) throw new Error(`Unable to load book '${bookFileUrl}': HTTP ${response.status}.`);
-  const bookState = loadBookFromText(await response.text());
+  return response.text();
+}
+
+function _resolveLevelUrls(bookFileUrl:string, levelUrls:readonly string[]):string[] {
   const directory = bookFileUrl.slice(0, bookFileUrl.lastIndexOf('/') + 1);
-  bookState.levelUrls = bookState.levelUrls.map(levelUrl => levelUrl.startsWith('/') ? levelUrl : directory + levelUrl);
+  return levelUrls.map(levelUrl => levelUrl.startsWith('/') ? levelUrl : directory + levelUrl);
+}
+
+export async function loadAuthoredBookLevelUrls(bookFileUrl:string):Promise<string[]> {
+  const sections = parseSections(await _fetchBookText(bookFileUrl), 1, true);
+  return _resolveLevelUrls(bookFileUrl, _parseLevelUrls(sections.levels ?? ''));
+}
+
+export async function loadBookFromUrl(bookFileUrl:string):Promise<BookState> {
+  const bookState = loadBookFromText(await _fetchBookText(bookFileUrl));
+  bookState.levelUrls = _resolveLevelUrls(bookFileUrl, bookState.levelUrls);
   _validateUniqueLevelFilenames(bookState.levelUrls);
   return bookState;
 }
