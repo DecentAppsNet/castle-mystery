@@ -3,25 +3,27 @@
 
 import { clearBookAssociatedSaveState, DEFAULT_BOOK_URL } from "@/book";
 import ConfirmNewGameDialog from "../dialogs/ConfirmNewGame";
-import { getBookSaveState } from "@/persistence/bookSaveState";
 
-export const theMenuItems = [
+const theMenuItems = [
   { id:'continue', label:'Continue' },
   { id:'newGame', label:'New Game' }
 ] as const;
+const newGameOnly = [theMenuItems[1]] as const;
+
+export function getTitleMenuItems(canContinue:boolean) {
+  return canContinue ? theMenuItems : newGameOnly;
+}
 
 async function _deleteSaveStateAndStartNewGame(onChangeScreen:(screenId:string) => void) {
   await clearBookAssociatedSaveState(DEFAULT_BOOK_URL);
   onChangeScreen('game');
 }
 
-export async function onNewGame(setModalDialogName:Function, onChangeScreen:(screenId:string) => void) {
-  const result = await getBookSaveState(DEFAULT_BOOK_URL);
-
+export async function onNewGame(shouldConfirmNewGame:boolean, setModalDialogName:Function, onChangeScreen:(screenId:string) => void) {
   // If the book save state is missing, I don't need to confirm deletion of the existing save state, but 
   // I will still attempt to delete any orphaned level save state/queued changes that might have occured
   // in some edge cases. 
-  if (result.kind === 'missing') { 
+  if (!shouldConfirmNewGame) {
     await _deleteSaveStateAndStartNewGame(onChangeScreen);
     return;
   }

@@ -11,7 +11,6 @@ import { COLOR_MEDIUM_GREY } from '@/game/drawing/drawColorConstants';
 import Point from '@/game/types/Point';
 import Rect from '@/game/types/Rect';
 import { createCloudMotion, updateCloudMotion } from './cloudMotion';
-import { theMenuItems } from './interactions/menu';
 import { CASTLE_URL, CLOUD_URLS } from './titleImageUrls';
 
 const SKY_BOTTOM_COLOR = '#f000f0';
@@ -72,12 +71,15 @@ function _drawCastle(context:CanvasRenderingContext2D, imageSet:ImageSet):Rect {
   return rect;
 }
 
-function _drawMenu(context:CanvasRenderingContext2D, imageSet:ImageSet, castleRect:Rect, selectedMenuIndex:number):void {
+type TitleMenuItems = readonly { label:string }[];
+
+function _drawMenu(context:CanvasRenderingContext2D, imageSet:ImageSet, castleRect:Rect,
+  menuItems:TitleMenuItems, selectedMenuIndex:number):void {
   const writer = new PageWriter(castleRect, imageSet, context);
   writer.setFontSize('xl');
   writer.jump(0, MENU_TOP_PERCENT);
   const height = castleRect.height * writer.getLineHeight() / 100;
-  const rows = theMenuItems.map(({ label }, index) => {
+  const rows = menuItems.map(({ label }, index) => {
     const y = castleRect.y + castleRect.height * writer.getCursorYPercent() / 100;
     writer.addTextLine(label, 'center', index === selectedMenuIndex ? 'yellow' : 'white');
     return { index, isVisible:true, rect:{ x:castleRect.x, y, width:castleRect.width, height } };
@@ -141,7 +143,7 @@ export function resetTitleScene():void {
 }
 
 export function drawTitleScene(context:CanvasRenderingContext2D, imageSet:ImageSet|null,
-  timestamp:number|null, pointerClient:Point|null, selectedMenuIndex:number):void {
+  timestamp:number|null, pointerClient:Point|null, menuItems:TitleMenuItems, selectedMenuIndex:number):void {
   _drawSky(context);
   const canvas = context.canvas;
   const { width, height } = canvas;
@@ -159,6 +161,6 @@ export function drawTitleScene(context:CanvasRenderingContext2D, imageSet:ImageS
   _drawTitle(context);
   _drawCloudLayer(context, clouds, 0);
   const castleRect = _drawCastle(context, imageSet);
-  _drawMenu(context, imageSet, castleRect, selectedMenuIndex);
+  _drawMenu(context, imageSet, castleRect, menuItems, selectedMenuIndex);
   _drawCloudLayer(context, clouds, 1);
 }
