@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import styles from './TitleScreen.module.css';
 import { init } from "./interactions/initialization";
-import { onConfirmNewGame, onContinue, onNewGame, setMenuItemHandler, theMenuItems } from "./interactions/menu";
+import { onConfirmNewGame, onContinue, onNewGame, theMenuItems } from "./interactions/menu";
 import Canvas from "@/components/canvas/Canvas";
 import { ImageSet } from "@/imageLoading";
 import Point from "@/game/types/Point";
@@ -10,15 +10,42 @@ import { drawTitleScene, findTitleMenuIndex, resetTitleScene } from "./titleDraw
 import ConfirmNewGameDialog from "./dialogs/ConfirmNewGame";
 
 type Props = {
+  inputDisabled:boolean,
   onChangeScreen:(screenId:string) => void,
   onInitComplete:() => void
 }
 
-function TitleScreen({onChangeScreen, onInitComplete}:Props) {
+function TitleScreen({inputDisabled, onChangeScreen, onInitComplete}:Props) {
   const imageSet = useRef<ImageSet|null>(null);
   const pointerClient = useRef<Point|null>(null);
   const selectedMenuIndex = useRef(0);
+  const newGamePendingRef = useRef(false);
+  const [newGamePending, setNewGamePending] = useState(false);
   const [modalDialogName, setModalDialogName] = useState<string|null>(null);
+
+  function _isInputDisabled():boolean {
+    return inputDisabled || newGamePendingRef.current;
+  }
+
+  async function _runNewGame(action:typeof onNewGame):Promise<void> {
+    if (_isInputDisabled()) return;
+    newGamePendingRef.current = true;
+    setNewGamePending(true);
+    try {
+      await action(setModalDialogName, onChangeScreen);
+    } catch (error) {
+      console.error('Unable to start a new game.', error);
+    } finally {
+      newGamePendingRef.current = false;
+      setNewGamePending(false);
+    }
+  }
+
+  function _activateMenuItem(index:number):void {
+    if (!imageSet.current || _isInputDisabled() || modalDialogName !== null) return;
+    if (theMenuItems[index].id === 'continue') onContinue(setModalDialogName, onChangeScreen);
+    else void _runNewGame(onNewGame);
+  }
 
   useEffect(() => {
     let active = true;
@@ -28,8 +55,6 @@ function TitleScreen({onChangeScreen, onInitComplete}:Props) {
         return;
       }
       imageSet.current = loaded;
-      setMenuItemHandler('continue', () => onContinue(setModalDialogName, onChangeScreen));
-      setMenuItemHandler('newGame', () => onNewGame(setModalDialogName, onChangeScreen));
       onInitComplete();
     }).catch(error => {
       if (!active) return;
@@ -44,8 +69,10 @@ function TitleScreen({onChangeScreen, onInitComplete}:Props) {
     };
   }, [onInitComplete]);
 
-  useEffect(() => {
+  // Update the window listener in the same commit as inert, before stale input state can accept a key.
+  useLayoutEffect(() => {
     function onKeyDown(event:KeyboardEvent) {
+      if (_isInputDisabled() || modalDialogName !== null) return;
       if (!imageSet.current || event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
         event.preventDefault();
@@ -54,25 +81,27 @@ function TitleScreen({onChangeScreen, onInitComplete}:Props) {
         selectedMenuIndex.current = (selectedMenuIndex.current + step + count) % count;
       } else if (event.key === 'Enter') {
         event.preventDefault();
-        if (!event.repeat) theMenuItems[selectedMenuIndex.current].onActivate();
+        if (!event.repeat) _activateMenuItem(selectedMenuIndex.current);
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onChangeScreen]);
+  }, [inputDisabled, modalDialogName, onChangeScreen]);
 
   return (
     <>
-      <div className={styles.container}
+      <div className={styles.container} inert={inputDisabled || newGamePending || modalDialogName !== null}
         onPointerMove={event => {
+          if (_isInputDisabled() || modalDialogName !== null) return;
           pointerClient.current = [event.clientX, event.clientY];
           selectedMenuIndex.current = findTitleMenuIndex(pointerClient.current) ?? selectedMenuIndex.current;
         }}
         onClick={event => {
+          if (_isInputDisabled() || modalDialogName !== null) return;
           const index = findTitleMenuIndex([event.clientX, event.clientY]);
           if (index === null) return;
           selectedMenuIndex.current = index;
-          theMenuItems[index].onActivate();
+          _activateMenuItem(index);
         }}
         onPointerLeave={() => { pointerClient.current = null; }}
         onPointerCancel={() => { pointerClient.current = null; }}>
@@ -83,9 +112,9 @@ function TitleScreen({onChangeScreen, onInitComplete}:Props) {
         />
       </div>
       <ConfirmNewGameDialog 
-        isOpen={modalDialogName === ConfirmNewGameDialog.name} 
-        onConfirm={() => onConfirmNewGame(setModalDialogName, onChangeScreen)}
-        onCancel={() => setModalDialogName(null)}
+        isOpen={!inputDisabled && !newGamePending && modalDialogName === ConfirmNewGameDialog.name}
+        onConfirm={() => void _runNewGame(onConfirmNewGame)}
+        onCancel={() => { if (!_isInputDisabled()) setModalDialogName(null); }}
       />
     </>
   );

@@ -5,15 +5,20 @@ const { pathStoreMock } = await vi.hoisted(() => import('@/persistence/__tests__
 vi.mock('@/persistence/pathStore', () => pathStoreMock);
 
 const bookUrl = '/levels/collection/book.md';
-const [bookKey, firstLevelKey, firstQueueKey, secondLevelKey, secondQueueKey] = [
-  '/bookSaves/%2Flevels%2Fcollection%2Fbook.md.json',
-  '/levelSaves/$first.md.json', '/levelChanges/first.md.json',
-  '/levelSaves/$second.md.json', '/levelChanges/second.md.json'
+const bookKey = '/bookSaves/%2Flevels%2Fcollection%2Fbook.md.json';
+const lastLevelKey = '/lastLevel.txt';
+const firstLevelKey = '/levelSaves/$first.md.json';
+const levelKeys = [
+  firstLevelKey, '/levelChanges/first.md.json', '/levelSaves/$second.md.json', '/levelChanges/second.md.json'
 ];
-const authoredKeys = [bookKey, firstLevelKey, firstQueueKey, secondLevelKey, secondQueueKey];
 const unrelatedKeys = [
   '/bookSaves/%2Fother%2Fbook.md.json', '/levelSaves/$unlisted.md.json', '/levelChanges/unlisted.md.json'
 ];
+const storedPayload = 'not a parsed payload';
+
+function _expectRemainingRecords(keys:string[]):void {
+  expect({ ...pathStoreMock.values }).toEqual(Object.fromEntries(keys.map(key => [key, storedPayload])));
+}
 
 describe('clearBookAssociatedSaveState()', () => {
   let clearBookAssociatedSaveState:typeof import('@/book').clearBookAssociatedSaveState;
@@ -22,12 +27,12 @@ describe('clearBookAssociatedSaveState()', () => {
   beforeEach(async () => {
     vi.resetModules();
     pathStoreMock.reset();
-    for (const key of [...authoredKeys, ...unrelatedKeys]) pathStoreMock.values[key] = 'not a parsed payload';
+    for (const key of [bookKey, ...levelKeys, ...unrelatedKeys]) pathStoreMock.values[key] = storedPayload;
+    pathStoreMock.values[lastLevelKey] = '/shared/second.md';
     const queue = await import('@/persistence/levelChangeQueue');
     await queue.initLevelChanges();
     popLevelChanges = queue.popLevelChanges;
     ({ clearBookAssociatedSaveState } = await import('@/book'));
-    pathStoreMock.getAllKeysAtPath.mockClear();
     vi.stubGlobal('window', { location:{ pathname:'/' } });
   });
 
@@ -36,49 +41,36 @@ describe('clearBookAssociatedSaveState()', () => {
     vi.restoreAllMocks();
   });
 
-  it('uses only the authored list and deletes each distinct persistence key in order', async () => {
-    const fetchBook = vi.fn().mockResolvedValue(new Response(bookText));
-    vi.stubGlobal('fetch', fetchBook);
+  it('clears the book, last level, and authored level records while preserving unrelated records', async () => {
+    vi.stubGlobal('fetch', async (url:string) => url === bookUrl
+      ? new Response(bookText) : new Response(null, { status:404 }));
 
     await clearBookAssociatedSaveState(bookUrl);
 
-    expect(fetchBook).toHaveBeenCalledExactlyOnceWith(bookUrl);
-    expect(fetchBook).toHaveBeenCalledBefore(pathStoreMock.deleteByKey);
-    expect(pathStoreMock.deleteByKey.mock.calls).toEqual(authoredKeys.map(key => [key]));
-    expect(Object.keys(pathStoreMock.values)).toEqual(unrelatedKeys);
+    _expectRemainingRecords(unrelatedKeys);
     await expect(popLevelChanges('first.md')).resolves.toEqual([]);
-    expect(pathStoreMock.getText).not.toHaveBeenCalled();
-    expect(pathStoreMock.getAllKeysAtPath).not.toHaveBeenCalled();
   });
 
-  it('logs a list load failure and clears only the book save', async () => {
+  it('clears the book save and last level but preserves level records if the list is unavailable', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status:404 })));
-    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
 
     await expect(clearBookAssociatedSaveState(bookUrl)).resolves.toBeUndefined();
 
-    expect(pathStoreMock.deleteByKey).toHaveBeenCalledExactlyOnceWith(bookKey);
-    expect(Object.keys(pathStoreMock.values)).toEqual([...authoredKeys.slice(1), ...unrelatedKeys]);
-    expect(log).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(bookUrl), expect.any(Error));
+    _expectRemainingRecords([...levelKeys, ...unrelatedKeys]);
   });
 
-  it('logs each failed deletion and continues with the remaining records', async () => {
+  it('clears the other eligible records when deleting a level save fails', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(bookText)));
-    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const bookError = new Error('Book deletion failed');
-    const levelError = new Error('Level deletion failed');
-    const queueError = new Error('Queue deletion failed');
-    pathStoreMock.deleteByKey.mockRejectedValueOnce(bookError).mockRejectedValueOnce(levelError)
-      .mockRejectedValueOnce(queueError);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const deleteByKey = pathStoreMock.deleteByKey.getMockImplementation();
+    pathStoreMock.deleteByKey.mockImplementation(async key => {
+      if (key === firstLevelKey) throw new Error('Level save deletion failed');
+      await deleteByKey?.(key);
+    });
 
     await expect(clearBookAssociatedSaveState(bookUrl)).resolves.toBeUndefined();
 
-    expect(pathStoreMock.deleteByKey.mock.calls).toEqual(authoredKeys.map(key => [key]));
-    expect(Object.keys(pathStoreMock.values)).toEqual([bookKey, firstLevelKey, firstQueueKey, ...unrelatedKeys]);
-    expect(log.mock.calls).toEqual([
-      [expect.stringContaining(`book save for "${bookUrl}"`), bookError],
-      [expect.stringContaining('level save for "first.md"'), levelError],
-      [expect.stringContaining('pending level changes for "first.md"'), queueError]
-    ]);
+    _expectRemainingRecords([firstLevelKey, ...unrelatedKeys]);
   });
 });

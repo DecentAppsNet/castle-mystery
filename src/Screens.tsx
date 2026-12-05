@@ -34,10 +34,11 @@ export default function Screens() {
     setState(current => current.phase === 'waiting' ? { ...current, phase: 'revealing' } : current);
   }, []);
 
+  const inputDisabled = state.phase !== 'idle';
   let screen;
   switch (state.screenId) {
-    case 'title': screen = <TitleScreen onChangeScreen={changeScreen} onInitComplete={finishInitialization} />; break;
-    case 'game': screen = <HomeScreen onChangeScreen={changeScreen} onInitComplete={finishInitialization} />; break;
+    case 'title': screen = <TitleScreen inputDisabled={inputDisabled} onChangeScreen={changeScreen} onInitComplete={finishInitialization} />; break;
+    case 'game': screen = <HomeScreen inputDisabled={inputDisabled} onChangeScreen={changeScreen} onInitComplete={finishInitialization} />; break;
     default: return botch();
   }
 

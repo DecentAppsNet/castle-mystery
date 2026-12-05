@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import styles from './HomeScreen.module.css';
 import { init } from "./interactions/initialization";
@@ -31,11 +31,12 @@ function _isEditableTarget(target:EventTarget|null):boolean {
 }
 
 type Props = {
+  inputDisabled:boolean,
   onChangeScreen:(screenId:string) => void,
   onInitComplete:() => void
 }
 
-function HomeScreen({ onChangeScreen, onInitComplete }:Props) {
+function HomeScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
   const applicationRootRef = useRef<HTMLDivElement|null>(null);
   const levelViewRef = useRef<LevelViewHandle|null>(null);
   const loadRequestRef = useRef<LevelLoadRequest>({ pending:null, isMounted:true });
@@ -96,7 +97,7 @@ function HomeScreen({ onChangeScreen, onInitComplete }:Props) {
 
   function _setGameDisabled(isDisabled:boolean) {
     isGameDisabledRef.current = isDisabled;
-    if (applicationRootRef.current) applicationRootRef.current.inert = isDisabled;
+    if (applicationRootRef.current) applicationRootRef.current.inert = isDisabled || inputDisabled;
     setIsGameDisabled(isDisabled);
   }
 
@@ -104,13 +105,28 @@ function HomeScreen({ onChangeScreen, onInitComplete }:Props) {
     return isGameDisabledRef.current;
   }
 
+  function _isInputDisabled():boolean {
+    return inputDisabled || _isGameDisabled();
+  }
+
+  async function _returnToTitle():Promise<void> {
+    if (_isInputDisabled()) return;
+    _setGameDisabled(true);
+    clearPlayerEvents();
+    await Promise.all([
+      bookSaveCoordinatorRef.current?.stopAndSettle(),
+      saveCoordinatorRef.current?.stopAndSettle(true)
+    ]);
+    if (loadRequestRef.current.isMounted) onChangeScreen('title');
+  }
+
   function _handleTimeChange(nextMinutes:number) {
-    if (_isGameDisabled()) return;
+    if (_isInputDisabled()) return;
     updateTime(nextMinutes, setIsPlaying);
   }
 
   function _handlePlayPauseChange(nextIsPlaying:boolean) {
-    if (_isGameDisabled()) return;
+    if (_isInputDisabled()) return;
     updatePlayPause(nextIsPlaying, setIsPlaying);
   }
 
@@ -174,13 +190,13 @@ function HomeScreen({ onChangeScreen, onInitComplete }:Props) {
   }, [isInitialClosedFramePainted, onInitComplete]);
 
   function _handleRevealLevel() {
-    if (_isGameDisabled()) return;
+    if (_isInputDisabled()) return;
     assertNonNullable(loadedLevel);
     void pushLevelChanges(urlToFilename(loadedLevel.levelUrl), { kind:'setLevelComplete' }).catch(_reportBookStorageError);
   }
 
   function _handleResetLevel() {
-    if (_isGameDisabled()) return;
+    if (_isInputDisabled()) return;
     assertNonNullable(imageSetRef.current);
     assertNonNullable(loadedLevel);
     void resetLevel({ imageSet:imageSetRef.current, levelUrl:loadedLevel.levelUrl, loadRequest:loadRequestRef.current,
@@ -190,7 +206,7 @@ function HomeScreen({ onChangeScreen, onInitComplete }:Props) {
   }
 
   function _handleLevelSelect(levelUrl:string, hideBookFirst:boolean = false) {
-    if (_isGameDisabled()) return;
+    if (_isInputDisabled()) return;
     assertNonNullable(imageSetRef.current);
     _setGameDisabled(true);
     clearPlayerEvents();
@@ -201,10 +217,10 @@ function HomeScreen({ onChangeScreen, onInitComplete }:Props) {
   }
 
   const isSliderAtRightmostPosition = minutes >= toMinutes;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!gameState) return;
     const onKeyDown = (event:KeyboardEvent) => {
-      if (_isGameDisabled()) return;
+      if (_isInputDisabled()) return;
       if (event.repeat || _isEditableTarget(event.target)) return;
 
       if (event.code === "ArrowRight" || event.code === "ArrowLeft") {
@@ -229,14 +245,14 @@ function HomeScreen({ onChangeScreen, onInitComplete }:Props) {
       }
 
       if (event.code === "Escape") {
-        onChangeScreen('title');
+        void _returnToTitle();
         return;
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [gameState, isPlaying, isSliderAtRightmostPosition]);
+  }, [gameState, inputDisabled, isPlaying, isSliderAtRightmostPosition, onChangeScreen]);
 
   const timeSliderLevelData = !isGameDisabled && gameState ? {
     timeline:gameState.timeline,
@@ -249,7 +265,7 @@ function HomeScreen({ onChangeScreen, onInitComplete }:Props) {
   } : null;
 
   return (
-    <div ref={applicationRootRef} className={styles.container} inert={isGameDisabled}>
+    <div ref={applicationRootRef} className={styles.container} inert={isGameDisabled || inputDisabled}>
       <TopBar
         levelUrls={bookState?.levelUrls ?? []}
         onLoadLevel={_handleLevelSelect}
@@ -266,6 +282,7 @@ function HomeScreen({ onChangeScreen, onInitComplete }:Props) {
           onBookInteractionCommitted={() => bookSaveCoordinatorRef.current?.requestDebouncedSave()}
           loadedLevelUrl={loadedLevel?.levelUrl ?? null}
           isGameDisabled={_isGameDisabled}
+          isInputDisabled={_isInputDisabled}
           onChapterLevelSelected={levelUrl => _handleLevelSelect(levelUrl, true)}
           onMinutesChanged={setMinutes} 
           onIsPlayingChanged={setIsPlaying} 

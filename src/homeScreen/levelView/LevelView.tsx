@@ -39,6 +39,7 @@ type Props = {
   onBookInteractionCommitted:() => void,
   loadedLevelUrl:string|null,
   isGameDisabled:() => boolean,
+  isInputDisabled:() => boolean,
   onChapterLevelSelected:(levelUrl:string) => void,
   onMinutesChanged:(minutes:number) => void,
   onIsPlayingChanged:(isPlaying:boolean) => void,
@@ -70,7 +71,7 @@ type Props = {
  * Failure keeps curtains closed; unmount cancels a pending close without starting loading.
  * Canvas owns scheduling; elapsed-time progression resumes on drawing after a hidden tab.
  */
-function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSave, onBookInteractionCommitted, loadedLevelUrl, isGameDisabled, onChapterLevelSelected, onMinutesChanged, onIsPlayingChanged, onActiveCharacterChanged,
+function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSave, onBookInteractionCommitted, loadedLevelUrl, isGameDisabled, isInputDisabled, onChapterLevelSelected, onMinutesChanged, onIsPlayingChanged, onActiveCharacterChanged,
     beforeWorldFrame, onStateChanged, onInitialClosedFrame, onOpeningStarted, hasLoadingFailed}:Props) {
   const acceptedGameStateRef = useRef<GameState|null>(gameState); // Game state instance that is ready for drawing use.
   const frameStateRef = useRef<LevelViewFrameState>({ transition:null, preparedCache:null,
@@ -84,7 +85,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
   const notePressRef = useRef<NotePress|null>(null);
 
   function _isInputDisabled():boolean {
-    return noteAction !== null || isGameDisabled() || !acceptedGameStateRef.current
+    return noteAction !== null || isInputDisabled() || !acceptedGameStateRef.current
       || (bookState?.isVisible === true && (bookState.animationKind !== null || bookState.claimState !== null));
   }
 
@@ -93,7 +94,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
     if (draggedBookState === null) return;
     if (draggedBookState !== bookState || !gameState || gameState !== acceptedGameStateRef.current
       || draggedBookState.pieceDragState === null || !draggedBookState.isVisible || draggedBookState.animationKind !== null
-      || isGameDisabled()) cancelBookDragRef.current?.();
+      || isInputDisabled()) cancelBookDragRef.current?.();
   }
 
   useLayoutEffect(_cancelInvalidBookDrag);
@@ -142,7 +143,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
       if (isRelease && event.button !== 0) return;
       if (draggedBookState.pieceDragState === null || draggedBookRef.current !== draggedBookState
         || !acceptedGameStateRef.current || acceptedGameStateRef.current !== draggedGameState
-        || isGameDisabled() || (!isRelease && (event.buttons & 1) === 0)) return _cancel();
+        || isInputDisabled() || (!isRelease && (event.buttons & 1) === 0)) return _cancel();
 
       const press = notePressRef.current;
       if (press && _isClickDistance(press, event.clientX, event.clientY)) {
