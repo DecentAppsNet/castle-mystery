@@ -141,7 +141,7 @@ describe('LevelSaveCoordinator', () => {
     deletion.resolve();
     await vi.advanceTimersByTimeAsync(0);
     expect(state.discoveryState.obscuredRoomIds).not.toContain('study');
-    expect(pathStoreMock.setText).toHaveBeenCalledExactlyOnceWith('/levelSaves/$outgoing.md.json',
+    expect(pathStoreMock.setText).toHaveBeenCalledExactlyOnceWith('/levelSaves/outgoing.md.json',
       expect.stringContaining('"revealedRoomIds":["study"]'));
     expect(replace).not.toHaveBeenCalled();
     write.resolve();

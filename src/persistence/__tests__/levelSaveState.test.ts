@@ -9,7 +9,7 @@ vi.mock('../pathStore', async () => {
 });
 
 const levelFilename = 'first.md';
-const saveKey = '/levelSaves/$first.md.json';
+const saveKey = '/levelSaves/first.md.json';
 const saveState:LevelSaveState = {
   time:90000000,
   activeCharacterId:'duchess',

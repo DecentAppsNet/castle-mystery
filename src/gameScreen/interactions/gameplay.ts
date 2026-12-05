@@ -1,4 +1,4 @@
-/* This module groups home-screen gameplay interaction helpers that translate UI actions into player events and state updates.
+/* This module groups game screen interaction helpers that translate UI actions into player events and state updates.
   If this module grows beyond 500 lines of code, read the "Refactoring Large Modules" section in CONTRIBUTING.md before making changes. */
 
 import { minutesToMsecs } from "@/common/timeUtil";

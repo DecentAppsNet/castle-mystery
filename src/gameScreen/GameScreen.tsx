@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import styles from './HomeScreen.module.css';
+import styles from './GameScreen.module.css';
 import { init } from "./interactions/initialization";
 import TopBar from '@/components/topBar/TopBar';
-import LevelView from "@/homeScreen/levelView/LevelView";
+import LevelView from "@/gameScreen/levelView/LevelView";
 import { updateNextCharacter, updatePlayPause, updateTime } from "./interactions/gameplay";
 import { msecsToMinutes } from '@/common/timeUtil';
 import GameState from "@/game/types/GameState";
@@ -36,7 +36,7 @@ type Props = {
   onInitComplete:() => void
 }
 
-function HomeScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
+function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
   const applicationRootRef = useRef<HTMLDivElement|null>(null);
   const levelViewRef = useRef<LevelViewHandle|null>(null);
   const loadRequestRef = useRef<LevelLoadRequest>({ pending:null, isMounted:true });
@@ -308,4 +308,4 @@ function HomeScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
   );
 }
 
-export default HomeScreen;
+export default GameScreen;

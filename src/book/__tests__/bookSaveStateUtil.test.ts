@@ -6,12 +6,12 @@ vi.mock('@/persistence/pathStore', () => pathStoreMock);
 
 const bookUrl = '/levels/collection/book.md';
 const bookKey = '/bookSaves/%2Flevels%2Fcollection%2Fbook.md.json';
-const firstLevelKey = '/levelSaves/$first.md.json';
+const firstLevelKey = '/levelSaves/first.md.json';
 const levelKeys = [
-  firstLevelKey, '/levelChanges/first.md.json', '/levelSaves/$second.md.json', '/levelChanges/second.md.json'
+  firstLevelKey, '/levelChanges/first.md.json', '/levelSaves/second.md.json', '/levelChanges/second.md.json'
 ];
 const unrelatedKeys = [
-  '/bookSaves/%2Fother%2Fbook.md.json', '/levelSaves/$unlisted.md.json', '/levelChanges/unlisted.md.json', '/lastLevel.txt'
+  '/bookSaves/%2Fother%2Fbook.md.json', '/levelSaves/unlisted.md.json', '/levelChanges/unlisted.md.json', '/lastLevel.txt'
 ];
 const storedPayload = 'not a parsed payload';
 

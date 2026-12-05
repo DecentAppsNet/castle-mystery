@@ -1,4 +1,4 @@
-/* This module groups home-screen initialization helpers that load the selected level and create initial runtime state.
+/* This module groups game screen initialization helpers that load the selected level and create initial runtime state.
   If this module grows beyond 500 lines of code, read the "Refactoring Large Modules" section in CONTRIBUTING.md before making changes. */
 
 import { assert } from 'decent-portal';

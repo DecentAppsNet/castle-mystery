@@ -31,7 +31,7 @@ There are two important constraints:
 There is already one example of game-state changes being forwarded from the canvas/game loop back into React state:
 
 - `LevelView` passes `onMinutesChanged` into `updateAndDraw()`
-- `HomeScreen` stores that value in React state
+- `GameScreen` stores that value in React state
 - `TimeSlider` receives the updated prop
 
 The same pattern is the most natural fit for active-character-driven itinerary updates.
@@ -42,21 +42,21 @@ We will extend the TimeSlider to render itinerary markers by passing the active 
 
 ### 1. `TimeSlider` accepts an `itinerary` prop
 
-`TimeSlider` should receive the active character's immutable itinerary as a prop from `HomeScreen`.
+`TimeSlider` should receive the active character's immutable itinerary as a prop from `GameScreen`.
 
 It should not read directly from `GameState` or from gameplay utilities.
 
 This keeps the component in the React tree and avoids coupling slider rendering to mutable canvas state.
 
-### 2. `HomeScreen` tracks the active character in React state
+### 2. `GameScreen` tracks the active character in React state
 
 A new callback path should mirror the existing minutes flow:
 
 1. `gameUtil.updateAndDraw()` detects when the active character changes
 2. `LevelView` forwards that callback to React
-3. `HomeScreen` stores the active character id or index in React state
-4. `HomeScreen` derives the active character's itinerary from `gameState.initialCharacters`
-5. `HomeScreen` passes that itinerary into `TimeSlider`
+3. `GameScreen` stores the active character id or index in React state
+4. `GameScreen` derives the active character's itinerary from `gameState.initialCharacters`
+5. `GameScreen` passes that itinerary into `TimeSlider`
 
 The itinerary should be derived from `initialCharacters`, not from the mutable current `characters` array, because itineraries do not change after level load.
 
@@ -138,7 +138,7 @@ This design keeps responsibilities separated cleanly:
 - domain utilities own event derivation and clustering rules
 - `TimeSlider` owns layout and drawing of markers
 
-Using the existing callback pattern from `LevelView` to `HomeScreen` avoids introducing a second state synchronization mechanism just for the active character.
+Using the existing callback pattern from `LevelView` to `GameScreen` avoids introducing a second state synchronization mechanism just for the active character.
 
 Making encounters first-class itinerary events avoids burying cross-character reasoning in UI code and keeps the harder logic in a place where it can be tested with fixtures.
 
@@ -166,7 +166,7 @@ Speech clustering belongs in a marker utility rather than in JSX because it is a
 Implementation should proceed in phases:
 
 1. Add React-side tracking for the active character using the `LevelView` -> `updateAndDraw()` callback pattern.
-2. Pass the active character's itinerary from `HomeScreen` into `TimeSlider`.
+2. Pass the active character's itinerary from `GameScreen` into `TimeSlider`.
 3. Add a marker-derivation utility for room-entry ticks and clustered speech spans.
 4. Render the room-entry and speech markers in `TimeSlider` using existing slider width measurements.
 5. Introduce `CharacterEncounterEvent` into itinerary event types and duplication helpers.

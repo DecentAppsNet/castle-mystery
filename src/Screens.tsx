@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { botch } from 'decent-portal';
 
-import HomeScreen from './homeScreen/HomeScreen.tsx';
+import GameScreen from './gameScreen/GameScreen.tsx';
 import TitleScreen from './titleScreen/TitleScreen.tsx';
 import styles from './Screens.module.css';
 
@@ -38,7 +38,7 @@ export default function Screens() {
   let screen;
   switch (state.screenId) {
     case 'title': screen = <TitleScreen inputDisabled={inputDisabled} onChangeScreen={changeScreen} onInitComplete={finishInitialization} />; break;
-    case 'game': screen = <HomeScreen inputDisabled={inputDisabled} onChangeScreen={changeScreen} onInitComplete={finishInitialization} />; break;
+    case 'game': screen = <GameScreen inputDisabled={inputDisabled} onChangeScreen={changeScreen} onInitComplete={finishInitialization} />; break;
     default: return botch();
   }
 

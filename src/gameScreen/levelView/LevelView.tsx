@@ -52,14 +52,14 @@ type Props = {
 }
 
 /**
- * LevelView owns curtain progression; HomeScreen owns loading and supplies replacement data.
+ * LevelView owns curtain progression; GameScreen owns loading and supplies replacement data.
  * - Startup: the first draw establishes closed curtains. After a closed draw and a later
- *   animation-frame draw, onInitialClosedFrame permits HomeScreen to begin initialization.
+ *   animation-frame draw, onInitialClosedFrame permits GameScreen to begin initialization.
  * - Closing: the parent's close() request starts closing and marks awaitingReplacement.
  *   The old scene keeps updating through curtain movement and lower-edge settling.
  * - Closed: settling completion stops scene updates and starts the minimum closed hold.
  *   After a settled closed draw and a later animation-frame draw, close() resolves so
- *   HomeScreen can load the next level. Retained old data cannot reopen the curtain.
+ *   GameScreen can load the next level. Retained old data cannot reopen the curtain.
  * - Opening: begins only after replacement acceptance, current-size cache preparation,
  *   and the closed hold are complete, with no loading failure. onOpeningStarted fires
  *   once at this boundary; the new scene updates behind the opening curtain.
