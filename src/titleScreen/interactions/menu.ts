@@ -25,11 +25,16 @@ function _findMenuItem(id:string):MenuItem {
   return menuItem;
 }
 
+async function _deleteSaveStateAndStartNewGame(onChangeScreen:(screenId:string) => void) {
+  // TODO delete the book save state for the default book URL and associated level state.
+  onChangeScreen('game');
+}
+
 export async function onNewGame(setModalDialogName:Function, onChangeScreen:(screenId:string) => void) {
   const result = await getBookSaveState(DEFAULT_BOOK_URL);
   if (result.kind === 'missing') { 
     // If there is no existing game, there is nothing to overwrite.
-    onChangeScreen('game');
+    await _deleteSaveStateAndStartNewGame(onChangeScreen); 
     return;
   }
   // I can also learn from the result about some potential problems with the book save game state, but it is better to 
@@ -39,9 +44,9 @@ export async function onNewGame(setModalDialogName:Function, onChangeScreen:(scr
   setModalDialogName(ConfirmNewGameDialog.name);
 }
 
-export function onConfirmNewGame(setModalDialogName:Function, onChangeScreen:(screenId:string) => void) {
+export async function onConfirmNewGame(setModalDialogName:Function, onChangeScreen:(screenId:string) => void) {
   setModalDialogName(null);
-  onChangeScreen('game');
+  await _deleteSaveStateAndStartNewGame(onChangeScreen);
 }
 
 export function onContinue(setModalDialogName:Function, onChangeScreen:(screenId:string) => void) {
