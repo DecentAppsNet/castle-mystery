@@ -8,3 +8,4 @@ export { createBodyCanvasLayout, createVisualBodyLayout } from './characterBodyL
 export { fitHeadImage, calcHeadImageBounds } from './characterHeadGeometryUtil';
 export { createCanvasAttachmentTransform, transformBodyPoint, transformBodyRect } from './characterBodyTransformUtil';
 export { createBodyPose, getBodyPaintOrder, getBodyBounds, getResolvedBodyPart, getViewerArmPartKind, getHandArmPartKind } from './characterBodyPoseUtil';
+export { sampleWalkPose } from './walkPoseUtil';

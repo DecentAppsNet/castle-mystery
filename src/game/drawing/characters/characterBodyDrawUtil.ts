@@ -2,11 +2,13 @@
   If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
 import { assert } from 'decent-portal';
-import { getArmThickness, transformBodyPoint } from '@/game/characterBody';
+import { getArmThickness, getBodyPaintOrder, getResolvedBodyPart, transformBodyPoint } from '@/game/characterBody';
 import ResolvedBodyPart from '@/game/characterBody/types/ResolvedBodyPart';
+import { FacingDirection } from '@/game/types/Character';
 import Point from '@/game/types/Point';
 import { ImageSet } from '@/imageLoading';
 import { COLOR_BLACK, COLOR_MEDIUM_GREY } from '../drawColorConstants';
+import { drawCharacterHead } from './characterHeadDrawUtil';
 
 const ARM_BEND = Math.PI / 12;
 const BORDER_WIDTH_PIXELS = 2;
@@ -93,7 +95,7 @@ function _drawArm(width:number, height:number, inset:number, resolved:ResolvedBo
 }
 
 /** Paints one non-head part; vector placeholders have a fixed canvas-pixel border. Does not determine paint order. */
-export function drawCharacterBodyPart(resolved:ResolvedBodyPart, imageSet:ImageSet,
+function _drawCharacterBodyPart(resolved:ResolvedBodyPart, imageSet:ImageSet,
   context:CanvasRenderingContext2D) {
   const { part, transform } = resolved;
   assert(part.kind !== 'head'); // Head artwork uses the head painter.
@@ -124,4 +126,14 @@ export function drawCharacterBodyPart(resolved:ResolvedBodyPart, imageSet:ImageS
     _drawArm(width, height, inset, resolved, context);
   }
   context.restore();
+}
+
+export function drawCharacterBody(parts:readonly ResolvedBodyPart[], facing:FacingDirection,
+  imageSet:ImageSet, lineWidth:number, context:CanvasRenderingContext2D) {
+  const isRasterBody = getResolvedBodyPart(parts, 'torso').part.imageUrl !== null;
+  for (const kind of getBodyPaintOrder(facing, isRasterBody)) {
+    const part = getResolvedBodyPart(parts, kind);
+    if (kind === 'head') drawCharacterHead(part, isRasterBody, imageSet, lineWidth, context);
+    else _drawCharacterBodyPart(part, imageSet, context);
+  }
 }

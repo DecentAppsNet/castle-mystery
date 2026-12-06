@@ -5,7 +5,7 @@ import { clamp } from "@/common/numberUtil";
 import { DRAW_CHARACTER_DIAGNOSTICS } from '@/developer/config';
 import CanvasLayoutPlanner from "@/game/CanvasLayoutPlanner";
 import { isCharacterInteractive } from "@/game/interactivityUtil";
-import { createBodyCanvasLayout, createBodyPose, getBodyPaintOrder, calcHeadImageBounds, getHeadImageUrl, getResolvedBodyPart } from '@/game/characterBody';
+import { createBodyCanvasLayout, createBodyPose, calcHeadImageBounds, getHeadImageUrl, getResolvedBodyPart } from '@/game/characterBody';
 import { gameToCanvasPosition } from "./drawUtil";
 import { calcPanelOffset } from "./roomPanelProjectionUtil";
 import Character from "../types/Character";
@@ -17,8 +17,7 @@ import Item from "../types/Item";
 import Position from "../types/Position";
 import { COLOR_ACTIVE_CHARACTER_HIGHLIGHT, COLOR_BLACK } from "./drawColorConstants";
 import { drawPopover, PopoverBodyEntry } from "./popoverDrawUtil";
-import { drawCharacterAttachmentMarkers, drawCharacterBodyPart } from './characters/characterBodyDrawUtil';
-import { drawCharacterHead } from './characters/characterHeadDrawUtil';
+import { drawCharacterAttachmentMarkers, drawCharacterBody } from './characters/characterBodyDrawUtil';
 import { drawHeldItemsBehindCharacter, drawHeldItemsInFrontOfCharacter } from "./characters/characterHeldItemDrawUtil";
 import { createRect, extendRectToContainRect } from "@/game/rectUtil";
 import { canvasToGamePosition } from "./drawUtil";
@@ -268,14 +267,7 @@ export function drawCharacter(character:Character, displayPosition:Position, sca
   context.lineWidth = scalingFactors.roomLineWidth;
   context.strokeStyle = COLOR_BLACK;
   drawHeldItemsBehindCharacter(character, layout, scalingFactors, context, imageSet);
-  getBodyPaintOrder(character.facingDirection, character.rootBodyPart.imageUrl !== null).forEach(kind => {
-    const part = getResolvedBodyPart(layout.parts, kind);
-    if (kind === 'head') {
-      drawCharacterHead(part, character, imageSet, scalingFactors.roomLineWidth, context);
-    } else {
-      drawCharacterBodyPart(part, imageSet, context);
-    }
-  });
+  drawCharacterBody(layout.parts, character.facingDirection, imageSet, scalingFactors.roomLineWidth, context);
   drawHeldItemsInFrontOfCharacter(character, layout, scalingFactors, context, imageSet);
   if (DRAW_CHARACTER_DIAGNOSTICS) drawCharacterAttachmentMarkers(layout.parts, context);
 }
