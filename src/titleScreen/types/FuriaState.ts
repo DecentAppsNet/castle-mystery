@@ -12,6 +12,10 @@ type FuriaState = {
     action:'flapping', 
     targetSpeedChrPerSecond:number, 
     flapSeconds:number 
+  } | {
+    action:'perching', startXCwr:number, startYChr:number, perchMsecs:number
+  } | {
+    action:'perched'
   }
 );
 

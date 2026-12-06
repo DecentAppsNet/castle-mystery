@@ -8,15 +8,16 @@ import { findTopmostControlAtPoint } from '@/canvasControls';
 import { rand } from '@/common/randUtil';
 import { ImageSet } from '@/imageLoading';
 import { createBodyCanvasLayout, createBodyPose, createDefaultCharacterBody, createVisualBodyLayout,
-  getResolvedBodyPart, getViewerArmPartKind, replaceHeadImage, sampleWalkPose } from '@/game/characterBody';
+  getResolvedBodyPart, getViewerArmPartKind, replaceHeadImage, sampleWalkPose, transformBodyPoint } from '@/game/characterBody';
 import { drawCharacterBody } from '@/game/drawing/characters/characterBodyDrawUtil';
 import { COLOR_MEDIUM_GREY } from '@/game/drawing/drawColorConstants';
 import Point from '@/game/types/Point';
 import Rect from '@/game/types/Rect';
 import { createCloudMotion, updateCloudMotion } from './cloudMotion';
 import { createFrederickMotion, getFrederickPosition, updateFrederickMotion } from './frederickMotion';
-import { createFuriaState, drawFuria, isFuriaHovered, updateFuria } from './furiaDrawUtil';
-import { CASTLE_URL, CLOUD_URLS, FREDERICK_HEAD_URL, FURIA_FLYING_URL } from './titleImageUrls';
+import { createFuriaState, drawFuria, getPerchTarget, isFuriaHovered, updateFuria } from './furiaDrawUtil';
+import { updateFuriaPerch } from './furiaPerchMotion';
+import { CASTLE_URL, CLOUD_URLS, FREDERICK_HEAD_URL, FURIA_FLYING_URL, FURIA_PERCHING_URL } from './titleImageUrls';
 import type FuriaState from './types/FuriaState';
 
 const SKY_BOTTOM_COLOR = '#f000f0';
@@ -37,7 +38,8 @@ const CLOUD_HEIGHTS_CHR = [CLOUD_1_HEIGHT_CHR, CLOUD_2_HEIGHT_CHR, CLOUD_3_HEIGH
 const CLOUD_TOPS_CHR = [.5, .6, .7, .7, .8, .8];
 const FREDERICK_HEAD_WIDTH_RATIO = .2;
 const FREDERICK_FEET_DEPTH_RATIO = .075;
-const FREDERICK_ARM_ANGLE = -Math.PI * .56;
+const FREDERICK_ARM_CLOCKWISE_ADJUSTMENT = Math.PI / 12;
+const FREDERICK_ARM_ANGLE = -Math.PI * .56 + FREDERICK_ARM_CLOCKWISE_ADJUSTMENT;
 const FREDERICK_ARM_RAMP_MSECS = 220;
 const MAX_CHARACTER_FRAME_SECONDS = .1;
 const frederickBody = replaceHeadImage(createDefaultCharacterBody(), FREDERICK_HEAD_URL);
@@ -81,7 +83,7 @@ function _getCastleRect(context:CanvasRenderingContext2D, image:ImageBitmap):Rec
   return { x:(width - castleWidth) / 2, y:height * CASTLE_TOP_CHR, width:castleWidth, height:castleHeight };
 }
 
-function _drawFrederick(context:CanvasRenderingContext2D, imageSet:ImageSet, castle:Rect):void {
+function _getFrederickLayout(castle:Rect) {
   const { action, facingDirection, elapsed, duration } = frederick;
   const pose = createBodyPose(frederickBody, 'standing', facingDirection);
   const scale = castle.width * FREDERICK_HEAD_WIDTH_RATIO / getResolvedBodyPart(pose, 'head').part.width;
@@ -89,11 +91,10 @@ function _drawFrederick(context:CanvasRenderingContext2D, imageSet:ImageSet, cas
   const base = createBodyCanvasLayout(pose, [castle.x + castle.width * position,
     castle.y + castle.height * FREDERICK_FEET_DEPTH_RATIO], { scaleX:scale, scaleY:scale }, facingDirection);
   const armProgress = Math.min(1, elapsed / FREDERICK_ARM_RAMP_MSECS);
-  const layout = action === 'walk' ? createVisualBodyLayout(base, sampleWalkPose(elapsed, duration), facingDirection)
+  return action === 'walk' ? createVisualBodyLayout(base, sampleWalkPose(elapsed, duration), facingDirection)
     : action === 'holdArm' ? createVisualBodyLayout(base, [{ transformType:'rotate',
       spriteKind:getViewerArmPartKind({ rootBodyPart:frederickBody, facingDirection }, 'viewerFrontArm'),
       rotateRadians:FREDERICK_ARM_ANGLE * armProgress }], facingDirection) : base;
-  drawCharacterBody(layout.parts, facingDirection, imageSet, 2, context);
 }
 
 type TitleMenuItems = readonly { label:string }[];
@@ -184,13 +185,15 @@ export function drawTitleScene(context:CanvasRenderingContext2D, imageSet:ImageS
   const castle = imageSet.findImage(CASTLE_URL);
   assertNonNullable(castle);
   const castleRect = _getCastleRect(context, castle.image);
+  let characterFrameMsecs = 0;
   if (timestamp !== null) {
     const elapsedSeconds = (timestamp - (lastFrameTimestamp ?? timestamp)) / 1000;
     const characterFrameSeconds = Math.min(elapsedSeconds, MAX_CHARACTER_FRAME_SECONDS);
+    characterFrameMsecs = characterFrameSeconds * 1000;
     const point = _getCanvasPoint(canvas, pointerClient);
     furia = updateFuria(furia, characterFrameSeconds, widthChr,
       point !== null && isFuriaHovered(canvas, furiaFlying.image, furia, point));
-    updateFrederickMotion(frederick, characterFrameSeconds * 1000, furia, widthChr,
+    updateFrederickMotion(frederick, characterFrameMsecs, furia, widthChr,
       { xChr:castleRect.x / height, topChr:castleRect.y / height, widthChr:castleRect.width / height });
     const pointerChr:Point|null = point ? [point[0] / height, point[1] / height] : null;
     for (const { motion } of clouds) updateCloudMotion(motion, elapsedSeconds, widthChr, pointerChr);
@@ -198,9 +201,20 @@ export function drawTitleScene(context:CanvasRenderingContext2D, imageSet:ImageS
   lastFrameTimestamp = timestamp;
   _drawTitle(context);
   _drawCloudLayer(context, clouds, 0);
-  _drawFrederick(context, imageSet, castleRect);
+  const layout = _getFrederickLayout(castleRect);
+  drawCharacterBody(layout.parts, frederick.facingDirection, imageSet, 2, context);
   context.drawImage(castle.image, castleRect.x, castleRect.y, castleRect.width, castleRect.height);
   _drawMenu(context, imageSet, castleRect, menuItems, selectedMenuIndex);
-  drawFuria(context, furiaFlying.image, furia);
+  let furiaImage = furiaFlying.image;
+  if (frederick.action === 'holdArm') {
+    const perching = imageSet.findImage(FURIA_PERCHING_URL);
+    assertNonNullable(perching);
+    furiaImage = perching.image;
+    const arm = getViewerArmPartKind({ rootBodyPart:frederickBody, facingDirection:frederick.facingDirection }, 'viewerFrontArm');
+    const hand = getResolvedBodyPart(layout.parts, arm === 'nearArm' ? 'nearHand' : 'farHand');
+    const target = getPerchTarget(canvas, furiaImage, furia, transformBodyPoint(hand.transform, [0, 0]));
+    furia = updateFuriaPerch(furia, characterFrameMsecs, target);
+  }
+  drawFuria(context, furiaImage, furia);
   _drawCloudLayer(context, clouds, 1);
 }

@@ -23,7 +23,7 @@ describe('Frederick title motion', () => {
     const motion = createFrederickMotion();
     updateFrederickMotion(motion, motion.duration + 50, furia, 2, tower);
     const approach:FuriaState = { ...furia, xCwr:.47, yChr:.2, speedChrPerSecond:.19 };
-    for (const miss of [{ ...approach, speedChrPerSecond:.2 }, { ...approach, yChr:.25 },
+    for (const miss of [{ ...approach, speedChrPerSecond:.3 }, { ...approach, yChr:.25 },
       { ...approach, xCwr:.2 }, { ...approach, facingDirection:'left' as const }]) {
       updateFrederickMotion(motion, 0, miss, 2, tower);
       expect(motion.action).toBe('walk');
@@ -33,6 +33,7 @@ describe('Frederick title motion', () => {
     expect(motion).toMatchObject({ action:'holdArm', facingDirection:'left' });
     expect(getFrederickPosition(motion)).toBe(position);
     updateFrederickMotion(motion, 50, furia, 2, tower);
-    expect(motion.action).toBe('idle');
+    expect(motion.action).toBe('holdArm');
+    expect(getFrederickPosition(motion)).toBe(position);
   });
 });

@@ -27,6 +27,10 @@ export function getFrederickPosition(motion:FrederickMotion):number {
 
 export function updateFrederickMotion(motion:FrederickMotion, elapsedMsecs:number,
   furia:FuriaState, canvasWidthChr:number, tower:TowerSpan):void {
+  if (motion.action === 'holdArm') {
+    motion.elapsed += elapsedMsecs;
+    return;
+  }
   const birdXChr = furia.xCwr * canvasWidthChr;
   const birdVelocity = (furia.facingDirection === 'left' ? -1 : 1) * furia.speedChrPerSecond;
   const predictedXChr = birdXChr + birdVelocity * FURIA_LOOKAHEAD_SECONDS;
@@ -35,19 +39,11 @@ export function updateFrederickMotion(motion:FrederickMotion, elapsedMsecs:numbe
   const offsetY = furia.yChr - tower.topChr;
   if (offsetY < 0 && Math.hypot(offsetX, offsetY) <= ARM_RAISE_RANGE_CHR
     && offsetX * birdVelocity < 0 && furia.speedChrPerSecond < ARM_RAISE_SPEED_LIMIT_CHR_PER_SECOND) {
-    if (motion.action !== 'holdArm') {
-      motion.action = 'holdArm';
-      motion.facingDirection = offsetX < 0 ? 'left' : 'right';
-      motion.from = motion.to = position;
-      motion.elapsed = 0;
-    }
-    motion.elapsed += elapsedMsecs;
-    return;
-  }
-  if (motion.action === 'holdArm') {
-    motion.action = 'idle';
+    motion.action = 'holdArm';
+    motion.facingDirection = offsetX < 0 ? 'left' : 'right';
+    motion.from = motion.to = position;
     motion.elapsed = 0;
-    motion.duration = 900 + rand() * 1300;
+    return;
   }
   motion.elapsed += elapsedMsecs;
   while (motion.elapsed >= motion.duration) {

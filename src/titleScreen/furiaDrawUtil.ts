@@ -3,11 +3,15 @@ import { rand } from '@/common/randUtil';
 import type Point from '@/game/types/Point';
 import type Rect from '@/game/types/Rect';
 import type FuriaState from './types/FuriaState';
+import { PERCH_DURATION_MSECS } from './furiaPerchMotion';
 
 const FRAME_COUNT = 7;
 const GLIDE_FRAME_INDEX = 3;
 const FLAP_FRAME_SECONDS = .06;
 const HEIGHT_CHR = .1;
+const PERCH_TALON_X_RATIO = .64;
+const PERCH_TALON_Y_RATIO = .89;
+const PERCH_Y_OFFSET_CHR = .015;
 const INITIAL_SPEED_CHR_PER_SECOND = .2;
 const MIN_SPEED_CHR_PER_SECOND = .18;
 const MAX_FLAP_TARGET_CHR_PER_SECOND = .5;
@@ -26,6 +30,7 @@ export function createFuriaState():FuriaState {
 }
 
 export function updateFuria(state:FuriaState, elapsedSeconds:number, canvasWidthChr:number, isHovered:boolean):FuriaState {
+  if (state.action === 'perching' || state.action === 'perched') return state;
   const { speedChrPerSecond, facingDirection } = state;
   const isGliding = state.action === 'gliding';
   const speed = isGliding ? Math.max(MIN_SPEED_CHR_PER_SECOND,
@@ -67,6 +72,13 @@ function _getFuriaRect(canvas:HTMLCanvasElement, image:ImageBitmap, state:FuriaS
   return { x:state.xCwr * canvas.width - width / 2, y:state.yChr * canvas.height - height / 2, width, height };
 }
 
+export function getPerchTarget(canvas:HTMLCanvasElement, image:ImageBitmap, state:FuriaState, hand:Point):Point {
+  const { width, height } = _getFuriaRect(canvas, image, state);
+  const talonX = state.facingDirection === 'left' ? 1 - PERCH_TALON_X_RATIO : PERCH_TALON_X_RATIO;
+  return [(hand[0] - width * (talonX - .5)) / canvas.width,
+    (hand[1] - height * (PERCH_TALON_Y_RATIO - .5)) / canvas.height + PERCH_Y_OFFSET_CHR];
+}
+
 export function isFuriaHovered(canvas:HTMLCanvasElement, image:ImageBitmap, state:FuriaState, point:Point):boolean {
   const { x, y, width, height } = _getFuriaRect(canvas, image, state);
   return point[0] >= x && point[0] < x + width && point[1] >= y && point[1] < y + height;
@@ -77,7 +89,9 @@ export function drawFuria(context:CanvasRenderingContext2D, image:ImageBitmap, s
   const lastFrameIndex = FRAME_COUNT - 1;
   const flapSteps = lastFrameIndex * 2;
   const step = state.action === 'flapping' ? Math.floor(state.flapSeconds / FLAP_FRAME_SECONDS) % flapSteps : 0;
-  const frameIndex = state.action === 'gliding' ? GLIDE_FRAME_INDEX : Math.min(step, flapSteps - step);
+  const frameIndex = state.action === 'perched' ? lastFrameIndex
+    : state.action === 'perching' ? Math.floor(state.perchMsecs / PERCH_DURATION_MSECS * FRAME_COUNT)
+    : state.action === 'gliding' ? GLIDE_FRAME_INDEX : Math.min(step, flapSteps - step);
   const { x, y, width, height } = _getFuriaRect(context.canvas, image, state);
   const facesLeft = state.facingDirection === 'left';
 
