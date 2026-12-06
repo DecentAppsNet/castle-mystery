@@ -1,5 +1,7 @@
 import { clamp } from '@/common/numberUtil';
 import { rand } from '@/common/randUtil';
+import type Point from '@/game/types/Point';
+import type Rect from '@/game/types/Rect';
 import type FuriaState from './types/FuriaState';
 
 const FRAME_COUNT = 7;
@@ -11,8 +13,8 @@ const MIN_SPEED_CHR_PER_SECOND = .2;
 const MAX_FLAP_TARGET_CHR_PER_SECOND = .5;
 const GLIDE_DECELERATION_CHR_PER_SECOND_SQUARED = .03;
 const FLAP_ACCELERATION_CHR_PER_SECOND_SQUARED = .06;
-const GRAVITY_CHR_PER_SECOND = .03;
-const FLAP_LIFT_CHR_PER_SECOND = 3 * GRAVITY_CHR_PER_SECOND;
+const GRAVITY_CHR_PER_SECOND = .04;
+const FLAP_LIFT_CHR_PER_SECOND = .07;
 const LOW_ALTITUDE_Y_CHR = .9;
 const OFFSCREEN_MARGIN_CWR = .5;
 const LEFT_TURN_CWR = -OFFSCREEN_MARGIN_CWR;
@@ -23,7 +25,7 @@ export function createFuriaState():FuriaState {
     speedChrPerSecond:INITIAL_SPEED_CHR_PER_SECOND, action:'gliding' };
 }
 
-export function updateFuria(state:FuriaState, elapsedSeconds:number, canvasWidthChr:number):FuriaState {
+export function updateFuria(state:FuriaState, elapsedSeconds:number, canvasWidthChr:number, isHovered:boolean):FuriaState {
   const { speedChrPerSecond, facingDirection } = state;
   const isGliding = state.action === 'gliding';
   const speed = isGliding ? Math.max(MIN_SPEED_CHR_PER_SECOND,
@@ -46,9 +48,10 @@ export function updateFuria(state:FuriaState, elapsedSeconds:number, canvasWidth
   }
   const needsLift = yChr > LOW_ALTITUDE_Y_CHR;
   const next = { xCwr, yChr, facingDirection:facing, speedChrPerSecond:speed };
-  if (isGliding && (speed <= MIN_SPEED_CHR_PER_SECOND || needsLift)) {
-    const targetSpeedChrPerSecond = Math.max(speed, MIN_SPEED_CHR_PER_SECOND
-      + rand() * (MAX_FLAP_TARGET_CHR_PER_SECOND - MIN_SPEED_CHR_PER_SECOND));
+  if (isGliding && (speed <= MIN_SPEED_CHR_PER_SECOND || needsLift || isHovered)) {
+    const minTargetSpeed = isHovered ? speed : MIN_SPEED_CHR_PER_SECOND;
+    const targetSpeedChrPerSecond = Math.max(speed, minTargetSpeed
+      + rand() * (MAX_FLAP_TARGET_CHR_PER_SECOND - minTargetSpeed));
     return { ...next, action:'flapping', targetSpeedChrPerSecond, flapSeconds:0 };
   }
   if (!isGliding && (speed < state.targetSpeedChrPerSecond || needsLift)) {
@@ -58,20 +61,29 @@ export function updateFuria(state:FuriaState, elapsedSeconds:number, canvasWidth
   return { ...next, action:'gliding' };
 }
 
+function _getFuriaRect(canvas:HTMLCanvasElement, image:ImageBitmap, state:FuriaState):Rect {
+  const height = canvas.height * HEIGHT_CHR;
+  const width = height * (image.width / FRAME_COUNT) / image.height;
+  return { x:state.xCwr * canvas.width - width / 2, y:state.yChr * canvas.height - height / 2, width, height };
+}
+
+export function isFuriaHovered(canvas:HTMLCanvasElement, image:ImageBitmap, state:FuriaState, point:Point):boolean {
+  const { x, y, width, height } = _getFuriaRect(canvas, image, state);
+  return point[0] >= x && point[0] < x + width && point[1] >= y && point[1] < y + height;
+}
+
 export function drawFuria(context:CanvasRenderingContext2D, image:ImageBitmap, state:FuriaState):void {
-  const { width, height } = context.canvas;
   const frameWidth = image.width / FRAME_COUNT;
   const lastFrameIndex = FRAME_COUNT - 1;
   const flapSteps = lastFrameIndex * 2;
   const step = state.action === 'flapping' ? Math.floor(state.flapSeconds / FLAP_FRAME_SECONDS) % flapSteps : 0;
   const frameIndex = state.action === 'gliding' ? GLIDE_FRAME_INDEX : Math.min(step, flapSteps - step);
-  const drawHeight = height * HEIGHT_CHR;
-  const drawWidth = drawHeight * frameWidth / image.height;
+  const { x, y, width, height } = _getFuriaRect(context.canvas, image, state);
+  const facesLeft = state.facingDirection === 'left';
 
   context.save();
-  context.translate(state.xCwr * width, state.yChr * height);
-  if (state.facingDirection === 'left') context.scale(-1, 1);
-  context.drawImage(image, frameIndex * frameWidth, 0, frameWidth, image.height,
-    -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+  context.translate(facesLeft ? x + width : x, y);
+  if (facesLeft) context.scale(-1, 1);
+  context.drawImage(image, frameIndex * frameWidth, 0, frameWidth, image.height, 0, 0, width, height);
   context.restore();
 }

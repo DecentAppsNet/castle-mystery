@@ -15,7 +15,7 @@ import Point from '@/game/types/Point';
 import Rect from '@/game/types/Rect';
 import { createCloudMotion, updateCloudMotion } from './cloudMotion';
 import { createFrederickMotion, updateFrederickMotion } from './frederickMotion';
-import { createFuriaState, drawFuria, updateFuria } from './furiaDrawUtil';
+import { createFuriaState, drawFuria, isFuriaHovered, updateFuria } from './furiaDrawUtil';
 import { CASTLE_URL, CLOUD_URLS, FREDERICK_HEAD_URL, FURIA_FLYING_URL } from './titleImageUrls';
 import type FuriaState from './types/FuriaState';
 
@@ -179,12 +179,15 @@ export function drawTitleScene(context:CanvasRenderingContext2D, imageSet:ImageS
   const widthChr = width / height;
   clouds ??= _placeClouds(imageSet, widthChr);
   furia ??= createFuriaState();
+  const furiaFlying = imageSet.findImage(FURIA_FLYING_URL);
+  assertNonNullable(furiaFlying);
   if (timestamp !== null) {
     const elapsedSeconds = (timestamp - (lastFrameTimestamp ?? timestamp)) / 1000;
     const characterFrameSeconds = Math.min(elapsedSeconds, MAX_CHARACTER_FRAME_SECONDS);
     updateFrederickMotion(frederick, characterFrameSeconds * 1000);
-    furia = updateFuria(furia, characterFrameSeconds, widthChr);
     const point = _getCanvasPoint(canvas, pointerClient);
+    furia = updateFuria(furia, characterFrameSeconds, widthChr,
+      point !== null && isFuriaHovered(canvas, furiaFlying.image, furia, point));
     const pointerChr:Point|null = point ? [point[0] / height, point[1] / height] : null;
     for (const { motion } of clouds) updateCloudMotion(motion, elapsedSeconds, widthChr, pointerChr);
   }
@@ -197,8 +200,6 @@ export function drawTitleScene(context:CanvasRenderingContext2D, imageSet:ImageS
   _drawFrederick(context, imageSet, castleRect);
   context.drawImage(castle.image, castleRect.x, castleRect.y, castleRect.width, castleRect.height);
   _drawMenu(context, imageSet, castleRect, menuItems, selectedMenuIndex);
-  const furiaFlying = imageSet.findImage(FURIA_FLYING_URL);
-  assertNonNullable(furiaFlying);
   drawFuria(context, furiaFlying.image, furia);
   _drawCloudLayer(context, clouds, 1);
 }
