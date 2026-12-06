@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import styles from './GameScreen.module.css';
 import { init } from "./interactions/initialization";
-import TopBar from '@/components/topBar/TopBar';
 import LevelView from "@/gameScreen/levelView/LevelView";
 import { updateNextCharacter, updatePlayPause, updateTime } from "./interactions/gameplay";
 import { msecsToMinutes } from '@/common/timeUtil';
@@ -23,6 +22,8 @@ import { createImageSet, ImageSet } from '@/imageLoading';
 import InitResults from './types/InitResults';
 import { acceptPreparedLevelState } from './levelPreparation';
 import BookState from "@/book/types/BookState";
+import DeveloperDialog from "@/developer/dialogs/DeveloperDialog";
+import { isServingLocally } from "@/developer/devEnvUtil";
 
 function _isEditableTarget(target:EventTarget|null):boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -56,6 +57,8 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [minutes, setMinutes] = useState<number>(0);
   const [, setActiveCharacterId] = useState<string>("");
+  const [modalDialogName, setModalDialogName] = useState<string|null>(null);
+
   const fromMinutes = gameState?.labels[0]?.minutes ?? 0;
   const toMinutes = gameState?.labels[gameState.labels.length - 1]?.minutes ?? fromMinutes;
 
@@ -189,12 +192,14 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
 
   function _handleRevealLevel() {
     if (_isInputDisabled()) return;
+    setModalDialogName(null);
     assertNonNullable(loadedLevel);
     void pushLevelChanges(urlToFilename(loadedLevel.levelUrl), { kind:'setLevelComplete' }).catch(_reportBookStorageError);
   }
 
   function _handleResetLevel() {
     if (_isInputDisabled()) return;
+    setModalDialogName(null);
     assertNonNullable(imageSetRef.current);
     assertNonNullable(loadedLevel);
     void resetLevel({ imageSet:imageSetRef.current, levelUrl:loadedLevel.levelUrl, loadRequest:loadRequestRef.current,
@@ -205,6 +210,7 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
 
   function _handleLevelSelect(levelUrl:string, hideBookFirst:boolean = false) {
     if (_isInputDisabled()) return;
+    setModalDialogName(null);
     assertNonNullable(imageSetRef.current);
     _setGameDisabled(true);
     clearPlayerEvents();
@@ -229,6 +235,10 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
         return;
       }
 
+      if (event.code === "KeyD") {
+        if (isServingLocally()) setModalDialogName(DeveloperDialog.name);
+      }
+
       if (event.code === "Space") {
         event.preventDefault();
         if (isSliderAtRightmostPosition) return; // Playing would just stop immediately.
@@ -243,7 +253,7 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
       }
 
       if (event.code === "Escape") {
-        void _returnToTitle();
+        _returnToTitle();
         return;
       }
     };
@@ -262,12 +272,6 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
     labels:gameState.labels
   } : null;
 
-  <TopBar
-    levelUrls={bookState?.levelUrls ?? []}
-    onLoadLevel={_handleLevelSelect}
-    onRevealLevel={_handleRevealLevel}
-    onResetLevel={_handleResetLevel}
-  />
   return (
     <div ref={applicationRootRef} className={styles.container} inert={isGameDisabled || inputDisabled}>
       <div className={styles.content}>
@@ -303,6 +307,14 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
         />
         {storageErrorMessage && <p className={styles.storageError} role="alert">{storageErrorMessage}</p>}
       </div>
+      <DeveloperDialog 
+        isOpen={modalDialogName===DeveloperDialog.name} 
+        levelUrls={bookState?.levelUrls ?? []} 
+        onLoadLevel={_handleLevelSelect} 
+        onRevealLevel={_handleRevealLevel}
+        onResetLevel={_handleResetLevel}
+        onReturn={() => setModalDialogName(null)} 
+      />
     </div>
   );
 }

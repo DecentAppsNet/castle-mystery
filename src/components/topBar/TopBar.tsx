@@ -38,6 +38,7 @@ function TopBar({levelUrls, onLoadLevel, onRevealLevel, onResetLevel}:Props) {
   return <>
     <DecentBar appLinks={links} contributorText={contributorText} onClickLink={_onClickLink}/>
     {modalDialogName === DeveloperDialog.name && <DeveloperDialog
+      isOpen={true}
       levelUrls={levelUrls}
       onLoadLevel={levelUrl => { setModalDialogName(null); onLoadLevel(levelUrl); }}
       onReturn={() => setModalDialogName(null)} 

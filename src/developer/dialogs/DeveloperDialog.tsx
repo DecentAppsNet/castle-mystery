@@ -5,18 +5,19 @@ import DialogFooter from "@/components/modalDialogs/DialogFooter";
 
 type Props = {
   levelUrls:readonly string[],
+  isOpen:boolean,
   onLoadLevel:(levelUrl:string) => void,
   onRevealLevel:() => void,
   onResetLevel:() => void,
   onReturn:() => void
 }
 
-function DeveloperDialog({levelUrls, onLoadLevel, onRevealLevel, onResetLevel, onReturn}:Props) {
+function DeveloperDialog({levelUrls, onLoadLevel, onRevealLevel, onResetLevel, onReturn, isOpen}:Props) {
   const [selectedUrl, setSelectedUrl] = useState('');
   const levelUrl = levelUrls.includes(selectedUrl) ? selectedUrl : levelUrls[0];
 
   return (
-    <ModalDialog title="Developer Tools" onCancel={onReturn} isOpen>
+    <ModalDialog title="Developer Tools" onCancel={onReturn} isOpen={isOpen}>
       <p>You can't see this dialog unless you're a developer. Amazing, eh?</p>
       <label>
         Level URL{' '}
