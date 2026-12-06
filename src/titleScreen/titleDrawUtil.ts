@@ -11,7 +11,6 @@ import { ImageSet } from '@/imageLoading';
 import { createBodyCanvasLayout, createBodyPose, createDefaultCharacterBody, createVisualBodyLayout,
   getResolvedBodyPart, getViewerArmPartKind, replaceHeadImage, sampleWalkPose, transformBodyPoint } from '@/game/characterBody';
 import { drawCharacterBody } from '@/game/drawing/characters/characterBodyDrawUtil';
-import { COLOR_MEDIUM_GREY } from '@/game/drawing/drawColorConstants';
 import Point from '@/game/types/Point';
 import Rect from '@/game/types/Rect';
 import { createCloudMotion, updateCloudMotion } from './cloudMotion';
@@ -22,6 +21,7 @@ import { updateFuriaLaunch, updateFuriaPerch } from './furiaPerchMotion';
 import { CASTLE_URL, CLOUD_URLS, FREDERICK_HEAD_URL, FURIA_FLYING_URL, FURIA_PERCHING_URL } from './titleImageUrls';
 import type FuriaState from './types/FuriaState';
 
+const SKY_TOP_COLOR = "#882288";
 const SKY_BOTTOM_COLOR = '#eaa77d';
 const TITLE_COLOR = '#ccc6';
 const TITLE_TEXT = 'Castle Mystery';
@@ -59,7 +59,7 @@ let menuHitAreas:{ canvas:HTMLCanvasElement; rows:{ index:number; rect:Rect; isV
 function _drawSky(context:CanvasRenderingContext2D):void {
   const { width, height } = context.canvas;
   const sky = context.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, COLOR_MEDIUM_GREY);
+  sky.addColorStop(0, SKY_TOP_COLOR);
   sky.addColorStop(1, SKY_BOTTOM_COLOR);
   context.fillStyle = sky;
   context.fillRect(0, 0, width, height);

@@ -18,6 +18,9 @@ type FuriaState = {
     action:'perched', perchedMsecs:number
   } | {
     action:'launching', launchMsecs:number, launchStartYChr:number
+  } | {
+    action:'swooping', arc:readonly (readonly [number, number])[], swoopProgress:number,
+    swoopSpeedChrPerSecond:number, swoopDistanceCwr:number, swoopElapsedSeconds:number
   }
 );
 

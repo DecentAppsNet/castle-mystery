@@ -54,7 +54,8 @@ export function updateFrederickMotion(motion:FrederickMotion, elapsedMsecs:numbe
   const position = getFrederickPosition(motion);
   const offsetX = birdXChr - (tower.xChr + position * tower.widthChr);
   const offsetY = furia.yChr - tower.topChr;
-  if (offsetY < 0 && Math.hypot(offsetX, offsetY) <= ARM_RAISE_RANGE_CHR
+  if ((furia.action === 'gliding' || furia.action === 'flapping')
+    && offsetY < 0 && Math.hypot(offsetX, offsetY) <= ARM_RAISE_RANGE_CHR
     && offsetX * birdVelocity < 0 && furia.speedChrPerSecond < ARM_RAISE_SPEED_LIMIT_CHR_PER_SECOND) {
     motion.action = 'holdArm';
     motion.facingDirection = offsetX < 0 ? 'left' : 'right';
