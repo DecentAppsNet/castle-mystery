@@ -40,6 +40,7 @@ type Props = {
   loadedLevelUrl:string|null,
   isGameDisabled:() => boolean,
   isInputDisabled:() => boolean,
+  onReturnToTitle:() => Promise<void>,
   onChapterLevelSelected:(levelUrl:string) => void,
   onMinutesChanged:(minutes:number) => void,
   onIsPlayingChanged:(isPlaying:boolean) => void,
@@ -71,7 +72,7 @@ type Props = {
  * Failure keeps curtains closed; unmount cancels a pending close without starting loading.
  * Canvas owns scheduling; elapsed-time progression resumes on drawing after a hidden tab.
  */
-function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSave, onBookInteractionCommitted, loadedLevelUrl, isGameDisabled, isInputDisabled, onChapterLevelSelected, onMinutesChanged, onIsPlayingChanged, onActiveCharacterChanged,
+function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSave, onBookInteractionCommitted, loadedLevelUrl, isGameDisabled, isInputDisabled, onReturnToTitle, onChapterLevelSelected, onMinutesChanged, onIsPlayingChanged, onActiveCharacterChanged,
     beforeWorldFrame, onStateChanged, onInitialClosedFrame, onOpeningStarted, hasLoadingFailed}:Props) {
   const acceptedGameStateRef = useRef<GameState|null>(gameState); // Game state instance that is ready for drawing use.
   const frameStateRef = useRef<LevelViewFrameState>({ transition:null, preparedCache:null,
@@ -83,6 +84,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
   const finishBookHideRef = useRef<((completed:boolean) => void)|null>(null);
   const [noteAction, setNoteAction] = useState<NoteAction|null>(null);
   const notePressRef = useRef<NotePress|null>(null);
+  const gearPressedRef = useRef(false);
 
   function _isInputDisabled():boolean {
     return noteAction !== null || isInputDisabled() || !acceptedGameStateRef.current
@@ -193,7 +195,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
 
   function _updateOverlayCursor(context:CanvasRenderingContext2D) {
     const pointer = pointerClientPositionRef.current;
-    if (!pointer || _isInputDisabled()) return;
+    if (!pointer || _isInputDisabled() || bookState?.isVisible) return;
     const rect = context.canvas.getBoundingClientRect();
     const canvasX = (pointer[0] - rect.left) * context.canvas.width / rect.width;
     const canvasY = (pointer[1] - rect.top) * context.canvas.height / rect.height;
@@ -245,6 +247,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
   return <div className={styles.container} onMouseLeave={() => {
     pointerClientPositionRef.current = null;
     notePressRef.current = null;
+    gearPressedRef.current = false;
     if (bookState) onBookMouseLeave(bookState);
   }}>
     <Canvas 
@@ -267,6 +270,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
       }}
       onMouseDown={(e) => {
         notePressRef.current = null;
+        gearPressedRef.current = false;
         if (cancelBookDragRef.current) return;
         if (_isInputDisabled()) return;
         const rect = (e.currentTarget as HTMLCanvasElement).getBoundingClientRect();
@@ -282,7 +286,12 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
           }
           return;
         }
-        if (findOverlayControlAtPoint(canvasX, canvasY) === 'book') {
+        const overlayControl = findOverlayControlAtPoint(canvasX, canvasY);
+        if (overlayControl === 'gear') {
+          gearPressedRef.current = e.button === 0;
+          return;
+        }
+        if (overlayControl === 'book') {
           if (bookState) showBook(findMetaTimeNow(), bookState);
           return;
         }
@@ -295,10 +304,18 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
       onClick={(e) => {
         const press = notePressRef.current;
         notePressRef.current = null;
-        if (!press?.isNew || press.book !== bookState || _isInputDisabled() || !_isClickDistance(press, e.clientX, e.clientY)) return;
+        const gearPressed = gearPressedRef.current;
+        gearPressedRef.current = false;
+        if (_isInputDisabled()) return;
         const rect = e.currentTarget.getBoundingClientRect();
-        const hit = findBookNoteClick(press.book, (e.clientX - rect.left) * e.currentTarget.width / rect.width,
-          (e.clientY - rect.top) * e.currentTarget.height / rect.height);
+        const canvasX = (e.clientX - rect.left) * e.currentTarget.width / rect.width;
+        const canvasY = (e.clientY - rect.top) * e.currentTarget.height / rect.height;
+        if (gearPressed && !bookState?.isVisible && findOverlayControlAtPoint(canvasX, canvasY) === 'gear') {
+          void onReturnToTitle();
+          return;
+        }
+        if (!press?.isNew || press.book !== bookState || !_isClickDistance(press, e.clientX, e.clientY)) return;
+        const hit = findBookNoteClick(press.book, canvasX, canvasY);
         if (hit?.isNew && hit.piece.pageI === press.piece.pageI) setNoteAction(press);
       }}
       onMouseUp={(e) => {

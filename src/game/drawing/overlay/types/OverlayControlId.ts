@@ -1,3 +1,3 @@
-type OverlayControlId = 'book';
+type OverlayControlId = 'book'|'gear';
 
 export default OverlayControlId;

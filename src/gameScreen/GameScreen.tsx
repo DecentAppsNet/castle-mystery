@@ -131,7 +131,6 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
   }
 
   function _handleOpeningStarted(preparedGameState:GameState) {
-    // The same GameState object, after LevelView confirms cache readiness and starts opening.
     assert(preparedGameState.baseRooms.every(room => preparedGameState.roomShellCacheByRoomId.has(room.id)));
     if (!loadRequestRef.current.isMounted) return;
     clearPlayerEvents();
@@ -177,7 +176,6 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
       if (isCancelled || !loadRequestRef.current.isMounted) return;
       setBookState(initResults.bookState);
       setActiveCharacterId(initResults.gameState.activeCharacterId);
-      //onInitComplete();
     }).catch((error:unknown) => {
       if (isCancelled || !loadRequestRef.current.isMounted) return;
       setInitErrorMessage(error instanceof Error ? error.message : 'Failed to initialize the app.');
@@ -264,14 +262,14 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
     labels:gameState.labels
   } : null;
 
+  <TopBar
+    levelUrls={bookState?.levelUrls ?? []}
+    onLoadLevel={_handleLevelSelect}
+    onRevealLevel={_handleRevealLevel}
+    onResetLevel={_handleResetLevel}
+  />
   return (
     <div ref={applicationRootRef} className={styles.container} inert={isGameDisabled || inputDisabled}>
-      <TopBar
-        levelUrls={bookState?.levelUrls ?? []}
-        onLoadLevel={_handleLevelSelect}
-        onRevealLevel={_handleRevealLevel}
-        onResetLevel={_handleResetLevel}
-      />
       <div className={styles.content}>
         <LevelView 
           ref={levelViewRef}
@@ -283,6 +281,7 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
           loadedLevelUrl={loadedLevel?.levelUrl ?? null}
           isGameDisabled={_isGameDisabled}
           isInputDisabled={_isInputDisabled}
+          onReturnToTitle={_returnToTitle}
           onChapterLevelSelected={levelUrl => _handleLevelSelect(levelUrl, true)}
           onMinutesChanged={setMinutes} 
           onIsPlayingChanged={setIsPlaying} 

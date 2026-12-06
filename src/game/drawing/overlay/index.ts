@@ -7,7 +7,7 @@ import OverlayControlId from "./types/OverlayControlId";
 import GameState from "../../types/GameState";
 import { drawDiscoveryCounters, getPeakDiscoveryIconSize } from "./discoveryCounterDrawUtil";
 export { initializeDiscoveryCounterAnimations } from "./discoveryCounterDrawUtil";
-export { BOOK_ICON_IMAGE_URL, ROOM_DISCOVERY_ICON_URL, UNKNOWN_CHARACTER_ICON_URL, UNKNOWN_ITEM_ICON_URL } from "./overlayIconUrls";
+export { BOOK_ICON_IMAGE_URL, GEAR_ICON_IMAGE_URL, ROOM_DISCOVERY_ICON_URL, UNKNOWN_CHARACTER_ICON_URL, UNKNOWN_ITEM_ICON_URL } from "./overlayIconUrls";
 
 // The singleton is fine as long as the game isn't rendered with multiple instances.
 let theLayout:ControlLayout|null = null;
@@ -48,6 +48,6 @@ export function findOverlayControlAtPoint(canvasX:number, canvasY:number):Overla
   // The layout will be stale for a period of time imperceptible to a human.
 
   const controlId = findControlAtPoint(theLayout, canvasX, canvasY);
-  assert(controlId === null || controlId === 'book');
-  return controlId as OverlayControlId|null;
+  assert(controlId === null || controlId === 'book' || controlId === 'gear');
+  return controlId;
 }

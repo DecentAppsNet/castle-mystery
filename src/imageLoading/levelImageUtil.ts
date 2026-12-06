@@ -2,7 +2,8 @@
   If this module grows beyond 500 lines of code, read the "Refactoring Large Modules" section in CONTRIBUTING.md before making changes. */
 
 import { getGroundImageAssetUrl, isCandidateUrls } from "@/game/imageUrlUtil";
-import { BOOK_ICON_IMAGE_URL, ROOM_DISCOVERY_ICON_URL, UNKNOWN_CHARACTER_ICON_URL, UNKNOWN_ITEM_ICON_URL } from "@/game/drawing/overlay";
+import { BOOK_ICON_IMAGE_URL, GEAR_ICON_IMAGE_URL, ROOM_DISCOVERY_ICON_URL, UNKNOWN_CHARACTER_ICON_URL,
+  UNKNOWN_ITEM_ICON_URL } from "@/game/drawing/overlay";
 import { findTextureImageUrls } from "@/game/textureUtil";
 import ClozeImage from "@/conclusions/types/ClozeImage";
 import ClozePartType from "@/conclusions/types/ClozePartType";
@@ -49,6 +50,7 @@ function _createPermanentImageUrls():ReadonlySet<string> {
     UNKNOWN_CHARACTER_ICON_URL,
     UNKNOWN_ITEM_ICON_URL,
     BOOK_ICON_IMAGE_URL,
+    GEAR_ICON_IMAGE_URL,
     BOOK_IMAGE_URL,
     BOOK_PAGE_TILE_IMAGE_URL,
     ILLUMINATIONS_IMAGE_URL
