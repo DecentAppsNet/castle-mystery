@@ -21,7 +21,7 @@ import { updateFuriaPerch } from './furiaPerchMotion';
 import { CASTLE_URL, CLOUD_URLS, FREDERICK_HEAD_URL, FURIA_FLYING_URL, FURIA_PERCHING_URL } from './titleImageUrls';
 import type FuriaState from './types/FuriaState';
 
-const SKY_BOTTOM_COLOR = '#f000f0';
+const SKY_BOTTOM_COLOR = '#eaa77d';
 const TITLE_COLOR = '#ccc6';
 const TITLE_TEXT = 'Castle Mystery';
 const TITLE_HEIGHT_CHR = .3;
@@ -36,7 +36,7 @@ const CLOUD_5_HEIGHT_CHR = .17;
 const CLOUD_6_HEIGHT_CHR = .22;
 const CLOUD_HEIGHTS_CHR = [CLOUD_1_HEIGHT_CHR, CLOUD_2_HEIGHT_CHR, CLOUD_3_HEIGHT_CHR,
   CLOUD_4_HEIGHT_CHR, CLOUD_5_HEIGHT_CHR, CLOUD_6_HEIGHT_CHR];
-const CLOUD_TOPS_CHR = [.5, .6, .7, .7, .8, .8];
+const CLOUD_TOPS_CHR = [.4, .5, .6, .6, .75, .75];
 const FREDERICK_HEAD_WIDTH_RATIO = .2;
 const FREDERICK_FEET_DEPTH_RATIO = .075;
 const FREDERICK_ARM_CLOCKWISE_ADJUSTMENT = Math.PI / 12;
