@@ -9,11 +9,13 @@ const WALK_MSECS_PER_TOWER_WIDTH = 3500;
 const FURIA_LOOKAHEAD_SECONDS = 1;
 const ARM_RAISE_RANGE_CHR = .2;
 const ARM_RAISE_SPEED_LIMIT_CHR_PER_SECOND = .25;
+export const ARM_LAUNCH_RAISE_MSECS = 200;
+export const ARM_LAUNCH_LOWER_MSECS = 300;
 
 type TowerSpan = { xChr:number, topChr:number, widthChr:number };
 
 type FrederickMotion = {
-  action:'walk'|'idle'|'holdArm', facingDirection:FacingDirection,
+  action:'walk'|'idle'|'holdArm'|'launching', facingDirection:FacingDirection,
   from:number, to:number, elapsed:number, duration:number
 };
 
@@ -25,8 +27,23 @@ export function getFrederickPosition(motion:FrederickMotion):number {
   return motion.from + (motion.to - motion.from) * (motion.elapsed / motion.duration);
 }
 
+export function startFrederickLaunch(motion:FrederickMotion):void {
+  motion.action = 'launching';
+  motion.elapsed = 0;
+  motion.duration = ARM_LAUNCH_RAISE_MSECS + ARM_LAUNCH_LOWER_MSECS;
+}
+
 export function updateFrederickMotion(motion:FrederickMotion, elapsedMsecs:number,
   furia:FuriaState, canvasWidthChr:number, tower:TowerSpan):void {
+  if (motion.action === 'launching') {
+    motion.elapsed += elapsedMsecs;
+    if (motion.elapsed >= motion.duration) {
+      motion.elapsed -= motion.duration;
+      motion.action = 'idle';
+      motion.duration = 900 + rand() * 1300;
+    }
+    return;
+  }
   if (motion.action === 'holdArm') {
     motion.elapsed += elapsedMsecs;
     return;

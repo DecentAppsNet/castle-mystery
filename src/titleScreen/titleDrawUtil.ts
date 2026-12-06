@@ -15,9 +15,10 @@ import { COLOR_MEDIUM_GREY } from '@/game/drawing/drawColorConstants';
 import Point from '@/game/types/Point';
 import Rect from '@/game/types/Rect';
 import { createCloudMotion, updateCloudMotion } from './cloudMotion';
-import { createFrederickMotion, getFrederickPosition, updateFrederickMotion } from './frederickMotion';
+import { ARM_LAUNCH_LOWER_MSECS, ARM_LAUNCH_RAISE_MSECS, createFrederickMotion, getFrederickPosition,
+  startFrederickLaunch, updateFrederickMotion } from './frederickMotion';
 import { createFuriaState, drawFuria, getPerchTarget, isFuriaHovered, updateFuria } from './furiaDrawUtil';
-import { updateFuriaPerch } from './furiaPerchMotion';
+import { updateFuriaLaunch, updateFuriaPerch } from './furiaPerchMotion';
 import { CASTLE_URL, CLOUD_URLS, FREDERICK_HEAD_URL, FURIA_FLYING_URL, FURIA_PERCHING_URL } from './titleImageUrls';
 import type FuriaState from './types/FuriaState';
 
@@ -42,6 +43,7 @@ const FREDERICK_FEET_DEPTH_RATIO = .075;
 const FREDERICK_ARM_CLOCKWISE_ADJUSTMENT = Math.PI / 12;
 const FREDERICK_ARM_ANGLE = -Math.PI * .56 + FREDERICK_ARM_CLOCKWISE_ADJUSTMENT;
 const FREDERICK_ARM_RAMP_MSECS = 220;
+const FREDERICK_ARM_LAUNCH_ANGLE = FREDERICK_ARM_ANGLE - Math.PI / 12;
 const FREDERICK_HEAD_MAX_ANGLE = Math.PI / 9;
 const FREDERICK_HEAD_SPEED_RADIANS_PER_SECOND = 1.5;
 const MAX_CHARACTER_FRAME_SECONDS = .1;
@@ -94,11 +96,14 @@ function _getFrederickLayout(castle:Rect) {
   const position = getFrederickPosition(frederick);
   const base = createBodyCanvasLayout(pose, [castle.x + castle.width * position,
     castle.y + castle.height * FREDERICK_FEET_DEPTH_RATIO], { scaleX:scale, scaleY:scale }, facingDirection);
-  const armProgress = Math.min(1, elapsed / FREDERICK_ARM_RAMP_MSECS);
+  const armAngle = action !== 'launching' ? FREDERICK_ARM_ANGLE * Math.min(1, elapsed / FREDERICK_ARM_RAMP_MSECS)
+    : elapsed < ARM_LAUNCH_RAISE_MSECS ? FREDERICK_ARM_ANGLE
+      + (FREDERICK_ARM_LAUNCH_ANGLE - FREDERICK_ARM_ANGLE) * elapsed / ARM_LAUNCH_RAISE_MSECS
+    : FREDERICK_ARM_LAUNCH_ANGLE * (duration - elapsed) / ARM_LAUNCH_LOWER_MSECS;
   return action === 'walk' ? createVisualBodyLayout(base, sampleWalkPose(elapsed, duration), facingDirection)
-    : action === 'holdArm' ? createVisualBodyLayout(base, [{ transformType:'rotate',
+    : action === 'holdArm' || action === 'launching' ? createVisualBodyLayout(base, [{ transformType:'rotate',
       spriteKind:getViewerArmPartKind({ rootBodyPart:frederickBody, facingDirection }, 'viewerFrontArm'),
-      rotateRadians:FREDERICK_ARM_ANGLE * armProgress }], facingDirection) : base;
+      rotateRadians:armAngle }], facingDirection) : base;
 }
 
 function _updateFrederickHeadAngle(head:ReturnType<typeof _getFrederickLayout>['head'],
@@ -217,15 +222,19 @@ export function drawTitleScene(context:CanvasRenderingContext2D, imageSet:ImageS
   }
   lastFrameTimestamp = timestamp;
   const layout = _getFrederickLayout(castleRect);
-  let furiaImage = furiaFlying.image;
+  if (furia.action === 'launching') {
+    furia = updateFuriaLaunch(furia, characterFrameMsecs,
+      (layout.head.centerY - layout.head.radius) / height, frederick.facingDirection);
+  }
+  const usesPerchingSheet = frederick.action === 'holdArm' || furia.action === 'launching';
+  const furiaAsset = usesPerchingSheet ? imageSet.findImage(FURIA_PERCHING_URL) : furiaFlying;
+  assertNonNullable(furiaAsset);
   if (frederick.action === 'holdArm') {
-    const perching = imageSet.findImage(FURIA_PERCHING_URL);
-    assertNonNullable(perching);
-    furiaImage = perching.image;
     const arm = getViewerArmPartKind({ rootBodyPart:frederickBody, facingDirection:frederick.facingDirection }, 'viewerFrontArm');
     const hand = getResolvedBodyPart(layout.parts, arm === 'nearArm' ? 'nearHand' : 'farHand');
-    const target = getPerchTarget(canvas, furiaImage, furia, transformBodyPoint(hand.transform, [0, 0]));
+    const target = getPerchTarget(canvas, furiaAsset.image, furia, transformBodyPoint(hand.transform, [0, 0]));
     furia = updateFuriaPerch(furia, characterFrameMsecs, target);
+    if (furia.action === 'launching') startFrederickLaunch(frederick);
   }
   const headAngle = _updateFrederickHeadAngle(layout.head, furia.xCwr * width, furia.yChr * height, characterFrameMsecs / 1000);
   const trackingLayout = createVisualBodyLayout(layout,
@@ -235,6 +244,6 @@ export function drawTitleScene(context:CanvasRenderingContext2D, imageSet:ImageS
   drawCharacterBody(trackingLayout.parts, frederick.facingDirection, imageSet, 2, context);
   context.drawImage(castle.image, castleRect.x, castleRect.y, castleRect.width, castleRect.height);
   _drawMenu(context, imageSet, castleRect, menuItems, selectedMenuIndex);
-  drawFuria(context, furiaImage, furia);
+  drawFuria(context, furiaAsset.image, furia);
   _drawCloudLayer(context, clouds, 1);
 }

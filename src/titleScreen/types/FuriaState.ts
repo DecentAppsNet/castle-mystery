@@ -15,7 +15,9 @@ type FuriaState = {
   } | {
     action:'perching', startXCwr:number, startYChr:number, perchMsecs:number
   } | {
-    action:'perched'
+    action:'perched', perchedMsecs:number
+  } | {
+    action:'launching', launchMsecs:number, launchStartYChr:number
   }
 );
 

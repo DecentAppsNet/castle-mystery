@@ -3,7 +3,7 @@ import { rand } from '@/common/randUtil';
 import type Point from '@/game/types/Point';
 import type Rect from '@/game/types/Rect';
 import type FuriaState from './types/FuriaState';
-import { PERCH_DURATION_MSECS } from './furiaPerchMotion';
+import { FURIA_LAUNCH_MSECS, PERCH_DURATION_MSECS } from './furiaPerchMotion';
 
 const FRAME_COUNT = 7;
 const GLIDE_FRAME_INDEX = 3;
@@ -30,7 +30,7 @@ export function createFuriaState():FuriaState {
 }
 
 export function updateFuria(state:FuriaState, elapsedSeconds:number, canvasWidthChr:number, isHovered:boolean):FuriaState {
-  if (state.action === 'perching' || state.action === 'perched') return state;
+  if (state.action !== 'gliding' && state.action !== 'flapping') return state;
   const { speedChrPerSecond, facingDirection } = state;
   const isGliding = state.action === 'gliding';
   const speed = isGliding ? Math.max(MIN_SPEED_CHR_PER_SECOND,
@@ -90,6 +90,7 @@ export function drawFuria(context:CanvasRenderingContext2D, image:ImageBitmap, s
   const flapSteps = lastFrameIndex * 2;
   const step = state.action === 'flapping' ? Math.floor(state.flapSeconds / FLAP_FRAME_SECONDS) % flapSteps : 0;
   const frameIndex = state.action === 'perched' ? lastFrameIndex
+    : state.action === 'launching' ? lastFrameIndex - Math.floor(state.launchMsecs / FURIA_LAUNCH_MSECS * FRAME_COUNT)
     : state.action === 'perching' ? Math.floor(state.perchMsecs / PERCH_DURATION_MSECS * FRAME_COUNT)
     : state.action === 'gliding' ? GLIDE_FRAME_INDEX : Math.min(step, flapSteps - step);
   const { x, y, width, height } = _getFuriaRect(context.canvas, image, state);
