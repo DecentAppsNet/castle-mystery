@@ -1,10 +1,16 @@
 import { rand } from '@/common/randUtil';
 import type { FacingDirection } from '@/game/types/Character';
+import type FuriaState from './types/FuriaState';
 
 const LEFT_LIMIT = .15;
 const RIGHT_LIMIT = .85;
 const MIN_TRAVEL = .15;
 const WALK_MSECS_PER_TOWER_WIDTH = 3500;
+const FURIA_LOOKAHEAD_SECONDS = 1;
+const ARM_RAISE_RANGE_CHR = .2;
+const ARM_RAISE_SPEED_LIMIT_CHR_PER_SECOND = .3;
+
+type TowerSpan = { xChr:number, topChr:number, widthChr:number };
 
 type FrederickMotion = {
   action:'walk'|'idle'|'holdArm', facingDirection:FacingDirection,
@@ -15,22 +21,54 @@ export function createFrederickMotion():FrederickMotion {
   return { action:'idle', facingDirection:'right', from:.5, to:.5, elapsed:0, duration:700 };
 }
 
-export function updateFrederickMotion(motion:FrederickMotion, elapsedMsecs:number):void {
+export function getFrederickPosition(motion:FrederickMotion):number {
+  return motion.from + (motion.to - motion.from) * (motion.elapsed / motion.duration);
+}
+
+export function updateFrederickMotion(motion:FrederickMotion, elapsedMsecs:number,
+  furia:FuriaState, canvasWidthChr:number, tower:TowerSpan):void {
+  const birdXChr = furia.xCwr * canvasWidthChr;
+  const birdVelocity = (furia.facingDirection === 'left' ? -1 : 1) * furia.speedChrPerSecond;
+  const predictedXChr = birdXChr + birdVelocity * FURIA_LOOKAHEAD_SECONDS;
+  const position = getFrederickPosition(motion);
+  const offsetX = birdXChr - (tower.xChr + position * tower.widthChr);
+  const offsetY = furia.yChr - tower.topChr;
+  if (offsetY < 0 && Math.hypot(offsetX, offsetY) <= ARM_RAISE_RANGE_CHR
+    && offsetX * birdVelocity < 0 && furia.speedChrPerSecond < ARM_RAISE_SPEED_LIMIT_CHR_PER_SECOND) {
+    if (motion.action !== 'holdArm') {
+      motion.action = 'holdArm';
+      motion.facingDirection = offsetX < 0 ? 'left' : 'right';
+      motion.from = motion.to = position;
+      motion.elapsed = 0;
+    }
+    motion.elapsed += elapsedMsecs;
+    return;
+  }
+  if (motion.action === 'holdArm') {
+    motion.action = 'idle';
+    motion.elapsed = 0;
+    motion.duration = 900 + rand() * 1300;
+  }
   motion.elapsed += elapsedMsecs;
   while (motion.elapsed >= motion.duration) {
     motion.elapsed -= motion.duration;
     motion.from = motion.to;
     if (motion.action === 'walk') {
-      motion.action = rand() < .4 ? 'holdArm' : 'idle';
+      motion.action = 'idle';
       motion.duration = 900 + rand() * 1300;
     } else {
+      const targetOffset = predictedXChr - (tower.xChr + motion.from * tower.widthChr);
+      const left = targetOffset < 0;
+      const available = left ? motion.from - LEFT_LIMIT : RIGHT_LIMIT - motion.from;
+      if (targetOffset === 0 || available < MIN_TRAVEL) {
+        motion.duration = 900 + rand() * 1300;
+        continue;
+      }
+      const distance = MIN_TRAVEL + rand() * (available - MIN_TRAVEL);
       motion.action = 'walk';
-      const leftSpan = Math.max(0, motion.from - MIN_TRAVEL - LEFT_LIMIT);
-      const rightStart = Math.max(LEFT_LIMIT, motion.from + MIN_TRAVEL);
-      const targetOffset = rand() * (leftSpan + Math.max(0, RIGHT_LIMIT - rightStart));
-      motion.to = targetOffset < leftSpan ? LEFT_LIMIT + targetOffset : rightStart + targetOffset - leftSpan;
-      motion.facingDirection = motion.to < motion.from ? 'left' : 'right';
-      motion.duration = Math.abs(motion.to - motion.from) * WALK_MSECS_PER_TOWER_WIDTH;
+      motion.to = motion.from + (left ? -distance : distance);
+      motion.facingDirection = left ? 'left' : 'right';
+      motion.duration = distance * WALK_MSECS_PER_TOWER_WIDTH;
     }
   }
 }
