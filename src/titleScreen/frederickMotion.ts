@@ -8,7 +8,7 @@ const MIN_TRAVEL = .15;
 const WALK_MSECS_PER_TOWER_WIDTH = 3500;
 const FURIA_LOOKAHEAD_SECONDS = 1;
 const ARM_RAISE_RANGE_CHR = .2;
-const ARM_RAISE_SPEED_LIMIT_CHR_PER_SECOND = .3;
+const ARM_RAISE_SPEED_LIMIT_CHR_PER_SECOND = .25;
 
 type TowerSpan = { xChr:number, topChr:number, widthChr:number };
 
