@@ -19,13 +19,11 @@ import { ARM_LAUNCH_LOWER_MSECS, ARM_LAUNCH_RAISE_MSECS, createFrederickMotion, 
 import { createFuriaState, drawFuria, getPerchTarget, isFuriaHovered, updateFuria } from './furiaDrawUtil';
 import { updateFuriaLaunch, updateFuriaPerch } from './furiaPerchMotion';
 import { CASTLE_URL, CLOUD_URLS, FREDERICK_HEAD_URL, FURIA_FLYING_URL, FURIA_PERCHING_URL } from './titleImageUrls';
+import { drawTitleText } from './titleTextDrawUtil';
 import type FuriaState from './types/FuriaState';
 
 const SKY_TOP_COLOR = "#882288";
 const SKY_BOTTOM_COLOR = '#eaa77d';
-const TITLE_COLOR = '#ccc6';
-const TITLE_TEXT = 'Castle Mystery';
-const TITLE_HEIGHT_CHR = .3;
 const CASTLE_TOP_CHR = .2;
 const CASTLE_HEIGHT_CHR = .8;
 const MENU_TOP_PERCENT = 18;
@@ -63,23 +61,6 @@ function _drawSky(context:CanvasRenderingContext2D):void {
   sky.addColorStop(1, SKY_BOTTOM_COLOR);
   context.fillStyle = sky;
   context.fillRect(0, 0, width, height);
-}
-
-function _drawTitle(context:CanvasRenderingContext2D):void {
-  const { width, height } = context.canvas;
-  const targetHeight = height * TITLE_HEIGHT_CHR;
-  context.save();
-  context.font = `${targetHeight}px im-fell-english, serif`;
-  context.textAlign = 'center';
-  context.textBaseline = 'alphabetic';
-  const { actualBoundingBoxAscent:ascent, actualBoundingBoxDescent:descent,
-    actualBoundingBoxLeft:left, actualBoundingBoxRight:right } = context.measureText(TITLE_TEXT);
-  const scale = Math.min(targetHeight / (ascent + descent), width / (2 * Math.max(left, right)));
-  context.translate(width / 2, 0);
-  context.scale(scale, scale);
-  context.fillStyle = TITLE_COLOR;
-  context.fillText(TITLE_TEXT, 0, ascent);
-  context.restore();
 }
 
 function _getCastleRect(context:CanvasRenderingContext2D, image:ImageBitmap):Rect {
@@ -239,7 +220,7 @@ export function drawTitleScene(context:CanvasRenderingContext2D, imageSet:ImageS
   const headAngle = _updateFrederickHeadAngle(layout.head, furia.xCwr * width, furia.yChr * height, characterFrameMsecs / 1000);
   const trackingLayout = createVisualBodyLayout(layout,
     [{ spriteKind:'head', transformType:'rotate', rotateRadians:headAngle }], frederick.facingDirection);
-  _drawTitle(context);
+  drawTitleText(context, timestamp ?? 0);
   _drawCloudLayer(context, clouds, 0);
   drawCharacterBody(trackingLayout.parts, frederick.facingDirection, imageSet, 2, context);
   context.drawImage(castle.image, castleRect.x, castleRect.y, castleRect.width, castleRect.height);

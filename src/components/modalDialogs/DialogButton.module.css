@@ -5,7 +5,7 @@
 
 .dialogButton {
     composes: disableSelect;
-    flex-basis: 10vh;
+    flex-basis: 30vh;
     justify-content: center;
     background-color: button;
     border-style: none;
@@ -27,7 +27,7 @@
 
 .dialogButtonText {
     letter-spacing: .1vh;
-    font-size: 1.4vh;
+    font-size: 2.4vh;
     color: button-text;
 }
 

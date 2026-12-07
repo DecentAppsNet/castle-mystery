@@ -37,9 +37,13 @@
 .dialog > h1 {
     text-align: center;
     margin-bottom: 2rem;
-    font-size: 1.5rem;
+    font-size: 2.5rem;
     margin-top: 0;
     width: 100%;
     background-color: accent-peach;
     padding: 0.5rem;
+}
+
+.dialog > p {
+    font-size: 2rem;
 }

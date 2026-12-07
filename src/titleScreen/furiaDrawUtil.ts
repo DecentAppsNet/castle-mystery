@@ -24,6 +24,7 @@ const LOW_ALTITUDE_Y_CHR = .9;
 const OFFSCREEN_MARGIN_CWR = .5;
 const LEFT_TURN_CWR = -OFFSCREEN_MARGIN_CWR;
 const RIGHT_TURN_CWR = 1 + OFFSCREEN_MARGIN_CWR;
+const SWOOP_CHANCE = .5; // Generally numbers between 0 and 2 are reasonable, where 2 is close to swooping every time that criteria are met.
 const SWOOP_MAX_START_Y_CHR = .5;
 const SWOOP_MIN_DISTANCE_CHR = .2;
 const SWOOP_EDGE_MARGIN_CHR = .1;
@@ -87,7 +88,8 @@ export function updateFuria(state:FuriaState, elapsedSeconds:number, canvasWidth
     const direction = facing === 'right' ? 1 : -1;
     const edgeCwr = facing === 'right' ? 1 : 0;
     const availableChr = direction * (edgeCwr - xCwr) * canvasWidthChr + SWOOP_EDGE_MARGIN_CHR;
-    if (availableChr >= SWOOP_MIN_DISTANCE_CHR && rand() < -Math.expm1(-SWOOP_RATE_PER_SECOND * elapsedSeconds)) {
+    const swoopChanceThreshold = -Math.expm1(-SWOOP_RATE_PER_SECOND * elapsedSeconds) * SWOOP_CHANCE;
+    if (availableChr >= SWOOP_MIN_DISTANCE_CHR && rand() < swoopChanceThreshold) {
       const travelChr = SWOOP_MIN_DISTANCE_CHR + rand() * (availableChr - SWOOP_MIN_DISTANCE_CHR);
       const swoopDistanceCwr = travelChr / canvasWidthChr;
       const endXCwr = xCwr + direction * swoopDistanceCwr;
