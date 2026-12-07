@@ -6,8 +6,8 @@ import { createScratchCanvas, getScratchCanvasContext2d } from '@/game/drawing/c
 
 const TITLE_TEXT = 'Castle Mystery';
 const TITLE_HEIGHT_CHR = .3;
-const FILIGREE_PERIOD_MSECS = 6500;
-const DIAGONAL_FILIGREE_PERIOD_MSECS = 11000;
+const FILIGREE_PERIOD_MSECS = 8500;
+const DIAGONAL_FILIGREE_PERIOD_MSECS = 13000;
 
 type ScratchCanvas = HTMLCanvasElement|OffscreenCanvas;
 type InnerContext = CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D;
@@ -47,6 +47,7 @@ function _renderLayeredFiligreePattern(context:InnerContext, metaTime:number):vo
   ];
   for (const { period, rowHeight, rise, outline, highlight } of layers) {
     const cycle = (metaTime % period) / period;
+    const sinePulse = Math.sin(cycle * 2 * Math.PI);
     const tileWidth = rowHeight * 1.44;
     for (let row = -1; ; row++) {
       const y = (row + .5 - rise * cycle) * rowHeight;
@@ -62,8 +63,8 @@ function _renderLayeredFiligreePattern(context:InnerContext, metaTime:number):vo
           context.beginPath();
           for (let step = 0; step <= 40; step++) {
             const progress = step / 40;
-            const angle = (progress - 1) * turn;
-            const radius = .035 + .37 * progress;
+            const angle = (progress - 1) * turn + sinePulse;
+            const radius = .035 + .37 * progress + ((sinePulse + 1) * .1);
             const curlX = .27 - Math.cos(angle) * radius;
             const curlY = -.11 + Math.sin(angle) * radius;
             if (step === 0) context.moveTo(curlX, curlY);
