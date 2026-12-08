@@ -6,8 +6,9 @@ import { getTitleMenuItems, onConfirmNewGame, onContinue, onNewGame } from "./in
 import Canvas from "@/components/canvas/Canvas";
 import Point from "@/game/types/Point";
 import { drawTitleScene, findTitleMenuIndex, resetTitleScene } from "./titleDrawUtil";
-import ConfirmNewGameDialog from "./dialogs/ConfirmNewGame";
+import ConfirmNewGameDialog from "./dialogs/ConfirmNewGameDialog";
 import type TitleInitResult from './types/TitleInitResult';
+import AboutDialog from "./dialogs/AboutDialog";
 
 type Props = {
   inputDisabled:boolean,
@@ -121,9 +122,13 @@ function TitleScreen({inputDisabled, onChangeScreen, onInitComplete}:Props) {
         />
       </div>
       <ConfirmNewGameDialog 
-        isOpen={!inputDisabled && !newGamePending && modalDialogName === ConfirmNewGameDialog.name}
+        isOpen={modalDialogName === ConfirmNewGameDialog.name}
         onConfirm={() => void _runNewGame(() => onConfirmNewGame(setModalDialogName, onChangeScreen))}
-        onCancel={() => { if (!_isInputDisabled()) setModalDialogName(null); }}
+        onCancel={() => { setModalDialogName(null); }}
+      />
+      <AboutDialog
+        isOpen={modalDialogName === AboutDialog.name} 
+        onOkay={() => { setModalDialogName(null); }}
       />
     </>
   );

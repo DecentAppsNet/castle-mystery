@@ -2,7 +2,7 @@
   If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
 import { clearBookAssociatedSaveState, DEFAULT_BOOK_URL } from "@/book";
-import ConfirmNewGameDialog from "../dialogs/ConfirmNewGame";
+import ConfirmNewGameDialog from "../dialogs/ConfirmNewGameDialog";
 
 const theMenuItems = [
   { id:'continue', label:'Continue' },
