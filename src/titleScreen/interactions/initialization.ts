@@ -7,7 +7,22 @@ import { getBookSaveState } from '@/persistence/bookSaveState';
 import { CASTLE_URL, CLOUD_URLS, FREDERICK_HEAD_URL, FURIA_FLYING_URL, FURIA_PERCHING_URL } from '../titleImageUrls';
 import type TitleInitResult from '../types/TitleInitResult';
 
-export async function init():Promise<TitleInitResult> {
+async function _loadVersionLabel():Promise<string|null> {
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}app-metadata.json?cb=${Date.now()}`, { cache:'no-cache' });
+    if (!response.ok) return null;
+    const metadata = await response.json();
+    const version:unknown = metadata?.version;
+    if (typeof version !== 'string' || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) return null;
+    const [major, minor] = version.split('.');
+    return `v${version}${major !== '0' ? '' : minor === '0' ? ' alpha' : ' beta'}`;
+  } catch {
+    return null;
+  }
+}
+
+export async function init(onVersionLabel:(label:string|null) => void):Promise<TitleInitResult> {
+  void _loadVersionLabel().then(onVersionLabel);
   const imageSet = new ImageSet();
   const [results, bookSaveKind] = await Promise.all([
     Promise.allSettled([CASTLE_URL, ...CLOUD_URLS, FREDERICK_HEAD_URL, FURIA_FLYING_URL, FURIA_PERCHING_URL]

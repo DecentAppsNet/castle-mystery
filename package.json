@@ -1,7 +1,7 @@
 {
   "name": "castle-mystery",
   "private": true,
-  "version": "2.4.8",
+  "version": "0.0.0",
   "type": "module",
   "scripts": {
     "cmgen": "node --experimental-strip-types scripts/cmgen.ts",
@@ -13,6 +13,7 @@
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "check:unused": "knip --production",
     "check:baseline": "node --experimental-strip-types scripts/checkBaseline.ts",
+    "release": "node --experimental-strip-types scripts/release.ts",
     "preview": "vite preview",
     "setup-portal-workflows": "mkdir -p .github/workflows && cp -r ./node_modules/decent-portal/github-workflows/*.yml .github/workflows",
     "test": "vitest --run src",

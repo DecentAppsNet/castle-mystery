@@ -164,6 +164,19 @@ function _drawCloudLayer(context:CanvasRenderingContext2D, clouds:ReturnType<typ
   }
 }
 
+function _drawVersionLabel(context:CanvasRenderingContext2D, label:string|null):void {
+  if (!label) return;
+  context.save();
+  context.font = '14px sans-serif';
+  context.textAlign = 'left';
+  context.textBaseline = 'bottom';
+  context.fillStyle = '#fff0e6';
+  context.shadowColor = '#39252b';
+  context.shadowBlur = 4;
+  context.fillText(label, 12, context.canvas.height - 10);
+  context.restore();
+}
+
 export function resetTitleScene():void {
   clouds = null;
   frederick = createFrederickMotion();
@@ -174,7 +187,9 @@ export function resetTitleScene():void {
 }
 
 export function drawTitleScene(context:CanvasRenderingContext2D, imageSet:ImageSet|null,
-  timestamp:number|null, pointerClient:Point|null, menuItems:TitleMenuItems, selectedMenuIndex:number):void {
+  timestamp:number|null, pointerClient:Point|null, menuItems:TitleMenuItems, selectedMenuIndex:number,
+  versionLabel:string|null):void {
+  // Paint the sky even while the artwork is loading.
   _drawSky(context);
   const canvas = context.canvas;
   const { width, height } = canvas;
@@ -188,6 +203,8 @@ export function drawTitleScene(context:CanvasRenderingContext2D, imageSet:ImageS
   const castle = imageSet.findImage(CASTLE_URL);
   assertNonNullable(castle);
   const castleRect = _getCastleRect(context, castle.image);
+
+  // Advance character and cloud motion, including pointer reactions.
   let characterFrameMsecs = 0;
   if (timestamp !== null) {
     const elapsedSeconds = (timestamp - (lastFrameTimestamp ?? timestamp)) / 1000;
@@ -202,6 +219,8 @@ export function drawTitleScene(context:CanvasRenderingContext2D, imageSet:ImageS
     for (const { motion } of clouds) updateCloudMotion(motion, elapsedSeconds, widthChr, pointerChr);
   }
   lastFrameTimestamp = timestamp;
+
+  // Resolve Furia's launch and perch against Frederick's current pose.
   const layout = _getFrederickLayout(castleRect);
   if (furia.action === 'launching') {
     furia = updateFuriaLaunch(furia, characterFrameMsecs,
@@ -217,9 +236,13 @@ export function drawTitleScene(context:CanvasRenderingContext2D, imageSet:ImageS
     furia = updateFuriaPerch(furia, characterFrameMsecs, target);
     if (furia.action === 'launching') startFrederickLaunch(frederick);
   }
+
+  // Aim Frederick's head at Furia after her position has been resolved.
   const headAngle = _updateFrederickHeadAngle(layout.head, furia.xCwr * width, furia.yChr * height, characterFrameMsecs / 1000);
   const trackingLayout = createVisualBodyLayout(layout,
     [{ spriteKind:'head', transformType:'rotate', rotateRadians:headAngle }], frederick.facingDirection);
+
+  // Paint back to front, keeping the version label above the foreground clouds.
   drawTitleText(context, timestamp ?? 0);
   _drawCloudLayer(context, clouds, 0);
   drawCharacterBody(trackingLayout.parts, frederick.facingDirection, imageSet, 2, context);
@@ -227,4 +250,5 @@ export function drawTitleScene(context:CanvasRenderingContext2D, imageSet:ImageS
   _drawMenu(context, imageSet, castleRect, menuItems, selectedMenuIndex);
   drawFuria(context, furiaAsset.image, furia);
   _drawCloudLayer(context, clouds, 1);
+  _drawVersionLabel(context, versionLabel);
 }

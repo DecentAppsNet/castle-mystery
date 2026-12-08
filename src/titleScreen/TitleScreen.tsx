@@ -18,6 +18,7 @@ type Props = {
 
 function TitleScreen({inputDisabled, onChangeScreen, onInitComplete}:Props) {
   const initResultRef = useRef<TitleInitResult|null>(null);
+  const versionLabelRef = useRef<string|null>(null);
   const pointerClient = useRef<Point|null>(null);
   const selectedMenuIndex = useRef(0);
   const newGamePendingRef = useRef(false);
@@ -59,7 +60,9 @@ function TitleScreen({inputDisabled, onChangeScreen, onInitComplete}:Props) {
 
   useEffect(() => {
     let active = true;
-    init().then(loaded => {
+    init(label => {
+      if (active) versionLabelRef.current = label;
+    }).then(loaded => {
       if (!active) {
         loaded.imageSet.removeUnrequiredImages(new Set());
         return;
@@ -76,6 +79,7 @@ function TitleScreen({inputDisabled, onChangeScreen, onInitComplete}:Props) {
       resetTitleScene();
       initResultRef.current?.imageSet.removeUnrequiredImages(new Set());
       initResultRef.current = null;
+      versionLabelRef.current = null;
     };
   }, [onInitComplete]);
 
@@ -119,7 +123,7 @@ function TitleScreen({inputDisabled, onChangeScreen, onInitComplete}:Props) {
           isAnimated={true} 
           onDraw={(context, timestamp) =>
             drawTitleScene(context, initResultRef.current?.imageSet ?? null, timestamp, pointerClient.current,
-              _getMenuItems(), selectedMenuIndex.current)}
+              _getMenuItems(), selectedMenuIndex.current, versionLabelRef.current)}
         />
       </div>
       <ConfirmNewGameDialog 
