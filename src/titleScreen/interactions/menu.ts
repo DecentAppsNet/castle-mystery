@@ -6,12 +6,14 @@ import ConfirmNewGameDialog from "../dialogs/ConfirmNewGameDialog";
 
 const theMenuItems = [
   { id:'continue', label:'Continue' },
-  { id:'newGame', label:'New Game' }
+  { id:'newGame', label:'New Game' },
+  { id:'about', label:'About' },
+  { id:'community', label:'Community' }
 ] as const;
-const newGameOnly = [theMenuItems[1]] as const;
+const menuItemsWithoutContinue = theMenuItems.slice(1);
 
 export function getTitleMenuItems(canContinue:boolean) {
-  return canContinue ? theMenuItems : newGameOnly;
+  return canContinue ? theMenuItems : menuItemsWithoutContinue;
 }
 
 async function _deleteSaveStateAndStartNewGame(onChangeScreen:(screenId:string) => void) {
@@ -44,3 +46,7 @@ export function onContinue(setModalDialogName:Function, onChangeScreen:(screenId
   onChangeScreen('game');
 }
 
+const DISCORD_URL = `https://discord.gg/Qu5c6qUH5w`;
+export function onCommunity() {
+  window.open(DISCORD_URL, '_blank', 'noopener,noreferrer');
+}

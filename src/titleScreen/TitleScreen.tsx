@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import styles from './TitleScreen.module.css';
 import { init } from "./interactions/initialization";
-import { getTitleMenuItems, onConfirmNewGame, onContinue, onNewGame } from "./interactions/menu";
+import { getTitleMenuItems, onCommunity, onConfirmNewGame, onContinue, onNewGame } from "./interactions/menu";
 import Canvas from "@/components/canvas/Canvas";
 import Point from "@/game/types/Point";
 import { drawTitleScene, findTitleMenuIndex, resetTitleScene } from "./titleDrawUtil";
@@ -53,7 +53,8 @@ function TitleScreen({inputDisabled, onChangeScreen, onInitComplete}:Props) {
     if (item?.id === 'continue') onContinue(setModalDialogName, onChangeScreen);
     else if (item?.id === 'newGame') {
       void _runNewGame(() => onNewGame(result.shouldConfirmNewGame, setModalDialogName, onChangeScreen));
-    }
+    } else if (item?.id === 'about') setModalDialogName(AboutDialog.name);
+    else if (item?.id === 'community') onCommunity();
   }
 
   useEffect(() => {
