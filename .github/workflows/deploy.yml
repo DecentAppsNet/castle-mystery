@@ -1,0 +1,46 @@
+name: Deploy to Staging
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Check release commit
+        id: release
+        shell: bash
+        run: |
+          subject=$(git log -1 --format=%s)
+          if [[ "$subject" == '/// Releasing v'* ]]; then
+            echo 'is_release=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'Staging deployment skipped: the commit subject does not start with `/// Releasing v`.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Setup Node.js
+        if: steps.release.outputs.is_release == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        if: steps.release.outputs.is_release == 'true'
+        run: npm install
+      
+      - name: Build project
+        if: steps.release.outputs.is_release == 'true'
+        run: npm run build
+
+      - name: Deploy to Staging
+        if: steps.release.outputs.is_release == 'true'
+        uses: DecentAppsNet/deploy@v1
+        with:
+          app-name: ${{ vars.APP_NAME }}
+          api-key: ${{ secrets.DECENT_API_KEY }}

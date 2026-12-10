@@ -43,7 +43,7 @@ function _main():void {
   _writeJson(lockPath, lock);
   _writeJson(metadataPath, metadata);
 
-  execFileSync('git', ['commit', '--only', '-m', `Releasing v${version}`, '--', packagePath, lockPath, metadataPath],
+  execFileSync('git', ['commit', '--only', '-m', `/// Releasing v${version}`, '--', packagePath, lockPath, metadataPath],
     { cwd, stdio:'inherit' });
   try {
     execFileSync('git', ['push'], { cwd, stdio:'inherit' });
