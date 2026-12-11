@@ -68,11 +68,12 @@ AABBCCDDE.
 * style=Town Street Day
 
 ```
-....C.p.
-..M.....
+t.....p.
+..M.C...
 ........
 ```
 
+* t=Tent
 * p=Pile of Presents
 * C=Constance I
 * M=Sofia the Midwife
@@ -152,8 +153,10 @@ A.......
 ## Pile of Presents
 * image=presents.png
 
-## Vase
+## Tent
+* drawOffsetX=15
 
+## Vase
 * description=A vase of water with "Amos" written on it.
 * image=amosVase.png
 

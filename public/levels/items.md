@@ -117,6 +117,9 @@
 * image=tapestryStack.png
 * stackOffsetY=-1
 
+## Tent
+* image=tent.png
+
 ## Throne
 * image=throneLeft.png
 
