@@ -1,5 +1,5 @@
 @value colors: "@/components/commonPalette.module.css";
-@value accent-peach, background-content from colors;
+@value accent-peach from colors;
 
 .fullscreenOverlay {
     position: fixed;
@@ -19,17 +19,19 @@
 
 .dialog {
     --dialog-padding: 2rem;
-    --dialog-border-width: .6rem;
     position: absolute;
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
-    width: 50%;
-    background-color: background-content;
-    border-style: solid;
-    border-radius: 1rem;
-    border-width: var(--dialog-border-width);
-    padding: var(--dialog-padding);
+    box-sizing: border-box;
+    width: 40%;
+    min-width: min(28rem, calc(100% - 2rem));
+    max-height: calc(100% - 2rem);
+    overflow: auto;
+    border: solid transparent;
+    border-width: 3.5vh 2.2vh 3.5vh 2.2vh;
+    border-image: url('/assets/ui/scrollDialog.png') 114 26 108 44 fill stretch;
+    padding: 0 var(--dialog-padding);
     font-size: 1.5rem;
     cursor: default;
 }
@@ -40,7 +42,6 @@
     font-size: 2.5rem;
     margin-top: 0;
     width: 100%;
-    background-color: accent-peach;
     padding: 0.5rem;
 }
 
