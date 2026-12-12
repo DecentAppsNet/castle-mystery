@@ -8,22 +8,22 @@ import { ROOM_FRONT_ROW_MIN_Z, ROOM_MIDDLE_ROW_MIN_Z } from "../roomSpaceConstan
 
 export const RIGHT_WALL_DOOR_LEFT_Z = ROOM_MIDDLE_ROW_MIN_Z;
 export const RIGHT_WALL_DOOR_RIGHT_Z = ROOM_FRONT_ROW_MIN_Z;
-const PANEL_OFFSET_X_SCALE = 8;
-const PANEL_OFFSET_Y_SCALE = 4;
+const ROOM_DEPTH_X_WORLD_UNITS = 8;
+const ROOM_DEPTH_Y_WORLD_UNITS = 4;
+const ITEM_SPRITE_OFFSET_X_LINE_WIDTHS = 8;
+const ITEM_SPRITE_OFFSET_Y_LINE_WIDTHS = 4;
 const DOOR_HEIGHT_MAP_TILE_RATIO = 0.5;
 const DOOR_ARCH_HEIGHT_RATIO = 0.35;
 const DOOR_ARCH_SAMPLE_COUNT = 12;
 
-function _calcPanelOffset(lineWidth:number):[number, number] {
-  return [lineWidth * PANEL_OFFSET_X_SCALE, lineWidth * PANEL_OFFSET_Y_SCALE];
-}
-
 export function calcPanelOffset(scalingFactors:ScalingFactors):[number, number] {
-  return _calcPanelOffset(scalingFactors.roomLineWidth);
+  return [ROOM_DEPTH_X_WORLD_UNITS * scalingFactors.scaleX, ROOM_DEPTH_Y_WORLD_UNITS * scalingFactors.scaleY];
 }
 
 export function calcItemSpritePanelOffset(scalingFactors:ScalingFactors):[number, number] {
-  return _calcPanelOffset(scalingFactors.unclampedRoomLineWidth);
+  const { unclampedRoomLineWidth } = scalingFactors;
+  return [unclampedRoomLineWidth * ITEM_SPRITE_OFFSET_X_LINE_WIDTHS,
+    unclampedRoomLineWidth * ITEM_SPRITE_OFFSET_Y_LINE_WIDTHS];
 }
 
 export function projectRoomPointWithDepth(x:number, y:number, z:number, scalingFactors:ScalingFactors):[number, number] {
