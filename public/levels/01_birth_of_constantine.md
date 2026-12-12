@@ -152,10 +152,11 @@ A.......
 
 ## Pile of Presents
 * image=presents.png
+* drawOffsetZ=.1
 
 ## Tent
-* imageScale=150
-* drawOffsetX=15
+* imageScale=140
+* drawOffsetX=18
 
 ## Vase
 * description=A vase of water with "Amos" written on it.

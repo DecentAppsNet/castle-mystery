@@ -45,7 +45,7 @@ type ItemHighlightGlowMetrics = {
 
 // Converts shared image layout metrics into the final rectangle for one decoded image.
 const IMAGE_PIXELS_PER_COLUMN = 256;
-function _calcItemImageRect(itemDrawRect:ItemImageRect, imageAsset:ImageAsset):ItemImageRect {
+function _calcItemImageRect(itemDrawRect:ItemImageRect, imageAsset:ImageAsset, imageScale:number):ItemImageRect {
   const image = imageAsset.visibleSourceRect ?? imageAsset.image;
   /* Item images imply the number of columns that will be used to render them by their image width.
     In case some image is not exactly aligned with the pixel count per column, round up or down to nearest 
@@ -53,7 +53,8 @@ function _calcItemImageRect(itemDrawRect:ItemImageRect, imageAsset:ImageAsset):I
   const imageColumnCount = Math.max(1, Math.round(imageAsset.image.width / IMAGE_PIXELS_PER_COLUMN));
 
   const fullWidthPixels = itemDrawRect.widthPixels * imageColumnCount; // Quantized to nearest column-aligned width.
-  const widthPixels = fullWidthPixels * image.width / imageAsset.image.width;
+  const croppedWidthPixels = fullWidthPixels * image.width / imageAsset.image.width;
+  const widthPixels = croppedWidthPixels * imageScale;
   const leftOffsetPixels = itemDrawRect.leftOffsetPixels - (widthPixels - itemDrawRect.widthPixels) / 2;
   const heightPixels = widthPixels * image.height / image.width;
   return {
@@ -101,7 +102,7 @@ export function getItemCanvasRectAtCanvasPosition(item:Item, x:number, y:number,
     itemDrawRect:ItemImageRect, imageSet:ImageSet):Rect {
   const image = _findItemImage(item, imageSet);
   if (!image) return { x:0, y:0, width:0, height:0 }; // Headless.
-  const imageRect = _calcItemImageRect(itemDrawRect, image);
+  const imageRect = _calcItemImageRect(itemDrawRect, image, item.imageScale);
   return {
     x:x + imageRect.leftOffsetPixels,
     y:y + imageRect.topOffsetPixels,
@@ -131,7 +132,7 @@ export function getItemHoverRect(item:Item, displayPosition:Position,
   if (!image) return {x:0, y:0, width:0, height:0}; // Headless call.
   const itemDrawRect = _calcItemDrawRect(scalingFactors);
   const [x, y] = _getRoomItemGamePosition(displayPosition, scalingFactors);
-  const imageRect = _calcItemImageRect(itemDrawRect, image);
+  const imageRect = _calcItemImageRect(itemDrawRect, image, item.imageScale);
   return {
     x: x + (imageRect.leftOffsetPixels ?? itemDrawRect.leftOffsetPixels) / scalingFactors.scaleX,
     y: y + (imageRect.topOffsetPixels ?? itemDrawRect.topOffsetPixels) / scalingFactors.scaleY,
@@ -151,10 +152,9 @@ function _findItemImage(item:Item, imageSet:ImageSet):ImageAsset|null {
 }
 
 // Draws an item image at the supplied projected anchor point.
-function _drawItemImage(image:ImageAsset, x:number, y:number, itemDrawRect:ItemImageRect,
+function _drawItemImage(image:ImageAsset, x:number, y:number, imageRect:ItemImageRect,
     context:CanvasRenderingContext2D, imageSet:ImageSet) {
   if (!image.image.width || !image.image.height) return;
-  const imageRect = _calcItemImageRect(itemDrawRect, image);
   const drawX = x + imageRect.leftOffsetPixels;
   const drawY = y + imageRect.topOffsetPixels;
   imageSet.drawImage(image, drawX, drawY, imageRect.widthPixels, imageRect.heightPixels, context);
@@ -221,10 +221,9 @@ function _findItemImageHighlightSilhouetteCanvas(image:ImageAsset, imageRect:Ite
 }
 
 // Draws the pulsing hover highlight around an item image.
-function _drawItemImageHighlight(image:ImageAsset, x:number, y:number, itemDrawRect:ItemImageRect,
+function _drawItemImageHighlight(image:ImageAsset, x:number, y:number, imageRect:ItemImageRect,
   scalingFactors:ScalingFactors, context:CanvasRenderingContext2D, metaTime:number, imageSet:ImageSet) {
   if (!image.visibleSourceRect) return;
-  const imageRect = _calcItemImageRect(itemDrawRect, image);
   const silhouetteCanvas = _findItemImageHighlightSilhouetteCanvas(image, imageRect, imageSet);
   if (!silhouetteCanvas) return;
   const { glowWidth, glowBlur } = _calcItemHighlightGlowMetrics(scalingFactors.roomLineWidth, metaTime);
@@ -263,10 +262,10 @@ function drawItem(item:Item, displayPosition:Position, scalingFactors:ScalingFac
   const image = _findItemImage(item, imageSet);
   if (!image) return; // Headless - no drawing needed.
   const [x, y] = getItemCanvasPositionInRoom(displayPosition, scalingFactors);
-  const itemDrawRect = _calcItemDrawRect(scalingFactors);
+  const imageRect = _calcItemImageRect(_calcItemDrawRect(scalingFactors), image, item.imageScale);
   context.save();
-  if (isHighlighted) _drawItemImageHighlight(image, x, y, itemDrawRect, scalingFactors, context, metaTime, imageSet);
-  _drawItemImage(image, x, y, itemDrawRect, context, imageSet);
+  if (isHighlighted) _drawItemImageHighlight(image, x, y, imageRect, scalingFactors, context, metaTime, imageSet);
+  _drawItemImage(image, x, y, imageRect, context, imageSet);
   context.restore();
 }
 
@@ -282,8 +281,9 @@ export function drawItemAtCanvasPosition(item:Item, x:number, y:number, itemDraw
   context:CanvasRenderingContext2D, imageSet:ImageSet) {
   const image = _findItemImage(item, imageSet);
   if (!image) return; // Headless/test code call - no drawing needed.
+  const imageRect = _calcItemImageRect(itemDrawRect, image, item.imageScale);
   context.save();
-  _drawItemImage(image, x, y, itemDrawRect, context, imageSet);
+  _drawItemImage(image, x, y, imageRect, context, imageSet);
   context.restore();
 }
 
