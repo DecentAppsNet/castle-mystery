@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { calcScalingFactorsForRect } from '@/game/drawing/drawUtil';
+import { getItemHoverRect } from '@/game/drawing/itemDrawUtil';
+import { createGameState } from '@/game/gameUtil';
+import levelText from '@/game/__tests__/fixtures/discovery-state.md?raw';
 import { createRoomContentDisplayLayout } from '@/game/roomContentDisplayPositionUtil';
 import { createCharacterKeyframeForTest } from '@/game/test/keyframeTestUtil';
 import { createInitialTimelineSnapshot } from '@/game/timeline';
@@ -7,9 +11,32 @@ import { createDefaultCharacter } from '@/game/types/Character';
 import { createDefaultItem } from '@/game/types/Item';
 import { createDefaultRoom } from '@/game/types/Room';
 import Timeline from '@/game/types/Timeline';
-import { findHoveredItem } from '../hoverStateUtil';
+import { loadValidLevelForTest } from '@/levelLoading/__tests__/testLevelUtil';
+import { findHoveredItem, findHoveredRoomContent } from '../hoverStateUtil';
 
 describe('hoverStateUtil', () => {
+  describe('findHoveredRoomContent()', () => {
+    it('hits an interactive item behind an overlapping decorative item', () => {
+      const state = createGameState(loadValidLevelForTest(levelText));
+      const room = state.timelineSnapshot.activeRoom;
+      state.scalingFactors = calcScalingFactorsForRect(room.rect, 1000, 1000);
+      vi.spyOn(state.imageSet, 'findImage').mockReturnValue({
+        image:{ width:256, height:512, close() {} }, punchMaskImage:null, visibleSourceRect:null
+      });
+      const position = { x:room.rect.x + room.rect.width / 2, y:room.rect.y + room.rect.height, z:0.5 };
+      const backItem = { ...createDefaultItem(), id:'behind', description:'Interactive.', position };
+      const frontItem = { ...backItem, id:'in-front' };
+      const rect = getItemHoverRect(backItem, position, state.scalingFactors, state.imageSet);
+      const x = rect.x + rect.width / 2;
+      const y = rect.y + rect.height / 4;
+
+      expect(findHoveredRoomContent(state, { ...room, items:[backItem, frontItem] }, [], x, y))
+        .toMatchObject({ type:'item', item:{ id:frontItem.id } });
+      expect(findHoveredRoomContent(state, { ...room, items:[backItem, { ...frontItem, description:'' }] }, [], x, y))
+        .toMatchObject({ type:'item', item:{ id:backItem.id } });
+    });
+  });
+
   describe('findHoveredItem()', () => {
     it('does not resolve a retained hover ID to an invisible item without a layout', () => {
       const item = { ...createDefaultItem(), description:'An interactive item.', isVisible:false };
