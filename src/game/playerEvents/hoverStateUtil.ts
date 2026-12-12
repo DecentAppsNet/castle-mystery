@@ -6,7 +6,7 @@ import { getExitHoverRect } from "../drawing/exitDrawUtil";
 import { getCharacterHoverRect } from "../drawing/characterDrawUtil";
 import { getItemHoverRect } from "../drawing/itemDrawUtil";
 import { createDrawableContents } from "../drawing/roomDrawUtil";
-import { isCharacterInteractive } from "../interactivityUtil";
+import { isCharacterInteractive, isItemInteractive } from "../interactivityUtil";
 import { isPositionInOrOnRect } from "../rectUtil";
 import GameState from "../types/GameState";
 import Room from "../types/Room";
@@ -41,7 +41,7 @@ export function findHoveredRoomContent(gameState:GameState, room:Room, character
   // Hit-test from front to back using the resolved drawable ordering.
   for (let i = contents.length - 1; i >= 0; --i) {
     const content = contents[i];
-    if (content.type === 'item' && isPositionInOrOnRect(x, y,
+    if (content.type === 'item' && isItemInteractive(content.item) && isPositionInOrOnRect(x, y,
       getItemHoverRect(content.item, content.displayPosition, gameState.scalingFactors, gameState.imageSet))) return content;
     if (content.type === 'character' && isCharacterInteractive(content.character)
       && isPositionInOrOnRect(x, y, getCharacterHoverRect(
