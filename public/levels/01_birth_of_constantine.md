@@ -153,25 +153,25 @@ A.......
 # Items
 
 ## Pile of Presents
-* imageScale=200
+* imageScale=150
 * image=presents.png
 * drawOffsetZ=.1
 
 ## Tent
 * image=tent.png
-* imageScale=140
+* imageScale=110
 * drawOffsetX=18
 
 ## Tent Left Foreground
 * image=tentLeftForeground.png
-* imageScale=160
-* drawOffsetX=3.65
+* imageScale=127
+* drawOffsetX=3.96
 * drawOffsetY=1.5
 
 ## Tent Right Foreground
 * image=tentRightForeground.png
-* imageScale=184
-* drawOffsetX=-2.53
+* imageScale=146
+* drawOffsetX=-3.2
 * drawOffsetY=1.63
 
 ## Vase
