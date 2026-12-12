@@ -70,10 +70,12 @@ AABBCCDDE.
 ```
 t.....p.
 ..M.C...
-........
+l......r
 ```
 
 * t=Tent
+* l=Tent Left Foreground
+* r=Tent Right Foreground
 * p=Pile of Presents
 * C=Constance I
 * M=Sofia the Midwife
@@ -151,12 +153,26 @@ A.......
 # Items
 
 ## Pile of Presents
+* imageScale=200
 * image=presents.png
 * drawOffsetZ=.1
 
 ## Tent
+* image=tent.png
 * imageScale=140
 * drawOffsetX=18
+
+## Tent Left Foreground
+* image=tentLeftForeground.png
+* imageScale=160
+* drawOffsetX=3.65
+* drawOffsetY=1.5
+
+## Tent Right Foreground
+* image=tentRightForeground.png
+* imageScale=184
+* drawOffsetX=-2.53
+* drawOffsetY=1.63
 
 ## Vase
 * description=A vase of water with "Amos" written on it.
@@ -203,14 +219,14 @@ A.......
 : says "Carved by Joseph. Given to the baby Jesus."
 : Ugolino says "A fitting gift for the new mother."
 
-9:00:16 Pope goes to Birthing Tent (20%)
+9:00:16 Pope goes to Birthing Tent (10%)
 9:00:18 Ugolino goes (30%)
 9:00:19 Ugolino @ Cathedral (30%)
 : faces right.
 
 9:00:18 Female Peasant thinks, "*40 years?* She's too old to have a child!"
 
-9:00:20 Pope @ Birthing Tent (20%)
+9:00:20 Pope @ Birthing Tent (10%)
 : Sofia the Midwife says, "My lady, [flourish]his Holiness[/] has arrived."
 : Constance I says, "I know! He reeks of frankincense."
 : Pope says, "Oh, beloved daughter, [flourish]Queen of Sicily[/]."
