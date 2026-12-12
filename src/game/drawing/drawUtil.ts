@@ -18,6 +18,7 @@ export const ZERO_SCALING_FACTORS:ScalingFactors = {
   translateY:0,
   roomFontHeight:0,
   roomLineWidth:0,
+  unclampedRoomLineWidth:0,
   destWidth:0,
   destHeight:0
 }
@@ -51,6 +52,8 @@ export function calcScalingFactorsForRect(sourceRect:Rect, destWidth:number, des
   translateX += sourceAspectRatio > destAspectRatio ? 0 : -sourceX * scaleX;
   translateY += sourceAspectRatio > destAspectRatio ? -sourceY * scaleY : 0;
   const roomFontHeight = Math.round(destHeight * ROOM_FONT_HEIGHT_RATIO);
-  const roomLineWidth = Math.max(1, destHeight * ROOM_LINE_WIDTH);
-  return { sourceX, sourceY, sourceWidth, sourceHeight, scaleX, translateX, scaleY, translateY, roomFontHeight, roomLineWidth, destWidth, destHeight };
+  const unclampedRoomLineWidth = destHeight * ROOM_LINE_WIDTH;
+  const roomLineWidth = Math.max(1, unclampedRoomLineWidth);
+  return { sourceX, sourceY, sourceWidth, sourceHeight, scaleX, translateX, scaleY, translateY,
+    roomFontHeight, roomLineWidth, unclampedRoomLineWidth, destWidth, destHeight };
 }

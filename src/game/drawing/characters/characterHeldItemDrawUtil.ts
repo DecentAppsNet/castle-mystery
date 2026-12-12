@@ -5,7 +5,7 @@ import { calcItemCuboidHeightPixels, calcItemCuboidWidthPixels } from "@/game/it
 import { DRAW_CHARACTER_DIAGNOSTICS } from '@/developer/config';
 import { isItemInteractive } from "@/game/interactivityUtil";
 import { COLUMN_WIDTH } from "@/game/roomGridUtil";
-import { calcPanelOffset } from "../roomPanelProjectionUtil";
+import { calcItemSpritePanelOffset } from "../roomPanelProjectionUtil";
 import { createItemDrawRect, drawItemAtCanvasPosition, getItemCanvasRectAtCanvasPosition } from "../itemDrawUtil";
 import Character from "@/game/types/Character";
 import Item from "@/game/types/Item";
@@ -18,12 +18,12 @@ import { createCanvasAttachmentTransform, getHandArmPartKind, getResolvedBodyPar
 type Hand = 'left'|'right';
 
 function _createHeldItemDrawRect(scalingFactors:ScalingFactors) {
-  const [panelOffsetX, panelOffsetY] = calcPanelOffset(scalingFactors);
+  const [panelOffsetX, panelOffsetY] = calcItemSpritePanelOffset(scalingFactors);
   const baseWidthPixels = COLUMN_WIDTH * scalingFactors.scaleX;
   const cuboidWidthPixels = calcItemCuboidWidthPixels(baseWidthPixels);
   const cuboidHeightPixels = calcItemCuboidHeightPixels(cuboidWidthPixels);
-  const cuboidDepthXPixels = Math.max(2, panelOffsetX / 4);
-  const cuboidDepthYPixels = Math.max(1, panelOffsetY / 4);
+  const cuboidDepthXPixels = panelOffsetX / 4;
+  const cuboidDepthYPixels = panelOffsetY / 4;
   return {
     cuboidHeightPixels,
     ...createItemDrawRect(cuboidWidthPixels, cuboidHeightPixels, cuboidDepthXPixels, cuboidDepthYPixels)

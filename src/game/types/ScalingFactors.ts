@@ -9,6 +9,7 @@ type ScalingFactors = Readonly<{
   translateY: number,
   roomFontHeight: number,
   roomLineWidth: number,
+  unclampedRoomLineWidth: number,
   destWidth: number,
   destHeight: number
 }>

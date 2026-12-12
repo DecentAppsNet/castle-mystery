@@ -106,15 +106,20 @@ function _calcRoomShellCacheKey(destWidth:number, destHeight:number):string {
   return [destWidth, destHeight].join('|');
 }
 
+function _adjustRoomLineWidths(scalingFactors:ScalingFactors, cameraRatio:number):ScalingFactors {
+  return {
+    ...scalingFactors,
+    roomLineWidth:Math.max(1, scalingFactors.roomLineWidth * cameraRatio),
+    unclampedRoomLineWidth:scalingFactors.unclampedRoomLineWidth * cameraRatio
+  };
+}
+
 function _calcRoomShellScalingFactors(room:Room, gameState:GameState, destWidth:number, destHeight:number):ScalingFactors {
   const aspectRatio = destHeight > 0 ? destWidth / destHeight : 1;
   const roomCameraRect = calcRoomCameraRect(room, gameState.baseRooms, aspectRatio, gameState.groundFloorY);
   const levelCameraRect = calcLevelCameraRect(gameState.baseRooms, aspectRatio, gameState.groundFloorY);
   const scalingFactors = calcScalingFactorsForRect(roomCameraRect, destWidth, destHeight);
-  return {
-    ...scalingFactors,
-    roomLineWidth:Math.max(1, scalingFactors.roomLineWidth * (levelCameraRect.height / roomCameraRect.height))
-  };
+  return _adjustRoomLineWidths(scalingFactors, levelCameraRect.height / roomCameraRect.height);
 }
 
 function _calcProjectedRoomShellBounds(room:Room, rooms:ReadonlyArray<Room>, groundFloorY:number,
@@ -331,10 +336,7 @@ export function updateScalingFactorsAsNeeded(gameState:GameState, context:Canvas
     const levelCameraRect = calcLevelCameraRect(gameState.baseRooms, destW / destH, gameState.groundFloorY);
     gameState.roomTitleWrapScalingFactors = calcScalingFactorsForRect(levelCameraRect, destW, destH);
     if (destSizeChanged) gameState.roomTitleWrapsByRoomId.clear();
-    scalingFactors = {
-      ...scalingFactors,
-      roomLineWidth:Math.max(1, scalingFactors.roomLineWidth * (levelCameraRect.height / gameState.camera.currentRect.height))
-    };
+    scalingFactors = _adjustRoomLineWidths(scalingFactors, levelCameraRect.height / gameState.camera.currentRect.height);
     gameState.scalingFactors = scalingFactors;
   }
   return scalingFactors;

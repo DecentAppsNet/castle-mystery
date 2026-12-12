@@ -16,7 +16,7 @@ import Room from "../types/Room";
 import ScalingFactors from "../types/ScalingFactors";
 import { ImageSet } from "@/imageLoading";
 import { drawPopover } from "./popoverDrawUtil";
-import { calcPanelOffset, projectRoomPointWithDepth } from "./roomPanelProjectionUtil";
+import { calcItemSpritePanelOffset, calcPanelOffset, projectRoomPointWithDepth } from "./roomPanelProjectionUtil";
 import { UNKNOWN_ITEM_ICON_URL } from "./overlay";
 import ImageAsset from "@/imageLoading/types/ImageAsset";
 import { createRoomContentDisplayLayout } from "@/game/roomContentDisplayPositionUtil";
@@ -81,11 +81,14 @@ function _calcItemDrawRect(scalingFactors:ScalingFactors):ItemImageRect {
   const baseWidthPixels = calcItemCuboidWidthPixels(columnWidthPixels);
   const baseHeightPixels = calcItemCuboidHeightPixels(baseWidthPixels);
 
-  const [panelOffsetX, panelOffsetY] = calcPanelOffset(scalingFactors);
-  const projectionOutsetXPixels = panelOffsetX * ITEM_SIZING_RATIO;
-  const projectionOutsetYPixels = panelOffsetY * ITEM_SIZING_RATIO;
+  const [spritePanelOffsetX, spritePanelOffsetY] = calcItemSpritePanelOffset(scalingFactors);
+  const projectionOutsetXPixels = spritePanelOffsetX * ITEM_SIZING_RATIO;
+  const projectionOutsetYPixels = spritePanelOffsetY * ITEM_SIZING_RATIO;
 
-  return createItemDrawRect(baseWidthPixels, baseHeightPixels, projectionOutsetXPixels, projectionOutsetYPixels);
+  const drawRect = createItemDrawRect(baseWidthPixels, baseHeightPixels, projectionOutsetXPixels, projectionOutsetYPixels);
+  const [panelOffsetX] = calcPanelOffset(scalingFactors);
+  const centerAdjustmentXPixels = (projectionOutsetXPixels - panelOffsetX * ITEM_SIZING_RATIO) / 2;
+  return { ...drawRect, leftOffsetPixels:drawRect.leftOffsetPixels + centerAdjustmentXPixels };
 }
 
 // Converts the item's projected canvas anchor back into game-space coordinates for hover math.

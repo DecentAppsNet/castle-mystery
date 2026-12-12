@@ -14,11 +14,16 @@ const DOOR_HEIGHT_MAP_TILE_RATIO = 0.5;
 const DOOR_ARCH_HEIGHT_RATIO = 0.35;
 const DOOR_ARCH_SAMPLE_COUNT = 12;
 
+function _calcPanelOffset(lineWidth:number):[number, number] {
+  return [lineWidth * PANEL_OFFSET_X_SCALE, lineWidth * PANEL_OFFSET_Y_SCALE];
+}
+
 export function calcPanelOffset(scalingFactors:ScalingFactors):[number, number] {
-  return [
-    scalingFactors.roomLineWidth * PANEL_OFFSET_X_SCALE,
-    scalingFactors.roomLineWidth * PANEL_OFFSET_Y_SCALE
-  ];
+  return _calcPanelOffset(scalingFactors.roomLineWidth);
+}
+
+export function calcItemSpritePanelOffset(scalingFactors:ScalingFactors):[number, number] {
+  return _calcPanelOffset(scalingFactors.unclampedRoomLineWidth);
 }
 
 export function projectRoomPointWithDepth(x:number, y:number, z:number, scalingFactors:ScalingFactors):[number, number] {

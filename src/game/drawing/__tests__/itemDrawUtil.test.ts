@@ -17,6 +17,7 @@ const SCALING_FACTORS:ScalingFactors = {
   translateY:0,
   roomFontHeight:12,
   roomLineWidth:2,
+  unclampedRoomLineWidth:2,
   destWidth:1000,
   destHeight:1000
 };
