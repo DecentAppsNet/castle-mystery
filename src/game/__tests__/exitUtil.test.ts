@@ -40,6 +40,7 @@ describe('exitUtil', () => {
         id:'red key',
         title:'Iron Key',
         imageUrl:null,
+        imageScale:1,
         randomSalt:0,
         isVisible:true,
         position:{ x:0, y:0, z:ROOM_MIDDLE_ROW_CENTER_Z },

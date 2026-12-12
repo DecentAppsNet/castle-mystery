@@ -3,6 +3,7 @@
 * title=Imported Seat
 * description=Imported base chair.
 * image=chair.png
+* imageScale=150
 
 ## Chair #2
 * title=Imported Throne

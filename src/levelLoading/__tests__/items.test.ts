@@ -10,6 +10,44 @@ import { createDefaultPosition } from '@/game/types/Position';
 import { createKeyframeAtTime } from '@/game/timeline';
 
 describe('loading levels - items', () => {
+  describe('item image scale', () => {
+    function expectInvalidImageScale(value:string):void {
+      const { level, errors } = loadLevelForTest(itemPlacementText.replace('## Key\n', `## Key\n* imageScale=${value}\n`));
+      expect(level).toBeNull();
+      expect(errors.describeErrors()).toContain('Expected imageScale to be a percentage');
+    }
+
+    it('defaults omitted image scale to 100 percent', () => {
+      const level = loadValidLevelForTest(itemPlacementText);
+      expect(level.itemsById.get('key')?.imageScale).toBe(1);
+    });
+
+    it('normalizes an authored whole percentage', () => {
+      const level = loadValidLevelForTest(itemPlacementText.replace('## Key\n', '## Key\n* imageScale=150\n'));
+      expect(level.itemsById.get('key')?.imageScale).toBe(1.5);
+    });
+
+    it('normalizes a decimal percentage without rounding', () => {
+      const level = loadValidLevelForTest(itemPlacementText.replace('## Key\n', '## Key\n* imageScale=94.72\n'));
+      expect(level.itemsById.get('key')?.imageScale).toBeCloseTo(0.9472, 12);
+    });
+
+    it('accepts 1000 percent', () => {
+      const level = loadValidLevelForTest(itemPlacementText.replace('## Key\n', '## Key\n* imageScale=1000\n'));
+      expect(level.itemsById.get('key')?.imageScale).toBe(10);
+    });
+
+    it('rejects a blank value', () => expectInvalidImageScale(''));
+    it('rejects a nonnumeric value', () => expectInvalidImageScale('large'));
+    it('rejects a numeric prefix with trailing text', () => expectInvalidImageScale('150px'));
+    it('rejects a non-decimal numeric literal', () => expectInvalidImageScale('0x10'));
+    it('rejects a nonfinite value', () => expectInvalidImageScale('1e999'));
+    it('rejects zero', () => expectInvalidImageScale('0'));
+    it('rejects a negative percentage', () => expectInvalidImageScale('-50'));
+    it('rejects a percentage that normalizes to zero', () => expectInvalidImageScale('1e-323'));
+    it('rejects 1000.01 percent', () => expectInvalidImageScale('1000.01'));
+  });
+
   describe('numbered character and activity items', () => {
     it('retains converted item metadata through stub backfills and activity replacements', () => {
       const text = numberedActivitiesText.replace('* title=Copper Token', '* title=Copper "Token"')
@@ -305,6 +343,7 @@ describe('loading levels - items', () => {
       title:'Master Key',
       description:'Opens the tower lock.',
       imageUrl:'/assets/items/brass-key.png',
+      imageScale:1,
       isVisible:false,
       position:{ x:2.5, y:19.999, z:0.1667 },
       drawOffset:{ x:1.5, y:2, z:3 },

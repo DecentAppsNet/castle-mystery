@@ -329,6 +329,7 @@ Write one subsection per item. The subsection name is the item's name.
 
 * `title` (optional) - the display name shown to the player. Default: the subsection name.
 * `description` (optional) - a short description of the item. Default: empty.
+* `imageScale` (optional) - the sprite's width and height as a percentage of its normal size, retaining its aspect ratio. Whole or decimal values greater than 0 and up to 1000 inclusive are allowed. Default: `100` (normal size). For example, `* imageScale=150` draws the sprite at 150% size in rooms, in hands, and during transfers. This does not change item placement, stacking, or inventory and popover images.
 * `visible` (optional) - whether the item is drawn at the start of the level. Must be `true` or `false`. Default: `true`. Use `show` and `hide` in the itinerary to change visibility over time.
 
 In practice, an author can think of this section as answering three questions:
@@ -348,7 +349,7 @@ The automatic numbered form has these rules:
 * Existing name matching ignores case and surrounding whitespace. No new whitespace normalization is added; do not insert extra spaces before `#`.
 * Only one suffix can be generated, and its base must be explicitly defined. `Chair #2 #3` is not generated from either `Chair` or an explicit `Chair #2` definition.
 
-Imports are combined before item references are resolved. An exact definition for the complete ID always wins, even for names outside the automatic form. Otherwise, a numbered reference inherits all authored properties from its unsuffixed definition: title, description, image, visibility, draw offsets, and stack offsets. Placement remains independent. With `## Chair` and no `title`, every generated chair is displayed as `Chair`; with `title=Wooden Seat`, every generated chair is displayed as `Wooden Seat`, without the numbered suffix.
+Imports are combined before item references are resolved. An exact definition for the complete ID always wins, even for names outside the automatic form. Otherwise, a numbered reference inherits all authored properties from its unsuffixed definition: title, description, image, image scale, visibility, draw offsets, and stack offsets. Placement remains independent. With `## Chair` and no `title`, every generated chair is displayed as `Chair`; with `title=Wooden Seat`, every generated chair is displayed as `Wooden Seat`, without the numbered suffix.
 
 An explicitly authored `## Chair #2` is a complete replacement definition, not a partial property override on `Chair`. Its own normal defaults apply: without `title`, it displays as `Chair #2`, and omitted properties do not inherit from `Chair`.
 

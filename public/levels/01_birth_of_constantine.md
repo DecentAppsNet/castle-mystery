@@ -154,6 +154,7 @@ A.......
 * image=presents.png
 
 ## Tent
+* imageScale=150
 * drawOffsetX=15
 
 ## Vase

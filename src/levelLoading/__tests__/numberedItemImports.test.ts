@@ -22,10 +22,10 @@ describe('level loading - imported numbered items', () => {
     expect(errors.describeErrors()).toBe('');
     expect(level).not.toBeNull();
     expect(level!.itemsById.get('chair #1')).toMatchObject({
-      title:'Imported Seat', description:'Imported base chair.', imageUrl:'/assets/items/chair.png'
+      title:'Imported Seat', description:'Imported base chair.', imageUrl:'/assets/items/chair.png', imageScale:1.5
     });
     expect(level!.itemsById.get('chair #2')).toMatchObject({
-      title:'Imported Throne', description:'Imported explicit chair.', imageUrl:null
+      title:'Imported Throne', description:'Imported explicit chair.', imageUrl:null, imageScale:1
     });
     expect(level!.itemsById.get('chair #3')).toMatchObject({
       title:'Chair #3', description:'Local explicit chair.', imageUrl:null

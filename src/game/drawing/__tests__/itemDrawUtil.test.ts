@@ -39,6 +39,7 @@ describe('itemDrawUtil', () => {
         id:'crown',
         title:'Crown',
         imageUrl:'/assets/items/crown.png',
+        imageScale:1,
         randomSalt:0,
         isVisible:true,
         position:{ x:5, y:8, z:0.5 },

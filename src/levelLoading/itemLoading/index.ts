@@ -52,6 +52,22 @@ export function parseItem(itemText:string):Item|null {
   return _createStubItem(itemId);
 }
 
+function _isDecimalNumberText(value:string):boolean {
+  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value);
+}
+
+function _parseItemImageScale(value:string|undefined, itemId:string, errors:ErrorCollector):number {
+  if (value === undefined) return 1;
+
+  const percent = _isDecimalNumberText(value) ? Number(value) : NaN;
+  const multiplier = percent / 100;
+  if (!Number.isFinite(percent) || percent > 1000 || multiplier <= 0) {
+    errors.addAt('Expected imageScale to be a percentage greater than 0 and at most 1000.',
+      ['items', itemId], '* imageScale=', value);
+  }
+  return multiplier;
+}
+
 function _parseItem(itemId:string, itemSectionEntry:SectionEntryWithLine, errors:ErrorCollector):MutableItem {
   const authoredItemName = itemSectionEntry.name;
   const itemSection = itemSectionEntry.value;
@@ -60,6 +76,7 @@ function _parseItem(itemId:string, itemSectionEntry:SectionEntryWithLine, errors
   const title = convertStraightQuotesToDirectional(nameValues.title ?? authoredItemName);
   const description = convertStraightQuotesToDirectional(nameValues.description ?? '');
   const imageUrl = nameValues.image ? getItemImageAssetUrl(nameValues.image.trim()) : null;
+  const imageScale = _parseItemImageScale(nameValues.imageScale, itemId, errors);
   const isVisible = parseBoolean(nameValues.visible ?? 'true', errors, ['items', itemId], 'visible');
   const drawOffset = {
     x:parseNumber(nameValues.drawOffsetX ?? '0', errors, ['items', itemId], 'drawOffsetX'),
@@ -79,6 +96,7 @@ function _parseItem(itemId:string, itemSectionEntry:SectionEntryWithLine, errors
     title,
     description,
     imageUrl,
+    imageScale,
     isVisible,
     position,
     drawOffset,
