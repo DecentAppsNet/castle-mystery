@@ -4,6 +4,7 @@
 
 import { assertNonNullable } from "decent-portal";
 
+import { DRAW_ITEM_DIAGNOSTICS } from "@/developer/config";
 import CanvasLayoutPlanner from "@/game/CanvasLayoutPlanner";
 import { calcItemCuboidHeightPixels, calcItemCuboidWidthPixels } from "@/game/itemSizeUtil";
 import { isItemInteractive } from "@/game/interactivityUtil";
@@ -16,7 +17,7 @@ import Room from "../types/Room";
 import ScalingFactors from "../types/ScalingFactors";
 import { ImageSet } from "@/imageLoading";
 import { drawPopover } from "./popoverDrawUtil";
-import { calcItemSpritePanelOffset, calcPanelOffset, projectRoomPointWithDepth } from "./roomPanelProjectionUtil";
+import { calcPanelOffset, projectRoomPointWithDepth } from "./roomPanelProjectionUtil";
 import { UNKNOWN_ITEM_ICON_URL } from "./overlay";
 import ImageAsset from "@/imageLoading/types/ImageAsset";
 import { createRoomContentDisplayLayout } from "@/game/roomContentDisplayPositionUtil";
@@ -51,7 +52,6 @@ function _calcItemImageRect(itemDrawRect:ItemImageRect, imageAsset:ImageAsset, i
     In case some image is not exactly aligned with the pixel count per column, round up or down to nearest 
     column count. */
   const imageColumnCount = Math.max(1, Math.round(imageAsset.image.width / IMAGE_PIXELS_PER_COLUMN));
-
   const fullWidthPixels = itemDrawRect.widthPixels * imageColumnCount; // Quantized to nearest column-aligned width.
   const croppedWidthPixels = fullWidthPixels * image.width / imageAsset.image.width;
   const widthPixels = croppedWidthPixels * imageScale;
@@ -81,14 +81,11 @@ function _calcItemDrawRect(scalingFactors:ScalingFactors):ItemImageRect {
   const baseWidthPixels = calcItemCuboidWidthPixels(columnWidthPixels);
   const baseHeightPixels = calcItemCuboidHeightPixels(baseWidthPixels);
 
-  const [spritePanelOffsetX, spritePanelOffsetY] = calcItemSpritePanelOffset(scalingFactors);
-  const projectionOutsetXPixels = spritePanelOffsetX * ITEM_SIZING_RATIO;
-  const projectionOutsetYPixels = spritePanelOffsetY * ITEM_SIZING_RATIO;
+  const [panelOffsetX, panelOffsetY] = calcPanelOffset(scalingFactors);
+  const projectionOutsetXPixels = panelOffsetX * ITEM_SIZING_RATIO;
+  const projectionOutsetYPixels = panelOffsetY * ITEM_SIZING_RATIO;
 
-  const drawRect = createItemDrawRect(baseWidthPixels, baseHeightPixels, projectionOutsetXPixels, projectionOutsetYPixels);
-  const [panelOffsetX] = calcPanelOffset(scalingFactors);
-  const centerAdjustmentXPixels = (projectionOutsetXPixels - panelOffsetX * ITEM_SIZING_RATIO) / 2;
-  return { ...drawRect, leftOffsetPixels:drawRect.leftOffsetPixels + centerAdjustmentXPixels };
+  return createItemDrawRect(baseWidthPixels, baseHeightPixels, projectionOutsetXPixels, projectionOutsetYPixels);
 }
 
 // Converts the item's projected canvas anchor back into game-space coordinates for hover math.
@@ -161,6 +158,11 @@ function _drawItemImage(image:ImageAsset, x:number, y:number, imageRect:ItemImag
   const drawX = x + imageRect.leftOffsetPixels;
   const drawY = y + imageRect.topOffsetPixels;
   imageSet.drawImage(image, drawX, drawY, imageRect.widthPixels, imageRect.heightPixels, context);
+  if (DRAW_ITEM_DIAGNOSTICS && imageRect.widthPixels > 0 && imageRect.heightPixels > 0) {
+    context.strokeStyle = '#f00';
+    context.lineWidth = 1;
+    context.strokeRect(drawX, drawY, imageRect.widthPixels, imageRect.heightPixels);
+  }
 }
 
 // Computes the animated glow size used for hovered-item highlighting.
