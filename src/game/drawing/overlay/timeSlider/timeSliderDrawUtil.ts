@@ -1,8 +1,10 @@
-/* This file draws the read-only timeline overlay in canvas coordinates.
+/* This file draws the timeline overlay in canvas coordinates.
    If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
+import { interpolateNumber } from "@/common/numberUtil";
 import { COLOR_BLACK, COLOR_SPEECH_BUBBLE_FILL } from "@/game/drawing/drawColorConstants";
 import CanvasMarkerModel from "./types/CanvasMarkerModel";
+import CanvasTimeSliderPresentation from "./types/CanvasTimeSliderPresentation";
 import ItineraryEncounter from "./types/ItineraryEncounter";
 
 const BASE_HEIGHT_CHR = .07;
@@ -105,9 +107,11 @@ function _drawEncounterPortraits(context:CanvasRenderingContext2D, encounters:It
   }
 }
 
+type TimelineLayerPresentation = Pick<CanvasTimeSliderPresentation, 'baseWidth' | 'timelineDetailOpacity' | 'nimbusOpacity'>;
+
 export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, startTime:number, endTime:number,
   headImage:ImageBitmap|null, nimbusImage:ImageBitmap, markers:CanvasMarkerModel,
-  findEncounterHead:FindEncounterHead):void {
+  findEncounterHead:FindEncounterHead, presentation:TimelineLayerPresentation):void {
   const { width, height } = context.canvas;
   const minimumWidthChr = 2 * BASE_MARGIN_CHR + BASE_HEIGHT_CHR + GROOVE_STROKE_CHR;
   const unit = Math.min(height, width / minimumWidthChr);
@@ -117,7 +121,9 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, st
   const baseRadius = baseHeight / 2;
   const baseTop = height - margin - baseHeight;
   const centerY = baseTop + baseRadius;
-  const grooveStartX = margin + baseRadius;
+  const baseLeft = interpolateNumber((width - baseHeight) / 2, margin, presentation.baseWidth);
+  const baseWidth = width - 2 * baseLeft;
+  const grooveStartX = presentation.baseWidth === 0 ? width / 2 : baseLeft + baseRadius;
   const grooveEndX = width - grooveStartX;
   const grooveStroke = GROOVE_STROKE_CHR * unit;
   const capRadius = baseRadius - grooveStroke;
@@ -125,15 +131,21 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, st
   const thumbX = timeToX(time);
 
   const base = new Path2D();
-  base.roundRect(margin, baseTop, width - 2 * margin, baseHeight, baseRadius);
+  base.roundRect(baseLeft, baseTop, baseWidth, baseHeight, baseRadius);
 
-  const groove = new Path2D();
-  groove.moveTo(grooveStartX, centerY);
-  groove.lineTo(grooveEndX, centerY);
-  groove.moveTo(grooveStartX, centerY + capRadius);
-  groove.arc(grooveStartX, centerY, capRadius, Math.PI / 2, 3 * Math.PI / 2);
-  groove.moveTo(grooveEndX, centerY - capRadius);
-  groove.arc(grooveEndX, centerY, capRadius, -Math.PI / 2, Math.PI / 2);
+  const straightGroove = new Path2D();
+  straightGroove.moveTo(grooveStartX, centerY);
+  straightGroove.lineTo(grooveEndX, centerY);
+  const grooveEnds = new Path2D();
+  if (grooveStartX === grooveEndX) {
+    grooveEnds.arc(grooveStartX, centerY, capRadius, 0, 2 * Math.PI);
+    grooveEnds.closePath();
+  } else {
+    grooveEnds.moveTo(grooveStartX, centerY + capRadius);
+    grooveEnds.arc(grooveStartX, centerY, capRadius, Math.PI / 2, 3 * Math.PI / 2);
+    grooveEnds.moveTo(grooveEndX, centerY - capRadius);
+    grooveEnds.arc(grooveEndX, centerY, capRadius, -Math.PI / 2, Math.PI / 2);
+  }
 
   const endDots = new Path2D();
   const dotRadius = GROOVE_END_DOT_RADIUS_CHR * unit;
@@ -146,20 +158,39 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, st
   context.resetTransform();
   context.fillStyle = BASE_FILL;
   context.fill(base);
-  context.save();
-  context.translate(thumbX, centerY);
-  context.rotate((thumbX - grooveStartX) / baseRadius);
-  context.drawImage(nimbusImage, -baseRadius, -baseRadius, baseHeight, baseHeight);
-  context.restore();
+  if (presentation.baseWidth < 1) {
+    const clip = new Path2D();
+    clip.rect(baseLeft, baseTop, baseWidth, baseHeight);
+    context.clip(clip);
+  }
+
+  const baseAlpha = context.globalAlpha;
+  if (presentation.nimbusOpacity > 0) {
+    context.save();
+    context.globalAlpha = baseAlpha * presentation.nimbusOpacity;
+    context.translate(thumbX, centerY);
+    context.rotate((thumbX - (margin + baseRadius)) / baseRadius);
+    context.drawImage(nimbusImage, -baseRadius, -baseRadius, baseHeight, baseHeight);
+    context.restore();
+  }
+
   context.strokeStyle = GROOVE_COLOR;
   context.lineWidth = grooveStroke;
   context.lineCap = 'butt';
-  context.stroke(groove);
-  context.fillStyle = GROOVE_COLOR;
-  context.fill(endDots);
-  _drawMarkers(context, markers, timeToX, centerY, grooveStroke, unit, startTime, endTime);
-  _drawEncounterPortraits(context, markers.encounters, timeToX, findEncounterHead,
-    centerY + grooveStroke / 2, baseTop + baseHeight, unit);
-  _drawHead(context, headImage, thumbX, centerY, THUMB_HEIGHT_CHR * unit, grooveStroke);
+  const detailAlpha = baseAlpha * presentation.timelineDetailOpacity;
+  context.globalAlpha = detailAlpha;
+  context.stroke(straightGroove);
+  context.globalAlpha = baseAlpha;
+  context.stroke(grooveEnds);
+
+  if (detailAlpha > 0) {
+    context.globalAlpha = detailAlpha;
+    context.fillStyle = GROOVE_COLOR;
+    context.fill(endDots);
+    _drawMarkers(context, markers, timeToX, centerY, grooveStroke, unit, startTime, endTime);
+    _drawEncounterPortraits(context, markers.encounters, timeToX, findEncounterHead,
+      centerY + grooveStroke / 2, baseTop + baseHeight, unit);
+    _drawHead(context, headImage, thumbX, centerY, THUMB_HEIGHT_CHR * unit, grooveStroke);
+  }
   context.restore();
 }
