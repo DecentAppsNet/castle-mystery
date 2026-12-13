@@ -5,12 +5,12 @@ import { COLOR_BLACK, COLOR_SPEECH_BUBBLE_FILL } from "@/game/drawing/drawColorC
 import CanvasMarkerModel from "./types/CanvasMarkerModel";
 import ItineraryEncounter from "./types/ItineraryEncounter";
 
-const BASE_HEIGHT_CHR = .05;
+const BASE_HEIGHT_CHR = .07;
 const BASE_MARGIN_CHR = .01;
 const GROOVE_STROKE_CHR = .005;
 const GROOVE_END_DOT_RADIUS_CHR = .005;
-const THUMB_HEIGHT_CHR = .045;
-const ENCOUNTER_HEIGHT_CHR = .02;
+const THUMB_HEIGHT_CHR = .05;
+const ENCOUNTER_HEIGHT_CHR = .03;
 const ENCOUNTER_OUTLINE_CHR = .002;
 const ROOM_ENTRY_HEIGHT_CHR = .04;
 const ROOM_ENTRY_WIDTH_CHR = .002;
