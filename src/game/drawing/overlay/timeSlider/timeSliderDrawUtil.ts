@@ -7,7 +7,6 @@ import ItineraryEncounter from "./types/ItineraryEncounter";
 
 const BASE_HEIGHT_CHR = .05;
 const BASE_MARGIN_CHR = .01;
-const GROOVE_INSET_CHR = .025;
 const GROOVE_STROKE_CHR = .005;
 const GROOVE_END_DOT_RADIUS_CHR = .005;
 const THUMB_HEIGHT_CHR = .045;
@@ -100,19 +99,23 @@ function _drawEncounterPortraits(context:CanvasRenderingContext2D, encounters:It
 }
 
 export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, startTime:number, endTime:number,
-  headImage:ImageBitmap|null, markers:CanvasMarkerModel, findEncounterHead:FindEncounterHead):void {
+  headImage:ImageBitmap|null, nimbusImage:ImageBitmap, markers:CanvasMarkerModel,
+  findEncounterHead:FindEncounterHead):void {
   const { width, height } = context.canvas;
-  const minimumWidthChr = 2 * (BASE_MARGIN_CHR + GROOVE_INSET_CHR) + GROOVE_STROKE_CHR;
+  const minimumWidthChr = 2 * BASE_MARGIN_CHR + BASE_HEIGHT_CHR + GROOVE_STROKE_CHR;
   const unit = Math.min(height, width / minimumWidthChr);
+  if (unit === 0) return;
   const margin = BASE_MARGIN_CHR * unit;
   const baseHeight = BASE_HEIGHT_CHR * unit;
   const baseRadius = baseHeight / 2;
   const baseTop = height - margin - baseHeight;
   const centerY = baseTop + baseRadius;
-  const grooveStartX = margin + GROOVE_INSET_CHR * unit;
+  const grooveStartX = margin + baseRadius;
   const grooveEndX = width - grooveStartX;
   const grooveStroke = GROOVE_STROKE_CHR * unit;
   const capRadius = baseRadius - grooveStroke;
+  const timeToX = (markerTime:number) => _timeToGrooveX(markerTime, startTime, endTime, grooveStartX, grooveEndX);
+  const thumbX = timeToX(time);
 
   const base = new Path2D();
   base.roundRect(margin, baseTop, width - 2 * margin, baseHeight, baseRadius);
@@ -136,16 +139,20 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, st
   context.resetTransform();
   context.fillStyle = BASE_FILL;
   context.fill(base);
+  context.save();
+  context.translate(thumbX, centerY);
+  context.rotate((thumbX - grooveStartX) / baseRadius);
+  context.drawImage(nimbusImage, -baseRadius, -baseRadius, baseHeight, baseHeight);
+  context.restore();
   context.strokeStyle = GROOVE_COLOR;
   context.lineWidth = grooveStroke;
   context.lineCap = 'butt';
   context.stroke(groove);
   context.fillStyle = GROOVE_COLOR;
   context.fill(endDots);
-  const timeToX = (markerTime:number) => _timeToGrooveX(markerTime, startTime, endTime, grooveStartX, grooveEndX);
   _drawMarkers(context, markers, timeToX, centerY, grooveStroke, unit, startTime, endTime);
   _drawEncounterPortraits(context, markers.encounters, timeToX, findEncounterHead,
     centerY + grooveStroke / 2, baseTop + baseHeight, unit);
-  _drawHead(context, headImage, timeToX(time), centerY, THUMB_HEIGHT_CHR * unit, grooveStroke);
+  _drawHead(context, headImage, thumbX, centerY, THUMB_HEIGHT_CHR * unit, grooveStroke);
   context.restore();
 }

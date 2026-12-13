@@ -8,6 +8,7 @@ import GameState from "../../types/GameState";
 import { getHeadImageUrl, getHeadImageUrlForSkin } from "../../characterBody";
 import { drawDiscoveryCounters, getPeakDiscoveryIconSize } from "./discoveryCounterDrawUtil";
 import { drawTimeSlider, getCachedCanvasMarkers } from "./timeSlider";
+import { CHARACTER_SELECTION_NIMBUS_IMAGE_URL } from "@/common/builtInImageUrls";
 export { initializeDiscoveryCounterAnimations } from "./discoveryCounterDrawUtil";
 export { BOOK_ICON_IMAGE_URL, GEAR_ICON_IMAGE_URL, ROOM_DISCOVERY_ICON_URL, UNKNOWN_CHARACTER_ICON_URL, UNKNOWN_ITEM_ICON_URL } from "./overlayIconUrls";
 export { createItineraryMarkerModel, getOrCreateCanvasMarkers, TIME_SLIDER_BOTTOM_RATIO } from "./timeSlider";
@@ -48,14 +49,16 @@ export function drawOverlay(gameState:GameState, context:CanvasRenderingContext2
   assertNonNullable(theLayout);
   const { activeCharacter } = gameState.timelineSnapshot;
   const headImage = _findHeadImage(imageSet, getHeadImageUrl(activeCharacter.rootBodyPart));
+  const nimbus = imageSet.findImage(CHARACTER_SELECTION_NIMBUS_IMAGE_URL);
+  assertNonNullable(nimbus);
   const markers = getCachedCanvasMarkers(gameState);
   const findEncounterHead = (characterId:string, skinId:string) => {
     const character = gameState.baseCharacters.find(candidate => candidate.id === characterId);
     assertNonNullable(character);
     return _findHeadImage(imageSet, getHeadImageUrlForSkin(character, skinId));
   };
-  drawTimeSlider(context, gameState.time, gameState.timeline.startTime, gameState.timeline.endTime, headImage, markers,
-    findEncounterHead);
+  drawTimeSlider(context, gameState.time, gameState.timeline.startTime, gameState.timeline.endTime, headImage,
+    nimbus.image, markers, findEncounterHead);
   drawOverlayIcons(theLayout, imageSet, context);
   drawDiscoveryCounters(gameState, findControlRect(theLayout, 'book'), context, metaTime);
 }
