@@ -6,6 +6,7 @@ import { assert, assertNonNullable } from "decent-portal";
 import OverlayControlId from "./types/OverlayControlId";
 import GameState from "../../types/GameState";
 import { drawDiscoveryCounters, getPeakDiscoveryIconSize } from "./discoveryCounterDrawUtil";
+import { drawTimeSlider } from "./timeSlider/timeSliderDrawUtil";
 export { initializeDiscoveryCounterAnimations } from "./discoveryCounterDrawUtil";
 export { BOOK_ICON_IMAGE_URL, GEAR_ICON_IMAGE_URL, ROOM_DISCOVERY_ICON_URL, UNKNOWN_CHARACTER_ICON_URL, UNKNOWN_ITEM_ICON_URL } from "./overlayIconUrls";
 
@@ -36,6 +37,7 @@ export function drawOverlay(gameState:GameState, context:CanvasRenderingContext2
   const { imageSet } = gameState;
   _updateTheLayoutAsNeeded(context.canvas.width, context.canvas.height, imageSet);
   assertNonNullable(theLayout);
+  drawTimeSlider(context);
   drawOverlayIcons(theLayout, imageSet, context);
   drawDiscoveryCounters(gameState, findControlRect(theLayout, 'book'), context, metaTime);
 }
