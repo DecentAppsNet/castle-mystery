@@ -10,7 +10,7 @@ import { ZERO_SCALING_FACTORS } from "./drawing/drawUtil";
 import { calcCanvasAspectRatio, createCamera } from "./cameraUtil";
 import { COLOR_BLACK } from "./drawing/drawColorConstants";
 import { drawGameState, updateScalingFactorsAsNeeded } from "./drawing/gameStateDrawUtil";
-import { getOrCreateCanvasMarkers, initializeDiscoveryCounterAnimations } from "./drawing/overlay";
+import { CanvasTimeSlider, getOrCreateCanvasMarkers, initializeDiscoveryCounterAnimations } from "./drawing/overlay";
 import { ImageSet } from "@/imageLoading";
 import { createItemsById, duplicateCharacterUsingItemIndex, duplicateItemsById, duplicateRoomUsingItemIndex } from "./itemUtil";
 import {
@@ -127,6 +127,7 @@ export function createGameState(level:GameStateLevelInputs, imageSet:ImageSet = 
     baseItemsById,
     baseRooms,
     camera:createCamera(calcRenderedRoomsBoundingRect(level.rooms, level.groundFloorY)),
+    canvasTimeSlider:new CanvasTimeSlider(),
     characterMetaTimeEffectsByCharacterId:new Map<string, Effect[]>(),
     discoveryState:{
       discoveredSkinIds:new Set<string>(),

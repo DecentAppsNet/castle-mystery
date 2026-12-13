@@ -10,12 +10,14 @@ import Timeline from "./Timeline";
 import TimelineSnapshot from "./TimelineSnapshot";
 import DiscoveryState from "./DiscoveryState";
 import Effect from "../effects/types/Effect";
+import type { CanvasTimeSlider } from "../drawing/overlay";
 
 // Unless otherwise noted, "readonly" is intended deeply despite shallow Typescript checks.
 type GameState = {
   activeCharacterId:string,
   activeSkinIdAtSelection:string,
   camera:Camera,
+  readonly canvasTimeSlider:CanvasTimeSlider,
   readonly characterMetaTimeEffectsByCharacterId:Map<string, Effect[]>, // Keys target characters; contained effect times use meta-time.
   readonly discoveryState:DiscoveryState,
   hoveredCharacterId:string|null,

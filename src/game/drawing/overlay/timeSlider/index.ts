@@ -4,3 +4,4 @@
 export { drawTimeSlider, TIME_SLIDER_BOTTOM_RATIO } from "./timeSliderDrawUtil";
 export { createItineraryMarkerModel } from "./itineraryMarkerUtil";
 export { getCachedCanvasMarkers, getOrCreateCanvasMarkers } from "./canvasMarkerCache";
+export { default as CanvasTimeSlider } from "./CanvasTimeSlider";
