@@ -7,12 +7,10 @@ import OverlayControlId from "./types/OverlayControlId";
 import GameState from "../../types/GameState";
 import { getHeadImageUrl } from "../../characterBody";
 import { drawDiscoveryCounters, getPeakDiscoveryIconSize } from "./discoveryCounterDrawUtil";
-import { drawTimeSlider } from "./timeSlider/timeSliderDrawUtil";
+import { drawTimeSlider } from "./timeSlider";
 export { initializeDiscoveryCounterAnimations } from "./discoveryCounterDrawUtil";
 export { BOOK_ICON_IMAGE_URL, GEAR_ICON_IMAGE_URL, ROOM_DISCOVERY_ICON_URL, UNKNOWN_CHARACTER_ICON_URL, UNKNOWN_ITEM_ICON_URL } from "./overlayIconUrls";
-export { createItineraryMarkerModel } from "./timeSlider/itineraryMarkerUtil";
-export { getOrCreateCanvasMarkers } from "./timeSlider/canvasMarkerCache";
-export { TIME_SLIDER_BOTTOM_RATIO } from "./timeSlider/timeSliderDrawUtil";
+export { createItineraryMarkerModel, getOrCreateCanvasMarkers, TIME_SLIDER_BOTTOM_RATIO } from "./timeSlider";
 
 // The singleton is fine as long as the game isn't rendered with multiple instances.
 let theLayout:ControlLayout|null = null;
