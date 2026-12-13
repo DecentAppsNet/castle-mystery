@@ -7,7 +7,7 @@ import OverlayControlId from "./types/OverlayControlId";
 import GameState from "../../types/GameState";
 import { getHeadImageUrl } from "../../characterBody";
 import { drawDiscoveryCounters, getPeakDiscoveryIconSize } from "./discoveryCounterDrawUtil";
-import { drawTimeSlider } from "./timeSlider";
+import { drawTimeSlider, getCachedCanvasMarkers } from "./timeSlider";
 export { initializeDiscoveryCounterAnimations } from "./discoveryCounterDrawUtil";
 export { BOOK_ICON_IMAGE_URL, GEAR_ICON_IMAGE_URL, ROOM_DISCOVERY_ICON_URL, UNKNOWN_CHARACTER_ICON_URL, UNKNOWN_ITEM_ICON_URL } from "./overlayIconUrls";
 export { createItineraryMarkerModel, getOrCreateCanvasMarkers, TIME_SLIDER_BOTTOM_RATIO } from "./timeSlider";
@@ -43,7 +43,8 @@ export function drawOverlay(gameState:GameState, context:CanvasRenderingContext2
   const headImageUrl = getHeadImageUrl(activeCharacter.rootBodyPart);
   const headImage = headImageUrl === null ? null : imageSet.findImage(headImageUrl)?.image ?? null;
   assert(headImageUrl === null || headImage !== null);
-  drawTimeSlider(context, gameState.time, gameState.timeline.startTime, gameState.timeline.endTime, headImage);
+  const markers = getCachedCanvasMarkers(gameState);
+  drawTimeSlider(context, gameState.time, gameState.timeline.startTime, gameState.timeline.endTime, headImage, markers);
   drawOverlayIcons(theLayout, imageSet, context);
   drawDiscoveryCounters(gameState, findControlRect(theLayout, 'book'), context, metaTime);
 }

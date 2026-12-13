@@ -1,12 +1,20 @@
 /* This file draws the read-only timeline overlay in canvas coordinates.
    If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
+import { COLOR_BLACK, COLOR_SPEECH_BUBBLE_FILL } from "@/game/drawing/drawColorConstants";
+import CanvasMarkerModel from "./types/CanvasMarkerModel";
+
 const BASE_HEIGHT_CHR = .05;
 const BASE_MARGIN_CHR = .01;
 const GROOVE_INSET_CHR = .025;
 const GROOVE_STROKE_CHR = .005;
 const GROOVE_END_DOT_RADIUS_CHR = .005;
 const THUMB_HEIGHT_CHR = .045;
+const ROOM_ENTRY_HEIGHT_CHR = .04;
+const ROOM_ENTRY_WIDTH_CHR = .002;
+const RANGE_HEIGHT_CHR = .015;
+const RANGE_GAP_CHR = .002;
+const SPEECH_BORDER_CHR = .002;
 const BASE_FILL = '#ffffff80';
 const GROOVE_COLOR = '#3a2518';
 
@@ -30,8 +38,40 @@ function _drawThumb(context:CanvasRenderingContext2D, headImage:ImageBitmap|null
   }
 }
 
+function _drawMarkers(context:CanvasRenderingContext2D, markers:CanvasMarkerModel,
+  timeToX:(time:number) => number, centerY:number, grooveStroke:number, unit:number,
+  timelineStartTime:number, timelineEndTime:number):void {
+  const tickHeight = ROOM_ENTRY_HEIGHT_CHR * unit;
+  const tickWidth = ROOM_ENTRY_WIDTH_CHR * unit;
+  context.fillStyle = GROOVE_COLOR;
+  for (const time of markers.roomEntryTimes) {
+    if (time <= timelineStartTime || time >= timelineEndTime) continue;
+    context.fillRect(timeToX(time) - tickWidth / 2, centerY - tickHeight / 2, tickWidth, tickHeight);
+  }
+
+  const rangeHeight = RANGE_HEIGHT_CHR * unit;
+  const rangeTop = centerY - grooveStroke / 2 - RANGE_GAP_CHR * unit - rangeHeight;
+  const border = SPEECH_BORDER_CHR * unit;
+  for (const { startTime, endTime } of markers.speechRanges) {
+    const left = timeToX(startTime);
+    const width = timeToX(endTime) - left;
+    context.fillStyle = GROOVE_COLOR;
+    context.fillRect(left, rangeTop, width, rangeHeight);
+    if (width > 2 * border) {
+      context.fillStyle = COLOR_SPEECH_BUBBLE_FILL;
+      context.fillRect(left + border, rangeTop + border, width - 2 * border, rangeHeight - 2 * border);
+    }
+  }
+
+  context.fillStyle = COLOR_BLACK;
+  for (const { startTime, endTime } of markers.obscuredRanges) {
+    const left = timeToX(startTime);
+    context.fillRect(left, rangeTop, timeToX(endTime) - left, rangeHeight);
+  }
+}
+
 export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, startTime:number, endTime:number,
-  headImage:ImageBitmap|null):void {
+  headImage:ImageBitmap|null, markers:CanvasMarkerModel):void {
   const { width, height } = context.canvas;
   const minimumWidthChr = 2 * (BASE_MARGIN_CHR + GROOVE_INSET_CHR) + GROOVE_STROKE_CHR;
   const unit = Math.min(height, width / minimumWidthChr);
@@ -73,7 +113,8 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, st
   context.stroke(groove);
   context.fillStyle = GROOVE_COLOR;
   context.fill(endDots);
-  const thumbX = _timeToGrooveX(time, startTime, endTime, grooveStartX, grooveEndX);
-  _drawThumb(context, headImage, thumbX, centerY, THUMB_HEIGHT_CHR * unit, grooveStroke);
+  const timeToX = (markerTime:number) => _timeToGrooveX(markerTime, startTime, endTime, grooveStartX, grooveEndX);
+  _drawMarkers(context, markers, timeToX, centerY, grooveStroke, unit, startTime, endTime);
+  _drawThumb(context, headImage, timeToX(time), centerY, THUMB_HEIGHT_CHR * unit, grooveStroke);
   context.restore();
 }
