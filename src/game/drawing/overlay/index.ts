@@ -4,14 +4,14 @@ import { createLayout, findControlAtPoint, findControlRect } from "@/canvasContr
 import { drawOverlayIcons, updateOverlayIconsLayout } from "./iconUtil";
 import { assert, assertNonNullable } from "decent-portal";
 import OverlayControlId from "./types/OverlayControlId";
-import GameState from "../../types/GameState";
-import { getHeadImageUrl, getHeadImageUrlForSkin } from "../../characterBody";
+import GameState from "@/game/types/GameState";
+import { getHeadImageUrlForSkin } from "@/game/characterBody";
 import { drawDiscoveryCounters, getPeakDiscoveryIconSize } from "./discoveryCounterDrawUtil";
-import { drawTimeSlider, getCachedCanvasMarkers } from "./timeSlider";
+import { drawTimeSlider, getPreparedCanvasTimeSlider } from "./timeSlider";
 import { CHARACTER_SELECTION_NIMBUS_IMAGE_URL } from "@/common/builtInImageUrls";
 export { initializeDiscoveryCounterAnimations } from "./discoveryCounterDrawUtil";
 export { BOOK_ICON_IMAGE_URL, GEAR_ICON_IMAGE_URL, ROOM_DISCOVERY_ICON_URL, UNKNOWN_CHARACTER_ICON_URL, UNKNOWN_ITEM_ICON_URL } from "./overlayIconUrls";
-export { CanvasTimeSlider, createItineraryMarkerModel, getOrCreateCanvasMarkers, TIME_SLIDER_BOTTOM_RATIO } from "./timeSlider";
+export { CanvasTimeSlider, createItineraryMarkerModel, prepareCanvasTimeSlider, TIME_SLIDER_BOTTOM_RATIO } from "./timeSlider";
 
 // The singleton is fine as long as the game isn't rendered with multiple instances.
 let theLayout:ControlLayout|null = null;
@@ -47,11 +47,10 @@ export function drawOverlay(gameState:GameState, context:CanvasRenderingContext2
   const { imageSet } = gameState;
   _updateTheLayoutAsNeeded(context.canvas.width, context.canvas.height, imageSet);
   assertNonNullable(theLayout);
-  const { activeCharacter } = gameState.timelineSnapshot;
-  const headImage = _findHeadImage(imageSet, getHeadImageUrl(activeCharacter.rootBodyPart));
+  const { thumbImageUrl, markers } = getPreparedCanvasTimeSlider(gameState);
+  const headImage = _findHeadImage(imageSet, thumbImageUrl);
   const nimbus = imageSet.findImage(CHARACTER_SELECTION_NIMBUS_IMAGE_URL);
   assertNonNullable(nimbus);
-  const markers = getCachedCanvasMarkers(gameState);
   const findEncounterHead = (characterId:string, skinId:string) => {
     const character = gameState.baseCharacters.find(candidate => candidate.id === characterId);
     assertNonNullable(character);

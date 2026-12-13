@@ -23,7 +23,7 @@ import { createTimelineSnapshot } from "./timeline";
 import { findMetaTimeNow } from "./metaTimeUtil";
 import { removeExpiredCharacterMetaTimeEffects, removeExpiredMetaTimeEffects } from "./effects/metaTimeEffectUtil";
 import { createPauseEffect } from "./effects/playPauseEffectUtil";
-import { getOrCreateCanvasMarkers, TIME_SLIDER_BOTTOM_RATIO } from "./drawing/overlay";
+import { prepareCanvasTimeSlider, TIME_SLIDER_BOTTOM_RATIO } from "./drawing/overlay";
 
 function _pauseGameState(gameState:GameState, metaTime:number) {
   const wasPlaying = gameState.isPlaying;
@@ -78,7 +78,7 @@ export function updateGameState(gameState:GameState, events:PlayerEvent[], metaT
     cameraAspectRatio, metaTime, gameState.groundFloorY, TIME_SLIDER_BOTTOM_RATIO);
   updateCamera(gameState.camera, metaTime);
   gameState.discoveryState.discoveredRoomIds.add(gameState.timelineSnapshot.activeRoom.id);
-  getOrCreateCanvasMarkers(gameState);
+  prepareCanvasTimeSlider(gameState);
 
   onStateChanged?.(gameState);
 }
