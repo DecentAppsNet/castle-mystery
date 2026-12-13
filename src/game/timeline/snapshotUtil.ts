@@ -16,7 +16,7 @@ import { SkinLinkages } from "../types/DiscoveryState";
 import { areSkinIdsLinked, createRevealedSkinLinkages } from "../skinLinkageUtil";
 import Effect from "../effects/types/Effect";
 import { arePositionsEqual } from "../types/Position";
-import { getHeadImageUrl, replaceHeadImage } from "../characterBody";
+import { getHeadImageUrlForSkin, replaceHeadImage } from "../characterBody";
 
 function _findMovingCharacterIds(timeline:Timeline, sourceKeyframeI:number):ReadonlySet<string> {
   if (sourceKeyframeI === 0) return new Set();
@@ -57,11 +57,6 @@ function _findCharacterMemberWithSkins(character:CharacterKeyframe, baseCharacte
       ?? baseValue; // Not every value is overridden by a skin.
 }
 
-function _findHeadImageUrlWithSkins(character:CharacterKeyframe, baseCharacter:Character):string|null {
-  const skin = baseCharacter.skins.find(skin => skin.id === character.skinId);
-  return skin?.headImageUrl ?? getHeadImageUrl(baseCharacter.rootBodyPart);
-}
-
 function _findDescriptionWithSkins(character:CharacterKeyframe, baseCharacter:Character):string {
   return _findCharacterMemberWithSkins(character, baseCharacter, 'description') ?? '';
 }
@@ -78,7 +73,7 @@ function _combineEffectsAsNeeded(characterTimelineEffects:Effect[], characterMet
 
 function _combineCharacterWithBase(character:CharacterKeyframe, baseCharacter:Character,
     characterMetaTimeEffects:Effect[]|undefined):CharacterWithEffects {
-  const headImageUrl = _findHeadImageUrlWithSkins(character, baseCharacter);
+  const headImageUrl = getHeadImageUrlForSkin(baseCharacter, character.skinId);
   return {
     // Any members from the keyframe are used.
     isVisible:character.isVisible,

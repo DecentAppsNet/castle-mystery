@@ -3,6 +3,7 @@
 
 import { COLOR_BLACK, COLOR_SPEECH_BUBBLE_FILL } from "@/game/drawing/drawColorConstants";
 import CanvasMarkerModel from "./types/CanvasMarkerModel";
+import ItineraryEncounter from "./types/ItineraryEncounter";
 
 const BASE_HEIGHT_CHR = .05;
 const BASE_MARGIN_CHR = .01;
@@ -10,6 +11,8 @@ const GROOVE_INSET_CHR = .025;
 const GROOVE_STROKE_CHR = .005;
 const GROOVE_END_DOT_RADIUS_CHR = .005;
 const THUMB_HEIGHT_CHR = .045;
+const ENCOUNTER_HEIGHT_CHR = .02;
+const ENCOUNTER_OUTLINE_CHR = .002;
 const ROOM_ENTRY_HEIGHT_CHR = .04;
 const ROOM_ENTRY_WIDTH_CHR = .002;
 const RANGE_HEIGHT_CHR = .015;
@@ -20,13 +23,15 @@ const GROOVE_COLOR = '#3a2518';
 
 export const TIME_SLIDER_BOTTOM_RATIO = BASE_HEIGHT_CHR + BASE_MARGIN_CHR;
 
+type FindEncounterHead = (characterId:string, skinId:string) => ImageBitmap|null;
+
 function _timeToGrooveX(time:number, startTime:number, endTime:number, startX:number, endX:number):number {
   if (endTime === startTime) return startX;
   const fraction = Math.min(1, Math.max(0, (time - startTime) / (endTime - startTime)));
   return startX + fraction * (endX - startX);
 }
 
-function _drawThumb(context:CanvasRenderingContext2D, headImage:ImageBitmap|null,
+function _drawHead(context:CanvasRenderingContext2D, headImage:ImageBitmap|null,
   centerX:number, centerY:number, height:number, fallbackStroke:number):void {
   if (headImage) {
     const width = height * headImage.width / headImage.height;
@@ -34,6 +39,7 @@ function _drawThumb(context:CanvasRenderingContext2D, headImage:ImageBitmap|null
   } else {
     const outline = new Path2D();
     outline.arc(centerX, centerY, (height - fallbackStroke) / 2, 0, 2 * Math.PI);
+    context.lineWidth = fallbackStroke;
     context.stroke(outline);
   }
 }
@@ -70,8 +76,31 @@ function _drawMarkers(context:CanvasRenderingContext2D, markers:CanvasMarkerMode
   }
 }
 
+function _drawEncounterPortraits(context:CanvasRenderingContext2D, encounters:ItineraryEncounter[],
+  timeToX:(time:number) => number, findHead:FindEncounterHead, grooveBottom:number, baseBottom:number, unit:number):void {
+  const height = ENCOUNTER_HEIGHT_CHR * unit;
+  const nearestCenterY = grooveBottom + height / 2;
+  const centerYSpan = baseBottom - height / 2 - nearestCenterY;
+
+  for (let groupStartI = 0; groupStartI < encounters.length;) {
+    const { time } = encounters[groupStartI];
+    let groupEndI = groupStartI + 1;
+    while (groupEndI < encounters.length && encounters[groupEndI].time === time) ++groupEndI;
+
+    const centerX = timeToX(time);
+    const lastI = groupEndI - 1;
+    const stepY = centerYSpan / Math.max(1, lastI - groupStartI);
+    for (let encounterI = groupStartI; encounterI < groupEndI; ++encounterI) {
+      const { characterId, skinId } = encounters[encounterI];
+      _drawHead(context, findHead(characterId, skinId), centerX, nearestCenterY + (lastI - encounterI) * stepY,
+        height, ENCOUNTER_OUTLINE_CHR * unit);
+    }
+    groupStartI = groupEndI;
+  }
+}
+
 export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, startTime:number, endTime:number,
-  headImage:ImageBitmap|null, markers:CanvasMarkerModel):void {
+  headImage:ImageBitmap|null, markers:CanvasMarkerModel, findEncounterHead:FindEncounterHead):void {
   const { width, height } = context.canvas;
   const minimumWidthChr = 2 * (BASE_MARGIN_CHR + GROOVE_INSET_CHR) + GROOVE_STROKE_CHR;
   const unit = Math.min(height, width / minimumWidthChr);
@@ -115,6 +144,8 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, st
   context.fill(endDots);
   const timeToX = (markerTime:number) => _timeToGrooveX(markerTime, startTime, endTime, grooveStartX, grooveEndX);
   _drawMarkers(context, markers, timeToX, centerY, grooveStroke, unit, startTime, endTime);
-  _drawThumb(context, headImage, timeToX(time), centerY, THUMB_HEIGHT_CHR * unit, grooveStroke);
+  _drawEncounterPortraits(context, markers.encounters, timeToX, findEncounterHead,
+    centerY + grooveStroke / 2, baseTop + baseHeight, unit);
+  _drawHead(context, headImage, timeToX(time), centerY, THUMB_HEIGHT_CHR * unit, grooveStroke);
   context.restore();
 }

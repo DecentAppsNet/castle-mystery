@@ -3,6 +3,7 @@
 
 import { MAP_TILE_SIZE } from '../roomGridUtil';
 import BodyPart from './types/BodyPart';
+import Character from '../types/Character';
 import { getArmThickness } from './characterArmGeometryUtil';
 import { assertNonNullable } from 'decent-portal';
 
@@ -31,6 +32,11 @@ export function getHeadImageUrl(root:BodyPart):string|null {
   const head = root.connectedParts.find(({ part }) => part.kind === 'head');
   assertNonNullable(head);
   return head.part.imageUrl;
+}
+
+export function getHeadImageUrlForSkin(character:Character, skinId:string):string|null {
+  const skinHeadImageUrl = character.skins.find(skin => skin.id === skinId)?.headImageUrl;
+  return skinHeadImageUrl ?? getHeadImageUrl(character.rootBodyPart);
 }
 
 /**
