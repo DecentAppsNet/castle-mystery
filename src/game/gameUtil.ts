@@ -10,7 +10,7 @@ import { ZERO_SCALING_FACTORS } from "./drawing/drawUtil";
 import { calcCanvasAspectRatio, createCamera } from "./cameraUtil";
 import { COLOR_BLACK } from "./drawing/drawColorConstants";
 import { drawGameState, updateScalingFactorsAsNeeded } from "./drawing/gameStateDrawUtil";
-import { initializeDiscoveryCounterAnimations } from "./drawing/overlay";
+import { getOrCreateCanvasMarkers, initializeDiscoveryCounterAnimations } from "./drawing/overlay";
 import { ImageSet } from "@/imageLoading";
 import { createItemsById, duplicateCharacterUsingItemIndex, duplicateItemsById, duplicateRoomUsingItemIndex } from "./itemUtil";
 import {
@@ -166,5 +166,6 @@ export function createGameState(level:GameStateLevelInputs, imageSet:ImageSet = 
     viewedItemIds:new Set<string>(),
   }
   _setActiveRoomDiscovered(gameState);
+  getOrCreateCanvasMarkers(gameState);
   return gameState;
 }

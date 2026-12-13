@@ -18,8 +18,10 @@ import { isTimeInRanges, subtractRanges } from "./timeRangeUtil";
 import ItineraryMarkerModel from "./types/ItineraryMarkerModel";
 import Character from "@/game/types/Character";
 import { isCharacterInteractive } from "@/game/interactivityUtil";
+import CanvasMarkerModel from "./types/CanvasMarkerModel";
 
 const SPEECH_CLUSTER_GAP_MSECS = 500;
+type Encounter = { characterId:string, time:number };
 
 function _isKeyframeObscured(characterPosition:Position, characterSkinId:string, rooms:Room[], revealedSkinIds:Set<string>, obscuredRoomIds:Set<string>):boolean {
   if (!revealedSkinIds.has(characterSkinId)) return true;
@@ -70,10 +72,10 @@ function _findObscuredRangeStartingAtKeyframe(keyframes:TimelineKeyframe[], star
   return { obscuredRange, lastObscuredKeyframeI };
 }
 
-function _findOtherCharacterEncounterTimes(activeRoomId:string, activeCharacterI:number, roomEntryEvents:RoomEntryEvents[], 
+function _findOtherCharacterEncounters(activeRoomId:string, activeCharacterI:number, roomEntryEvents:RoomEntryEvents[],
     characterIds:string[], interactiveCharacterIds:ReadonlySet<string>, activeCharacterEntryTime:number,
-    activeCharacterExitTime:number):number[] {
-  const entryTimes:number[] = [];
+    activeCharacterExitTime:number):Encounter[] {
+  const encounters:Encounter[] = [];
   roomEntryEvents.forEach((characterRoomEntryEvents, characterI) => {
     if (characterI === activeCharacterI) return;
     const characterId = characterIds[characterI];
@@ -83,19 +85,19 @@ function _findOtherCharacterEncounterTimes(activeRoomId:string, activeCharacterI
     const priorRoomEntry = characterRoomEntryEvents.findLast(event => event.time <= activeCharacterEntryTime);
     const isAlreadyInActiveRoom = priorRoomEntry?.roomId === activeRoomId
       && !characterRoomEntryEvents.some(event => event.time === activeCharacterEntryTime && event.roomId !== activeRoomId);
-    if (isAlreadyInActiveRoom) entryTimes.push(activeCharacterEntryTime);
+    if (isAlreadyInActiveRoom) encounters.push({ characterId, time:activeCharacterEntryTime });
 
     characterRoomEntryEvents.forEach(cree => {
       if (cree.roomId !== activeRoomId || activeCharacterEntryTime >= cree.time || activeCharacterExitTime < cree.time) return;
-      entryTimes.push(cree.time);
+      encounters.push({ characterId, time:cree.time });
     });
   });
-  return entryTimes;
+  return encounters;
 }
 
-function _generateEncounterTimes(roomEntryEvents:RoomEntryEvents[], characterIds:string[], baseCharacters:Character[],
-    activeCharacterI:number, obscuredRanges:TimeRange[]):number[] {
-  const markers:number[] = [];
+function _generateEncounters(roomEntryEvents:RoomEntryEvents[], characterIds:string[], baseCharacters:Character[],
+    activeCharacterI:number, obscuredRanges:TimeRange[]):Encounter[] {
+  const markers:Encounter[] = [];
   const interactiveCharacterIds = new Set(baseCharacters.filter(isCharacterInteractive).map(character => character.id));
   const activeCharacterRoomEntries = roomEntryEvents[activeCharacterI];
   assertNonNullable(activeCharacterRoomEntries);
@@ -105,12 +107,11 @@ function _generateEncounterTimes(roomEntryEvents:RoomEntryEvents[], characterIds
     const activeCharacterEntryTime = activeRoomEntry.time;
     const activeCharacterExitTime = roomEntryI === activeCharacterRoomEntries.length - 1 
         ? Infinity : activeCharacterRoomEntries[roomEntryI + 1].time;
-    const encounterTimes = _findOtherCharacterEncounterTimes(activeRoomId, activeCharacterI, roomEntryEvents, characterIds,
+    const encounters = _findOtherCharacterEncounters(activeRoomId, activeCharacterI, roomEntryEvents, characterIds,
       interactiveCharacterIds, activeCharacterEntryTime, activeCharacterExitTime);
-    if (!encounterTimes.length) continue;
-    markers.push(...encounterTimes);
+    markers.push(...encounters);
   }
-  return markers.filter(time => !isTimeInRanges(time, obscuredRanges));
+  return markers.filter(({ time }) => !isTimeInRanges(time, obscuredRanges));
 }
 
 function _combineSpeechRangeWithPreviousAsNeeded(startTime:number, endTime:number, speechRanges:TimeRange[]):boolean {
@@ -140,12 +141,6 @@ function _generateObscuredRanges(keyframes:TimelineKeyframe[], characterI:number
   }
 
   return obscuredRanges;
-}
-
-function _generateRoomEntryTimes(characterRoomEntries:RoomEntryEvents, obscuredRanges:TimeRange[]):number[] {
-  return characterRoomEntries
-    .filter(re => !isTimeInRanges(re.time, obscuredRanges))
-    .map(re => re.time);
 }
 
 function _generateSpeechRanges(keyframes:TimelineKeyframe[], characterI:number, rooms:Room[], 
@@ -182,15 +177,15 @@ function _generateSpeechRanges(keyframes:TimelineKeyframe[], characterI:number, 
 }
   
 
-export function createItineraryMarkerModel(timeline:Timeline|null, baseCharacters:Character[], activeCharacterId:string,
+function _deriveMarkers(timeline:Timeline|null, baseCharacters:Character[], activeCharacterId:string,
   activeSkinIdAtSelection:string, rooms:Room[], revealedSkinLinkages:SkinLinkages,
-  obscuredRoomIds:Set<string>):ItineraryMarkerModel {
+  obscuredRoomIds:Set<string>) {
   
-  const markers:ItineraryMarkerModel = {
-    roomEntryTimes:[],
-    speechRanges:[],
-    encounterTimes:[],
-    obscuredRanges:[]
+  const markers = {
+    roomEntryTimes:[] as number[],
+    speechRanges:[] as TimeRange[],
+    encounters:[] as Encounter[],
+    obscuredRanges:[] as TimeRange[]
   };
   if (!timeline || timeline.keyframes.length < 1) return markers;
 
@@ -204,10 +199,31 @@ export function createItineraryMarkerModel(timeline:Timeline|null, baseCharacter
   assertNonNullable(revealedSkinIds);
 
   markers.obscuredRanges = _generateObscuredRanges(keyframes, activeCharacterI, rooms, obscuredRoomIds, revealedSkinIds, characterRoomEntries);
-  markers.roomEntryTimes = _generateRoomEntryTimes(characterRoomEntries, markers.obscuredRanges);
-  markers.encounterTimes = _generateEncounterTimes(roomEntryEvents, characterIds, baseCharacters, activeCharacterI,
+  markers.roomEntryTimes = characterRoomEntries.map(({ time }) => time);
+  markers.encounters = _generateEncounters(roomEntryEvents, characterIds, baseCharacters, activeCharacterI,
     markers.obscuredRanges);
   markers.speechRanges = _generateSpeechRanges(keyframes, activeCharacterI, rooms, markers.obscuredRanges);
 
   return markers;
+}
+
+export function createItineraryMarkerModel(timeline:Timeline|null, baseCharacters:Character[], activeCharacterId:string,
+  activeSkinIdAtSelection:string, rooms:Room[], revealedSkinLinkages:SkinLinkages, obscuredRoomIds:Set<string>):ItineraryMarkerModel {
+  const { roomEntryTimes, encounters, obscuredRanges, speechRanges } = _deriveMarkers(timeline, baseCharacters,
+    activeCharacterId, activeSkinIdAtSelection, rooms, revealedSkinLinkages, obscuredRoomIds);
+  return { roomEntryTimes:roomEntryTimes.filter(time => !isTimeInRanges(time, obscuredRanges)),
+    encounterTimes:encounters.map(({ time }) => time), speechRanges, obscuredRanges };
+}
+
+export function createCanvasMarkerModel(timeline:Timeline, baseCharacters:Character[], activeCharacterId:string,
+  activeSkinIdAtSelection:string, rooms:Room[], revealedSkinLinkages:SkinLinkages, obscuredRoomIds:Set<string>):CanvasMarkerModel {
+  const { encounters, ...rangesAndEntries } = _deriveMarkers(timeline, baseCharacters, activeCharacterId,
+    activeSkinIdAtSelection, rooms, revealedSkinLinkages, obscuredRoomIds);
+  const { keyframes, characterIdToI } = timeline;
+  let keyframeI = 0;
+  const resolvedEncounters = encounters.sort((first, second) => first.time - second.time).map(encounter => {
+    while (keyframeI + 1 < keyframes.length && keyframes[keyframeI + 1].time <= encounter.time) ++keyframeI;
+    return { ...encounter, skinId:keyframes[keyframeI].characters[characterIdToI[encounter.characterId]].skinId };
+  });
+  return { ...rangesAndEntries, encounters:resolvedEncounters };
 }

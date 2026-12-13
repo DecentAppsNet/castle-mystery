@@ -11,6 +11,7 @@ import { drawTimeSlider } from "./timeSlider/timeSliderDrawUtil";
 export { initializeDiscoveryCounterAnimations } from "./discoveryCounterDrawUtil";
 export { BOOK_ICON_IMAGE_URL, GEAR_ICON_IMAGE_URL, ROOM_DISCOVERY_ICON_URL, UNKNOWN_CHARACTER_ICON_URL, UNKNOWN_ITEM_ICON_URL } from "./overlayIconUrls";
 export { createItineraryMarkerModel } from "./timeSlider/itineraryMarkerUtil";
+export { getOrCreateCanvasMarkers } from "./timeSlider/canvasMarkerCache";
 export { TIME_SLIDER_BOTTOM_RATIO } from "./timeSlider/timeSliderDrawUtil";
 
 // The singleton is fine as long as the game isn't rendered with multiple instances.
