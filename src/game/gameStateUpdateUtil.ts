@@ -24,6 +24,7 @@ import { findMetaTimeNow } from "./metaTimeUtil";
 import { removeExpiredCharacterMetaTimeEffects, removeExpiredMetaTimeEffects } from "./effects/metaTimeEffectUtil";
 import { createPauseEffect } from "./effects/playPauseEffectUtil";
 import { prepareCanvasTimeSlider, TIME_SLIDER_BOTTOM_RATIO } from "./drawing/overlay";
+import { isCharacterInteractive } from "./interactivityUtil";
 
 function _pauseGameState(gameState:GameState, metaTime:number) {
   const wasPlaying = gameState.isPlaying;
@@ -44,9 +45,18 @@ function _removeExpiredEffects(gameState:GameState, metaTime:number) {
   removeExpiredCharacterMetaTimeEffects(gameState.characterMetaTimeEffectsByCharacterId, metaTime);
 }
 
+function _updateCanvasTimeSlider(gameState:GameState, metaTime:number, canPreviewCharacterTimeline:boolean) {
+  const { activeRoom, characters } = gameState.timelineSnapshot;
+  const canShowHover = gameState.isLevelComplete || !gameState.discoveryState.obscuredRoomIds.has(activeRoom.id);
+  const hoveredCharacter = canPreviewCharacterTimeline && canShowHover
+    ? characters.find(character => character.id === gameState.hoveredCharacterId && isCharacterInteractive(character)) : null;
+  const previewCharacterId = gameState.canvasTimeSlider.updateCharacterHover(hoveredCharacter?.id ?? null, metaTime);
+  prepareCanvasTimeSlider(gameState, previewCharacterId);
+}
+
 /** Applies a frame and observes final authoritative state independently of UI notifications. */
 export function updateGameState(gameState:GameState, events:PlayerEvent[], metaTime:number, cameraAspectRatio:number,
-  onStateChanged?:(gameState:GameState) => void) {
+  onStateChanged?:(gameState:GameState) => void, canPreviewCharacterTimeline = false) {
   // Remove ended effects before events can create effects at the current meta-time.
   _removeExpiredEffects(gameState, metaTime);
 
@@ -78,7 +88,7 @@ export function updateGameState(gameState:GameState, events:PlayerEvent[], metaT
     cameraAspectRatio, metaTime, gameState.groundFloorY, TIME_SLIDER_BOTTOM_RATIO);
   updateCamera(gameState.camera, metaTime);
   gameState.discoveryState.discoveredRoomIds.add(gameState.timelineSnapshot.activeRoom.id);
-  prepareCanvasTimeSlider(gameState);
+  _updateCanvasTimeSlider(gameState, metaTime, canPreviewCharacterTimeline);
 
   onStateChanged?.(gameState);
 }

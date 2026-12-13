@@ -21,6 +21,7 @@ export default class CanvasTimeSlider {
   #state:CanvasTimeSliderState = 'Closed';
   #from:CanvasTimeSliderPresentation = DESTINATIONS.Closed.values;
   #startedAt:number|null = null;
+  #previewCharacterId:string|null = null;
 
   get state():CanvasTimeSliderState {
     return this.#state;
@@ -44,5 +45,13 @@ export default class CanvasTimeSlider {
     this.#from = this.sample(metaTime);
     this.#state = state;
     this.#startedAt = metaTime;
+  }
+
+  /** Updates hover state and returns the preview subject to display, including while closing. */
+  updateCharacterHover(characterId:string|null, metaTime:number):string|null {
+    this.setState(characterId === null ? 'Closed' : 'Open', metaTime);
+    if (characterId !== null) this.#previewCharacterId = characterId;
+    else if (this.#previewCharacterId !== null && this.sample(metaTime).timelineDetailOpacity === 0) this.#previewCharacterId = null;
+    return this.#previewCharacterId;
   }
 }

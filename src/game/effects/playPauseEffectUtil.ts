@@ -14,7 +14,24 @@ const START_SCALE = 0.92;
 const END_SCALE = 1.08;
 const FONT_SIZE_CANVAS_RATIO = 0.22;
 
-function _handlePlayPauseEffect(iconText:string, startTime:number, drawCall:EffectDrawCall,
+/** Draws a centered, outlined playback glyph at the current canvas opacity. */
+export function drawPlayPauseGlyph(context:CanvasRenderingContext2D, kind:'play'|'pause', x:number, y:number,
+    fontSize:number, outlineWidth:number):void {
+  const iconText = kind === 'play' ? PLAY_ICON_TEXT : PAUSE_ICON_TEXT;
+  context.save();
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.font = `${fontSize}px im-fell-english`;
+  context.lineJoin = "round";
+  context.strokeStyle = COLOR_POPOVER_FILL;
+  context.lineWidth = outlineWidth;
+  context.strokeText(iconText, x, y);
+  context.fillStyle = COLOR_BLACK;
+  context.fillText(iconText, x, y);
+  context.restore();
+}
+
+function _handlePlayPauseEffect(kind:'play'|'pause', startTime:number, drawCall:EffectDrawCall,
     scalingFactors:ScalingFactors, metaTime:number, context:CanvasRenderingContext2D):void {
   assert(drawCall.stage === 'afterLevel');
 
@@ -28,35 +45,27 @@ function _handlePlayPauseEffect(iconText:string, startTime:number, drawCall:Effe
   // Draw the centered glyph overlay.
   context.save();
   context.globalAlpha = 1 - progress;
-  context.textAlign = "center";
-  context.textBaseline = "middle";
-  context.font = `${fontSize}px im-fell-english`;
-  context.lineJoin = "round";
-  context.strokeStyle = COLOR_POPOVER_FILL;
-  context.lineWidth = Math.max(1, scalingFactors.roomLineWidth);
-  context.strokeText(iconText, x, y);
-  context.fillStyle = COLOR_BLACK;
-  context.fillText(iconText, x, y);
+  drawPlayPauseGlyph(context, kind, x, y, fontSize, Math.max(1, scalingFactors.roomLineWidth));
   context.restore();
 }
 
-function _createPlayPauseEffect(kind:'play'|'pause', iconText:string, metaTime:number):Effect {
+function _createPlayPauseEffect(kind:'play'|'pause', metaTime:number):Effect {
   return {
     kind,
     startTime:metaTime,
     endTime:metaTime + PLAY_PAUSE_EFFECT_DURATION,
     anatomyHandler:null,
     drawHandler:(drawCall, scalingFactors, _time, currentMetaTime, context) =>
-      _handlePlayPauseEffect(iconText, metaTime, drawCall, scalingFactors, currentMetaTime, context)
+      _handlePlayPauseEffect(kind, metaTime, drawCall, scalingFactors, currentMetaTime, context)
   };
 }
 
 /** Creates a play overlay effect beginning at the given meta-time. */
 export function createPlayEffect(metaTime:number):Effect {
-  return _createPlayPauseEffect('play', PLAY_ICON_TEXT, metaTime);
+  return _createPlayPauseEffect('play', metaTime);
 }
 
 /** Creates a pause overlay effect beginning at the given meta-time. */
 export function createPauseEffect(metaTime:number):Effect {
-  return _createPlayPauseEffect('pause', PAUSE_ICON_TEXT, metaTime);
+  return _createPlayPauseEffect('pause', metaTime);
 }

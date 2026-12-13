@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CanvasTimeSlider } from '..';
+import { createGameState } from '@/game/gameUtil';
+import { updateGameState } from '@/game/gameStateUpdateUtil';
+import { loadValidLevelForTest } from '@/levelLoading/__tests__/testLevelUtil';
+import cyclingText from '@/game/__tests__/fixtures/character-cycling.md?raw';
+import { CanvasTimeSlider, getPreparedCanvasTimeSlider } from '..';
 
 describe('CanvasTimeSlider', () => {
   it('starts Closed with all presentation tracks settled', () => {
@@ -52,5 +56,31 @@ describe('CanvasTimeSlider', () => {
 
     expect(slider.sample(1_100).baseWidth).toBe(.5);
     expect(slider.sample(1_200).baseWidth).toBe(1);
+  });
+
+  it('switches hovered subjects immediately and retains the last subject while closing', () => {
+    const gameState = createGameState(loadValidLevelForTest(cyclingText));
+    const slider = gameState.canvasTimeSlider;
+    expect(slider.state).toBe('Closed');
+
+    gameState.hoveredCharacterId = 'pat';
+    updateGameState(gameState, [], 1_000, 1, undefined, true);
+    expect(slider.state).toBe('Open');
+    expect(getPreparedCanvasTimeSlider(gameState).markers.encounters.map(encounter => encounter.characterId)).toContain('sam');
+
+    gameState.hoveredCharacterId = 'robin';
+    updateGameState(gameState, [], 1_100, 1, undefined, true);
+    const preview = getPreparedCanvasTimeSlider(gameState);
+    expect(preview.markers.encounters).toEqual([]);
+    expect(slider.sample(1_200).baseWidth).toBe(1);
+
+    updateGameState(gameState, [], 1_200, 1);
+    expect(slider.state).toBe('Closed');
+    expect(getPreparedCanvasTimeSlider(gameState)).toBe(preview);
+    expect(gameState.hoveredCharacterId).toBe('robin');
+    expect(gameState.activeCharacterId).toBe('sam');
+
+    updateGameState(gameState, [], 2_200, 1);
+    expect(getPreparedCanvasTimeSlider(gameState)).not.toBe(preview);
   });
 });

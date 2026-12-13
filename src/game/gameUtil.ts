@@ -87,7 +87,8 @@ function _findCharacterSkinIdAtTime(timeline:Timeline, time:number, characterId:
 
 export function updateAndDraw(gameState:GameState|null, context:CanvasRenderingContext2D,
     onMinutesChanged:(minutes:number) => void, onIsPlayingChanged?:(isPlaying:boolean) => void,
-    onActiveCharacterChanged?:(characterId:string) => void, onStateChanged?:(gameState:GameState) => void) {
+  onActiveCharacterChanged?:(characterId:string) => void, onStateChanged?:(gameState:GameState) => void,
+  canPreviewCharacterTimeline = false) {
   
   if (!gameState) {
     context.canvas.style.cursor = "default";
@@ -100,7 +101,7 @@ export function updateAndDraw(gameState:GameState|null, context:CanvasRenderingC
 
   const wasPlaying = gameState.isPlaying;
   const events:PlayerEvent[] = popPlayerEvents();
-  updateGameState(gameState, events, metaTime, calcCanvasAspectRatio(context), onStateChanged);
+  updateGameState(gameState, events, metaTime, calcCanvasAspectRatio(context), onStateChanged, canPreviewCharacterTimeline);
   if (onIsPlayingChanged && wasPlaying !== gameState.isPlaying) onIsPlayingChanged(gameState.isPlaying);
   callOnMinutesChangedAsNeeded(gameState, onMinutesChanged, metaTime);
   if (onActiveCharacterChanged) callOnActiveCharacterChangedAsNeeded(gameState, onActiveCharacterChanged);

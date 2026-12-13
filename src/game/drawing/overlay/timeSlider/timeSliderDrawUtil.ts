@@ -3,12 +3,14 @@
 
 import { interpolateNumber } from "@/common/numberUtil";
 import { COLOR_BLACK, COLOR_SPEECH_BUBBLE_FILL } from "@/game/drawing/drawColorConstants";
+import { drawPlayPauseGlyph } from "@/game/effects/playPauseEffectUtil";
 import CanvasMarkerModel from "./types/CanvasMarkerModel";
 import CanvasTimeSliderPresentation from "./types/CanvasTimeSliderPresentation";
 import ItineraryEncounter from "./types/ItineraryEncounter";
 
 const BASE_HEIGHT_CHR = .07;
 const BASE_MARGIN_CHR = .01;
+const PLAY_PAUSE_Y_OFFSET_RATIO = .10;
 const GROOVE_STROKE_CHR = .005;
 const GROOVE_END_DOT_RADIUS_CHR = .005;
 const THUMB_HEIGHT_CHR = .05;
@@ -107,11 +109,9 @@ function _drawEncounterPortraits(context:CanvasRenderingContext2D, encounters:It
   }
 }
 
-type TimelineLayerPresentation = Pick<CanvasTimeSliderPresentation, 'baseWidth' | 'timelineDetailOpacity' | 'nimbusOpacity'>;
-
 export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, startTime:number, endTime:number,
   headImage:ImageBitmap|null, nimbusImage:ImageBitmap, markers:CanvasMarkerModel,
-  findEncounterHead:FindEncounterHead, presentation:TimelineLayerPresentation):void {
+  findEncounterHead:FindEncounterHead, presentation:CanvasTimeSliderPresentation, isPlaying:boolean):void {
   const { width, height } = context.canvas;
   const minimumWidthChr = 2 * BASE_MARGIN_CHR + BASE_HEIGHT_CHR + GROOVE_STROKE_CHR;
   const unit = Math.min(height, width / minimumWidthChr);
@@ -191,6 +191,11 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, st
     _drawEncounterPortraits(context, markers.encounters, timeToX, findEncounterHead,
       centerY + grooveStroke / 2, baseTop + baseHeight, unit);
     _drawHead(context, headImage, thumbX, centerY, THUMB_HEIGHT_CHR * unit, grooveStroke);
+  }
+  if (presentation.playPauseOpacity > 0) {
+    context.globalAlpha = baseAlpha * presentation.playPauseOpacity;
+    const iconY = centerY + baseHeight * PLAY_PAUSE_Y_OFFSET_RATIO;
+    drawPlayPauseGlyph(context, isPlaying ? 'pause' : 'play', width / 2, iconY, baseHeight * .55, grooveStroke);
   }
   context.restore();
 }
