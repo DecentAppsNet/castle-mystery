@@ -4,6 +4,7 @@
 import { clamp, interpolateNumber } from "@/common/numberUtil";
 
 import { calcRenderedRoomBounds, calcRenderedRoomsBoundingRect } from "./roomRoofUtil";
+import { ROOM_DEPTH_Y_WORLD_UNITS } from "./roomSpaceConstants";
 import Camera from "./types/Camera";
 import Rect from "./types/Rect";
 import Room from "./types/Room";
@@ -92,8 +93,16 @@ export function createCamera(initialRect:Rect):Camera {
   };
 }
 
-export function calcRoomCameraRect(room:Room, rooms:ReadonlyArray<Room>, aspectRatio:number, groundFloorY:number = Infinity):Rect {
-  return _expandRectFromCenter(_fitRectToAspectRatio(calcRenderedRoomBounds(room, rooms, groundFloorY), aspectRatio), CAMERA_MARGIN_RATIO);
+export function calcRoomCameraRect(room:Room, rooms:ReadonlyArray<Room>, aspectRatio:number, groundFloorY:number = Infinity,
+  bottomRatio:number = 0):Rect {
+  const bounds = calcRenderedRoomBounds(room, rooms, groundFloorY);
+  const rect = _expandRectFromCenter(_fitRectToAspectRatio(bounds, aspectRatio), CAMERA_MARGIN_RATIO);
+  if (bottomRatio === 0) return rect;
+  const floorFrontY = room.rect.y + room.rect.height + ROOM_DEPTH_Y_WORLD_UNITS;
+  const bottomY = Math.max(floorFrontY, bounds.y + bounds.height);
+  const height = Math.max(rect.height, (bottomY - rect.y) / (1 - bottomRatio));
+  const width = rect.width * (height / rect.height);
+  return { x:rect.x - (width - rect.width) / 2, y:rect.y, width, height };
 }
 
 export function calcLevelCameraRect(rooms:Room[], aspectRatio:number, groundFloorY:number = Infinity):Rect {
@@ -101,9 +110,9 @@ export function calcLevelCameraRect(rooms:Room[], aspectRatio:number, groundFloo
 }
 
 function _findTargetCameraRect(rooms:Room[], activeRoom:Room, aspectRatio:number,
-  zoomAmount:number, groundFloorY:number):{ roomId:string, rect:Rect } {
+  zoomAmount:number, groundFloorY:number, bottomRatio:number):{ roomId:string, rect:Rect } {
   const levelCameraRect = calcLevelCameraRect(rooms, aspectRatio, groundFloorY);
-  const focusedRect = calcRoomCameraRect(activeRoom, rooms, aspectRatio, groundFloorY);
+  const focusedRect = calcRoomCameraRect(activeRoom, rooms, aspectRatio, groundFloorY, bottomRatio);
   return {
     roomId:activeRoom.id,
     rect:_interpolateRect(levelCameraRect, focusedRect, clamp(zoomAmount, 0, 1))
@@ -111,8 +120,8 @@ function _findTargetCameraRect(rooms:Room[], activeRoom:Room, aspectRatio:number
 }
 
 export function syncCameraTargetToActiveRoom(camera:Camera, rooms:Room[], activeRoom:Room,
-  aspectRatio:number, metaTime:number, groundFloorY:number = Infinity) {
-  const target = _findTargetCameraRect(rooms, activeRoom, aspectRatio, camera.zoomAmount, groundFloorY);
+  aspectRatio:number, metaTime:number, groundFloorY:number = Infinity, bottomRatio:number = 0) {
+  const target = _findTargetCameraRect(rooms, activeRoom, aspectRatio, camera.zoomAmount, groundFloorY, bottomRatio);
   if (camera.trackedRoomId === target.roomId
     && Math.abs(camera.aspectRatio - aspectRatio) <= CAMERA_EPSILON
     && _rectsMatch(camera.targetRect, target.rect)) return;

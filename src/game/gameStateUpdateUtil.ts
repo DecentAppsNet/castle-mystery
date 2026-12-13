@@ -23,6 +23,7 @@ import { createTimelineSnapshot } from "./timeline";
 import { findMetaTimeNow } from "./metaTimeUtil";
 import { removeExpiredCharacterMetaTimeEffects, removeExpiredMetaTimeEffects } from "./effects/metaTimeEffectUtil";
 import { createPauseEffect } from "./effects/playPauseEffectUtil";
+import { TIME_SLIDER_BOTTOM_RATIO } from "./drawing/overlay";
 
 function _pauseGameState(gameState:GameState, metaTime:number) {
   const wasPlaying = gameState.isPlaying;
@@ -74,7 +75,7 @@ export function updateGameState(gameState:GameState, events:PlayerEvent[], metaT
   // Create the frame's final snapshot, then update world state derived from it.
   gameState.timelineSnapshot = createTimelineSnapshot(gameState, gameState.time);
   syncCameraTargetToActiveRoom(gameState.camera, gameState.baseRooms, gameState.timelineSnapshot.activeRoom,
-    cameraAspectRatio, metaTime, gameState.groundFloorY);
+    cameraAspectRatio, metaTime, gameState.groundFloorY, TIME_SLIDER_BOTTOM_RATIO);
   updateCamera(gameState.camera, metaTime);
   gameState.discoveryState.discoveredRoomIds.add(gameState.timelineSnapshot.activeRoom.id);
 

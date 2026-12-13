@@ -4,12 +4,11 @@
 import ScalingFactors from "../types/ScalingFactors";
 import { MAP_TILE_SIZE } from "../roomGridUtil";
 import { gameToCanvasPosition } from "./drawUtil";
-import { ROOM_FRONT_ROW_MIN_Z, ROOM_MIDDLE_ROW_MIN_Z } from "../roomSpaceConstants";
+import { ROOM_DEPTH_Y_WORLD_UNITS, ROOM_FRONT_ROW_MIN_Z, ROOM_MIDDLE_ROW_MIN_Z } from "../roomSpaceConstants";
 
 export const RIGHT_WALL_DOOR_LEFT_Z = ROOM_MIDDLE_ROW_MIN_Z;
 export const RIGHT_WALL_DOOR_RIGHT_Z = ROOM_FRONT_ROW_MIN_Z;
 const ROOM_DEPTH_X_WORLD_UNITS = 8;
-const ROOM_DEPTH_Y_WORLD_UNITS = 4;
 const ITEM_SPRITE_OFFSET_X_LINE_WIDTHS = 8;
 const ITEM_SPRITE_OFFSET_Y_LINE_WIDTHS = 4;
 const DOOR_HEIGHT_MAP_TILE_RATIO = 0.5;
