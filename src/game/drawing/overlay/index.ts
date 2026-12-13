@@ -9,6 +9,7 @@ import { drawDiscoveryCounters, getPeakDiscoveryIconSize } from "./discoveryCoun
 import { drawTimeSlider } from "./timeSlider/timeSliderDrawUtil";
 export { initializeDiscoveryCounterAnimations } from "./discoveryCounterDrawUtil";
 export { BOOK_ICON_IMAGE_URL, GEAR_ICON_IMAGE_URL, ROOM_DISCOVERY_ICON_URL, UNKNOWN_CHARACTER_ICON_URL, UNKNOWN_ITEM_ICON_URL } from "./overlayIconUrls";
+export { createItineraryMarkerModel } from "./timeSlider/itineraryMarkerUtil";
 
 // The singleton is fine as long as the game isn't rendered with multiple instances.
 let theLayout:ControlLayout|null = null;

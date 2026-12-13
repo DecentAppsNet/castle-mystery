@@ -8,7 +8,7 @@ import { createPositionedLabels, formatMinutes, minutesToPercent, percentToMinut
 import TimeLabelPositions from "./types/TimeLabelPositions";
 import type TimeSliderLevelData from "./types/TimeSliderLevelData";
 import Room from "@/game/types/Room";
-import { createItineraryMarkerModel } from "./itineraryMarkerUtil";
+import { createItineraryMarkerModel } from "@/game/drawing/overlay";
 import { COLOR_BLACK, COLOR_SPEECH_BUBBLE_FILL } from "@/game/drawing/drawColorConstants";
 import Timeline from "@/game/types/Timeline";
 import { SkinLinkages } from "@/game/types/DiscoveryState";
