@@ -17,6 +17,7 @@ const ROOM_ENTRY_WIDTH_CHR = .002;
 const RANGE_HEIGHT_CHR = .015;
 const RANGE_GAP_CHR = .002;
 const SPEECH_BORDER_CHR = .002;
+const SPEECH_CORNER_RADIUS_CHR = .01;
 const BASE_FILL = '#ffffff80';
 const GROOVE_COLOR = '#3a2518';
 
@@ -60,11 +61,17 @@ function _drawMarkers(context:CanvasRenderingContext2D, markers:CanvasMarkerMode
   for (const { startTime, endTime } of markers.speechRanges) {
     const left = timeToX(startTime);
     const width = timeToX(endTime) - left;
+    const radius = Math.min(SPEECH_CORNER_RADIUS_CHR * unit, width / 2);
+    const outline = new Path2D();
+    outline.roundRect(left, rangeTop, width, rangeHeight, radius);
     context.fillStyle = GROOVE_COLOR;
-    context.fillRect(left, rangeTop, width, rangeHeight);
+    context.fill(outline);
     if (width > 2 * border) {
+      const interior = new Path2D();
+      interior.roundRect(left + border, rangeTop + border, width - 2 * border, rangeHeight - 2 * border,
+        radius - border);
       context.fillStyle = COLOR_SPEECH_BUBBLE_FILL;
-      context.fillRect(left + border, rangeTop + border, width - 2 * border, rangeHeight - 2 * border);
+      context.fill(interior);
     }
   }
 
