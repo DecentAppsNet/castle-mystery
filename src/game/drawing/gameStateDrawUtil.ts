@@ -348,8 +348,8 @@ export function drawGameState(gameState:GameState, context:CanvasRenderingContex
   prepareRoomShellCache(gameState, context.canvas.width, context.canvas.height);
   const { activeCharacter, activeRoom, characters, rooms, movingCharacterIds } = gameState.timelineSnapshot;
   const isActiveRoomObscured = gameState.discoveryState.obscuredRoomIds.has(activeRoom.id);
-  const canShowHoverPopovers = gameState.isLevelComplete
-    || !isActiveRoomObscured;
+  const canShowHoverPopovers = gameState.canvasTimeSlider.state !== 'Active'
+    && (gameState.isLevelComplete || !isActiveRoomObscured);
   const hoveredCharacterHighlightId = _findHoveredCharacterHighlightId(gameState, canShowHoverPopovers);
   const hoveredItemHighlightId = _findHoveredItemHighlightId(rooms, gameState, canShowHoverPopovers);
 

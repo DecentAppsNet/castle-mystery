@@ -3,7 +3,7 @@ import { createGameState } from '@/game/gameUtil';
 import { cancelCanvasScrub, updateGameState } from '@/game/gameStateUpdateUtil';
 import { getCharacterHoverRect } from '@/game/drawing/characterDrawUtil';
 import { calcScalingFactorsForRect } from '@/game/drawing/drawUtil';
-import { mouseDown, mouseMove, mouseUp, popPlayerEvents } from '@/game/playerEventUtil';
+import { changeTime, mouseDown, mouseMove, mouseUp, mouseWheel, nextCharacter, playPause, popPlayerEvents } from '@/game/playerEventUtil';
 import PlayerEventType from '@/game/playerEvents/types/PlayerEventType';
 import { loadValidLevelForTest, replaceSection } from '@/levelLoading/__tests__/testLevelUtil';
 import cyclingText from '@/game/__tests__/fixtures/character-cycling.md?raw';
@@ -202,6 +202,47 @@ describe('canvas timeline scrubbing', () => {
     expect(gameState.time).toBe(4_000);
   });
 
+  it('accepts drag updates but ignores competing input and hover while active', () => {
+    const { gameState, patPoint } = _createScrubScene();
+    gameState.camera.zoomAmount = .5;
+    mouseMove(patPoint.x, patPoint.y);
+    mouseDown(patPoint.x, patPoint.y, { canvasX:25, canvasWidth:100 });
+    nextCharacter();
+    mouseWheel(-1);
+    mouseDown(patPoint.x, patPoint.y, { canvasX:40, canvasWidth:100 });
+    mouseMove(patPoint.x, patPoint.y, 35);
+    changeTime(9_000);
+    playPause(true);
+    updateGameState(gameState, popPlayerEvents(), 100, 1, undefined, true);
+
+    expect(gameState.canvasTimeSlider.state).toBe('Active');
+    expect(gameState.activeCharacterId).toBe('pat');
+    expect(gameState.hoveredCharacterId).toBeNull();
+    expect(gameState.camera.zoomAmount).toBe(.5);
+    expect(gameState.time).toBe(5_600);
+    expect(gameState.isPlaying).toBe(false);
+  });
+
+  it('keeps commands before the press and accepts commands after release in the same frame', () => {
+    const { gameState, patPoint } = _createScrubScene();
+    gameState.camera.zoomAmount = .5;
+    mouseWheel(-1);
+    playPause(true);
+    mouseDown(patPoint.x, patPoint.y, { canvasX:25, canvasWidth:100 });
+    mouseWheel(1);
+    playPause(false);
+    mouseUp(patPoint.x, patPoint.y);
+    changeTime(7_000);
+    playPause(true);
+    updateGameState(gameState, popPlayerEvents(), 100, 1, undefined, true);
+
+    expect(gameState.camera.zoomAmount).toBe(.6);
+    expect(gameState.metaTimeEffects).toContainEqual(expect.objectContaining({ kind:'pause', startTime:100 }));
+    expect(gameState.canvasTimeSlider.state).toBe('Open');
+    expect(gameState.time).toBe(7_000);
+    expect(gameState.isPlaying).toBe(true);
+  });
+
   it('applies off-canvas drag before release without using stale character hover', () => {
     const { gameState, patPoint } = _createScrubScene();
     mouseMove(patPoint.x, patPoint.y);
@@ -210,7 +251,7 @@ describe('canvas timeline scrubbing', () => {
     mouseUp(patPoint.x, patPoint.y, true);
     updateGameState(gameState, popPlayerEvents(), 100, 1, undefined, true);
 
-    expect(gameState.hoveredCharacterId).toBe('pat');
+    expect(gameState.hoveredCharacterId).toBeNull();
     expect(gameState.canvasTimeSlider.state).toBe('Closed');
     expect(gameState.canvasTimeSlider.scrubCharacterId).toBeNull();
     expect(gameState.time).toBe(10_000);

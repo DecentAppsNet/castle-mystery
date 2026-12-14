@@ -11,7 +11,7 @@ import { createCharacterKeyframeAtTime, createTimelineSnapshot, findRoomNavigati
 import { findActiveVisibleRoom, findVisibleHoveredRoom, findHoveredRoomContent, findNavigableRoomAtPosition } from "./hoverStateUtil";
 import { selectCharacter } from "./characterSelectionUtil";
 import { updateGameStateForChangeTime } from "./changeTimeHandler";
-import { updateGameStateForMouseMove } from "./mouseMoveHandler";
+import { clearHoverTargets, updateGameStateForMouseMove } from "./mouseMoveHandler";
 import PlayerEventType from "./types/PlayerEventType";
 
 function _findInteractiveCharacterContentAtPosition(gameState:GameState, characters:CharacterWithEffects[], x:number, y:number):
@@ -53,6 +53,7 @@ export function updateGameStateForMouseDown(gameState:GameState, snapshotCharact
       const { canvasX, canvasWidth } = event.scrubAnchor;
       const { time } = gameState;
       gameState.canvasTimeSlider.startScrub(characterContent.character.id, canvasX, canvasWidth, time, metaTime);
+      clearHoverTargets(gameState);
       updateGameStateForChangeTime(gameState, { type:PlayerEventType.CHANGE_TIME, time }, metaTime);
     }
     return;

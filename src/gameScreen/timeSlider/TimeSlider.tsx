@@ -21,6 +21,7 @@ type Props = {
   minutes:number; // Affects position of the slider thumb. Clamped to a value between fromMinutes and toMinutes.
   levelData:TimeSliderLevelData|null; // Null means an empty and inactive panel, because no level is available or game interaction is disabled.
   isPlaying:boolean;
+  isInputDisabled?:boolean;
   onChange:(minutes: number) => void;
   onPlayPauseChange:(isPlaying:boolean) => void;
   onScrubbingChange?:(isScrubbing:boolean) => void;
@@ -152,7 +153,7 @@ function _PopulatedTimeSlider(props:Props) {
 }
 
 function TimeSlider(props:Props) {
-  return <div className={styles.container}>
+  return <div className={styles.container} inert={props.isInputDisabled}>
     {props.levelData !== null && <_PopulatedTimeSlider {...props} />}
   </div>;
 }

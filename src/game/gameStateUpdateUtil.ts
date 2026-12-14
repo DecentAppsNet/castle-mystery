@@ -78,10 +78,8 @@ function _applyScrubMove(gameState:GameState, event:MouseMoveEvent, metaTime:num
 function _finishScrub(gameState:GameState, event:MouseMoveEvent, metaTime:number) {
   if (gameState.canvasTimeSlider.scrubCharacterId === null) return;
   gameState.canvasTimeSlider.finishScrub();
-  if (event.outsideCanvas) {
-    gameState.canvasTimeSlider.updateCharacterHover(null, metaTime);
-    return;
-  }
+  gameState.canvasTimeSlider.updateCharacterHover(null, metaTime);
+  if (event.outsideCanvas) return;
   gameState.timelineSnapshot = createTimelineSnapshot(gameState, gameState.time);
   updateGameStateForMouseMove(gameState, gameState.timelineSnapshot.characters, event);
 }
@@ -93,8 +91,12 @@ export function updateGameState(gameState:GameState, events:PlayerEvent[], metaT
   _removeExpiredEffects(gameState, metaTime);
 
   // Apply current-frame player events.
-  const snapshotCharacters = gameState.timelineSnapshot.characters;
   events.forEach(event => {
+    if (gameState.canvasTimeSlider.state === 'Active' && event.type !== PlayerEventType.MOUSEUP) {
+      if (event.type === PlayerEventType.MOUSEMOVE) _applyScrubMove(gameState, event as MouseMoveEvent, metaTime);
+      return;
+    }
+    const snapshotCharacters = gameState.timelineSnapshot.characters;
     switch(event.type) {
       case PlayerEventType.CHANGE_TIME: updateGameStateForChangeTime(gameState, event as ChangeTimeEvent, metaTime); break;
       case PlayerEventType.NEXT_CHARACTER: updateGameStateForNextCharacter(gameState, snapshotCharacters, metaTime); break;
@@ -102,7 +104,6 @@ export function updateGameState(gameState:GameState, events:PlayerEvent[], metaT
       case PlayerEventType.MOUSEDOWN: updateGameStateForMouseDown(gameState, snapshotCharacters, event as MouseDownEvent, metaTime); break;
       case PlayerEventType.MOUSEMOVE:
         if (!(event as MouseMoveEvent).outsideCanvas) updateGameStateForMouseMove(gameState, snapshotCharacters, event as MouseMoveEvent);
-        _applyScrubMove(gameState, event as MouseMoveEvent, metaTime);
         break;
       case PlayerEventType.MOUSEUP:
         _finishScrub(gameState, event as MouseMoveEvent, metaTime);

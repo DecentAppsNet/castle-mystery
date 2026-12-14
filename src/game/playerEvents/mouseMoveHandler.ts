@@ -12,7 +12,7 @@ function _recordViewedItem(gameState:GameState, item:{ id:string, title:string }
   gameState.viewedItemIds.add(item.title);
 }
 
-function _clearHoverTargets(gameState:GameState) {
+export function clearHoverTargets(gameState:GameState) {
   gameState.hoveredItemId = null;
   gameState.hoveredCharacterId = null;
   gameState.hoveredExitKey = null;
@@ -28,7 +28,7 @@ function _findHoverInteractionRoom(gameState:GameState, x:number, y:number):Room
 export function updateGameStateForMouseMove(gameState:GameState, snapshotCharacters:CharacterWithEffects[], event:MouseMoveEvent) {
   const interactionRoom = _findHoverInteractionRoom(gameState, event.x, event.y);
   if (!interactionRoom) {
-    _clearHoverTargets(gameState);
+    clearHoverTargets(gameState);
     gameState.hoveredRoomId = findNavigableRoomAtPosition(gameState, event.x, event.y)?.id ?? null;
     return;
   }

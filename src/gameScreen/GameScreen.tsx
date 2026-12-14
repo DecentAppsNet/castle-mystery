@@ -55,6 +55,7 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
   const [storageErrorMessage, setStorageErrorMessage] = useState<string|null>(null);
   const [isInitialClosedFramePainted, setIsInitialClosedFramePainted] = useState(false);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [isCanvasScrubbing, setIsCanvasScrubbing] = useState(false);
   const [minutes, setMinutes] = useState<number>(0);
   const [, setActiveCharacterId] = useState<string>("");
   const [modalDialogName, setModalDialogName] = useState<string|null>(null);
@@ -94,6 +95,7 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
 
   function _handleStateChanged(updatedGameState:GameState) {
     if (loadRequestRef.current.isMounted && saveGameStateRef.current === updatedGameState) {
+      setIsCanvasScrubbing(updatedGameState.canvasTimeSlider.state === 'Active');
       saveCoordinatorRef.current?.observe();
     }
   }
@@ -108,8 +110,12 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
     return isGameDisabledRef.current;
   }
 
-  function _isInputDisabled():boolean {
+  function _isViewInputDisabled():boolean {
     return inputDisabled || _isGameDisabled();
+  }
+
+  function _isInputDisabled():boolean {
+    return _isViewInputDisabled() || gameState?.canvasTimeSlider.state === 'Active';
   }
 
   async function _returnToTitle():Promise<void> {
@@ -224,6 +230,10 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
   useLayoutEffect(() => {
     if (!gameState) return;
     const onKeyDown = (event:KeyboardEvent) => {
+      if (!_isViewInputDisabled() && gameState.canvasTimeSlider.state === 'Active') {
+        if (['ArrowRight', 'ArrowLeft', 'Space', 'Tab'].includes(event.code)) event.preventDefault();
+        return;
+      }
       if (_isInputDisabled()) return;
       if (event.repeat || _isEditableTarget(event.target)) return;
 
@@ -284,7 +294,7 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
           onBookInteractionCommitted={() => bookSaveCoordinatorRef.current?.requestDebouncedSave()}
           loadedLevelUrl={loadedLevel?.levelUrl ?? null}
           isGameDisabled={_isGameDisabled}
-          isInputDisabled={_isInputDisabled}
+          isInputDisabled={_isViewInputDisabled}
           onReturnToTitle={_returnToTitle}
           onChapterLevelSelected={levelUrl => _handleLevelSelect(levelUrl, true)}
           onMinutesChanged={setMinutes} 
@@ -297,6 +307,7 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
           hasLoadingFailed={initErrorMessage !== null}
         />
         <TimeSlider
+          isInputDisabled={isCanvasScrubbing}
           fromMinutes={fromMinutes}
           toMinutes={toMinutes}
           minutes={minutes}

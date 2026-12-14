@@ -4,6 +4,7 @@
 import GameState from "./types/GameState";
 import Room from "./types/Room";
 import PlayerEvent from "./playerEvents/types/PlayerEvent";
+import PlayerEventType from "./playerEvents/types/PlayerEventType";
 import { popPlayerEvents } from "./playerEventUtil";
 import Level from "@/levelLoading/types/Level";
 import { ZERO_SCALING_FACTORS } from "./drawing/drawUtil";
@@ -102,7 +103,8 @@ export function updateAndDraw(gameState:GameState|null, context:CanvasRenderingC
   const wasPlaying = gameState.isPlaying;
   const events:PlayerEvent[] = popPlayerEvents();
   updateGameState(gameState, events, metaTime, calcCanvasAspectRatio(context), onStateChanged, canPreviewCharacterTimeline);
-  if (onIsPlayingChanged && wasPlaying !== gameState.isPlaying) onIsPlayingChanged(gameState.isPlaying);
+  if (onIsPlayingChanged && (wasPlaying !== gameState.isPlaying || events.some(event =>
+    event.type === PlayerEventType.PLAY_PAUSE || event.type === PlayerEventType.CHANGE_TIME))) onIsPlayingChanged(gameState.isPlaying);
   callOnMinutesChangedAsNeeded(gameState, onMinutesChanged, metaTime);
   if (onActiveCharacterChanged) callOnActiveCharacterChangedAsNeeded(gameState, onActiveCharacterChanged);
   const activeVisibleRoom = _findActiveVisibleRoom(gameState);

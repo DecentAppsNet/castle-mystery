@@ -13,8 +13,12 @@ import NextCharacterEvent from "./playerEvents/types/NextCharacterEvent";
 let thePlayerEvents:PlayerEvent[] = [];
 
 function _replaceOrAddEventOfType(events:PlayerEvent[], newEvent:PlayerEvent) {
-  const eventIndex = events.findIndex(e => e.type === newEvent.type);
-  if (eventIndex === -1) {
+  let eventIndex = events.length - 1;
+  for (; eventIndex >= 0; --eventIndex) {
+    const { type } = events[eventIndex];
+    if (type === newEvent.type || type === PlayerEventType.MOUSEDOWN || type === PlayerEventType.MOUSEUP) break;
+  }
+  if (events[eventIndex]?.type !== newEvent.type) {
     events.push(newEvent);
   } else if (newEvent.type === PlayerEventType.MOUSEWHEEL) {
     const existingEvent = events[eventIndex] as MouseWheelEvent;
