@@ -15,7 +15,6 @@ import RoomEntryEvents from "./types/RoomEntryEvents";
 import { doesKeyframeHaveSpeechObservedByCharacter } from "@/game/timeline";
 import TimeRange from "./types/TimeRange";
 import { isTimeInRanges, subtractRanges } from "./timeRangeUtil";
-import ItineraryMarkerModel from "./types/ItineraryMarkerModel";
 import Character from "@/game/types/Character";
 import { isCharacterInteractive } from "@/game/interactivityUtil";
 import CanvasMarkerModel from "./types/CanvasMarkerModel";
@@ -177,7 +176,7 @@ function _generateSpeechRanges(keyframes:TimelineKeyframe[], characterI:number, 
 }
   
 
-function _deriveMarkers(timeline:Timeline|null, baseCharacters:Character[], activeCharacterId:string,
+function _deriveMarkers(timeline:Timeline, baseCharacters:Character[], activeCharacterId:string,
   activeSkinIdAtSelection:string, rooms:Room[], revealedSkinLinkages:SkinLinkages,
   obscuredRoomIds:Set<string>) {
   
@@ -187,7 +186,7 @@ function _deriveMarkers(timeline:Timeline|null, baseCharacters:Character[], acti
     encounters:[] as Encounter[],
     obscuredRanges:[] as TimeRange[]
   };
-  if (!timeline || timeline.keyframes.length < 1) return markers;
+  if (timeline.keyframes.length < 1) return markers;
 
   const roomEntryEvents:RoomEntryEvents[] = generateRoomEntryEvents(timeline.keyframes, rooms);
   
@@ -205,14 +204,6 @@ function _deriveMarkers(timeline:Timeline|null, baseCharacters:Character[], acti
   markers.speechRanges = _generateSpeechRanges(keyframes, activeCharacterI, rooms, markers.obscuredRanges);
 
   return markers;
-}
-
-export function createItineraryMarkerModel(timeline:Timeline|null, baseCharacters:Character[], activeCharacterId:string,
-  activeSkinIdAtSelection:string, rooms:Room[], revealedSkinLinkages:SkinLinkages, obscuredRoomIds:Set<string>):ItineraryMarkerModel {
-  const { roomEntryTimes, encounters, obscuredRanges, speechRanges } = _deriveMarkers(timeline, baseCharacters,
-    activeCharacterId, activeSkinIdAtSelection, rooms, revealedSkinLinkages, obscuredRoomIds);
-  return { roomEntryTimes:roomEntryTimes.filter(time => !isTimeInRanges(time, obscuredRanges)),
-    encounterTimes:encounters.map(({ time }) => time), speechRanges, obscuredRanges };
 }
 
 export function createCanvasMarkerModel(timeline:Timeline, baseCharacters:Character[], activeCharacterId:string,

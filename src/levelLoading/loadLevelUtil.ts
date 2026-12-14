@@ -14,7 +14,6 @@ import { findLastActivityEndTime, findStartTimeFromItinerary, loadActivitiesPart
 import { scheduleActivities } from "./timelineLoading";
 import { findDiscoverableCounts } from "./discoverability";
 import { loadLevelWithImportsAndSourceLineMap } from "./importing";
-import { createTimeLabels } from "./timeLabels";
 import { assert } from "decent-portal";
 import { clamp } from "@/common/numberUtil";
 import { urlToFilename } from "@/common/urlUtil";
@@ -100,7 +99,6 @@ export function loadLevelFromText(text:string, errors:ErrorCollector):Level|null
     discoverableRoomCount:loadingContext.discoverableRoomCount ?? counts.discoverableRoomCount
   };
 
-  level.labels = createTimeLabels(timeline.startTime, timeline.endTime);
   return errors.count <= originalErrorCount ? level : null;
 }
 

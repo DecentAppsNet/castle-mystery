@@ -3,8 +3,6 @@
 
 import GameState from "./types/GameState";
 import Room from "./types/Room";
-import PlayerEvent from "./playerEvents/types/PlayerEvent";
-import PlayerEventType from "./playerEvents/types/PlayerEventType";
 import { popPlayerEvents } from "./playerEventUtil";
 import Level from "@/levelLoading/types/Level";
 import { ZERO_SCALING_FACTORS } from "./drawing/drawUtil";
@@ -14,10 +12,6 @@ import { drawGameState, updateScalingFactorsAsNeeded } from "./drawing/gameState
 import { CanvasTimeSlider, initializeDiscoveryCounterAnimations, prepareCanvasTimeSlider } from "./drawing/overlay";
 import { ImageSet } from "@/imageLoading";
 import { createItemsById, duplicateCharacterUsingItemIndex, duplicateItemsById, duplicateRoomUsingItemIndex } from "./itemUtil";
-import {
-  callOnActiveCharacterChangedAsNeeded,
-  callOnMinutesChangedAsNeeded
-} from "./gameStateNotificationUtil";
 import { calcRenderedRoomsBoundingRect } from "./roomRoofUtil";
 import { createEmptyRoomShellCache } from "./types/RoomShellCache";
 import { createInitialTimelineSnapshot } from "./timeline";
@@ -30,7 +24,7 @@ import { updateGameState } from "./gameStateUpdateUtil";
 export { pauseGameState } from "./gameStateUpdateUtil";
 
 type GameStateLevelInputs = Pick<Level, 'activeCharacterId' | 'backgroundImageUrl' | 'characters' |
-  'discoveryConfig' | 'groundFloorY' | 'initialTime' | 'itemsById' | 'labels' | 'rooms' | 'timeline'>;
+  'discoveryConfig' | 'groundFloorY' | 'initialTime' | 'itemsById' | 'rooms' | 'timeline'>;
 
 function _setActiveRoomDiscovered(gameState:GameState) {
   gameState.discoveryState.discoveredRoomIds.add(gameState.timelineSnapshot.activeRoom.id);
@@ -87,8 +81,7 @@ function _findCharacterSkinIdAtTime(timeline:Timeline, time:number, characterId:
 }
 
 export function updateAndDraw(gameState:GameState|null, context:CanvasRenderingContext2D,
-    onMinutesChanged:(minutes:number) => void, onIsPlayingChanged?:(isPlaying:boolean) => void,
-  onActiveCharacterChanged?:(characterId:string) => void, onStateChanged?:(gameState:GameState) => void,
+  onStateChanged?:(gameState:GameState) => void,
   canPreviewCharacterTimeline = false) {
   
   if (!gameState) {
@@ -100,13 +93,7 @@ export function updateAndDraw(gameState:GameState|null, context:CanvasRenderingC
   initializeDiscoveryCounterAnimations(gameState);
   _clearCanvas(gameState, context);
 
-  const wasPlaying = gameState.isPlaying;
-  const events:PlayerEvent[] = popPlayerEvents();
-  updateGameState(gameState, events, metaTime, calcCanvasAspectRatio(context), onStateChanged, canPreviewCharacterTimeline);
-  if (onIsPlayingChanged && (wasPlaying !== gameState.isPlaying || events.some(event =>
-    event.type === PlayerEventType.PLAY_PAUSE || event.type === PlayerEventType.CHANGE_TIME))) onIsPlayingChanged(gameState.isPlaying);
-  callOnMinutesChangedAsNeeded(gameState, onMinutesChanged, metaTime);
-  if (onActiveCharacterChanged) callOnActiveCharacterChangedAsNeeded(gameState, onActiveCharacterChanged);
+  updateGameState(gameState, popPlayerEvents(), metaTime, calcCanvasAspectRatio(context), onStateChanged, canPreviewCharacterTimeline);
   const activeVisibleRoom = _findActiveVisibleRoom(gameState);
   context.canvas.style.cursor = activeVisibleRoom && gameState.hoveredCharacterId && gameState.hoveredCharacterId !== gameState.activeCharacterId
     ? "pointer"
@@ -152,10 +139,6 @@ export function createGameState(level:GameStateLevelInputs, imageSet:ImageSet = 
     initiallyObscuredRoomIds:level.discoveryConfig.initiallyObscuredRoomIds,
     isLevelComplete:false,
     isPlaying:false,
-    labels:level.labels.map(label => ({...label})),
-    lastActiveCharacterChangedValue:"",
-    lastMinutesChangedCallMetaTime:Number.NEGATIVE_INFINITY,
-    lastMinutesChangedValue:NaN,
     metaTimeEffects:[],
     metaTimeToGameTimeOffset:0,
     roomShellCacheByRoomId:createEmptyRoomShellCache(),

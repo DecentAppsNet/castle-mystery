@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { createDiscoveries, markCharacterDiscovered, markItemDiscovered } from '@/game/discoveriesUtil';
 import { createGameState } from '@/game/gameUtil';
-import { callOnMinutesChangedAsNeeded } from '@/game/gameStateNotificationUtil';
 import { createKeyframeAtTime, createTimelineSnapshot, updateTimelineSnapshotActiveContext } from '@/game/timeline';
 import { loadValidLevelForTest } from '@/levelLoading/__tests__/testLevelUtil';
 import discoveryStateLevelText from './fixtures/discovery-state.md?raw';
@@ -126,19 +125,6 @@ describe('discovery state', () => {
     expect(snapshot.activeRoom.id).toBe('study');
     expect(snapshot.activeCharacter).toBe(snapshot.characters.find(character => character.id === 'pat'));
     expect(snapshot.activeRoom).toBe(snapshot.rooms.find(room => room.id === 'study'));
-  });
-
-  it('throttles timeline notifications using monotonic meta time', () => {
-    const gameState = _createGameState();
-    const notifiedMinutes:number[] = [];
-    const onMinutesChanged = (minutes:number) => notifiedMinutes.push(minutes);
-
-    callOnMinutesChangedAsNeeded(gameState, onMinutesChanged, 10);
-    gameState.time += 60_000;
-    callOnMinutesChangedAsNeeded(gameState, onMinutesChanged, 100);
-    callOnMinutesChangedAsNeeded(gameState, onMinutesChanged, 210);
-
-    expect(notifiedMinutes).toEqual([0, 1]);
   });
 
   it('reveals an obscured room repeatedly without discovering it', () => {

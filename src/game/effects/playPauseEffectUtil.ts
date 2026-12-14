@@ -2,7 +2,6 @@
   If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
 import { clamp } from "@/common/numberUtil";
-import { PAUSE_ICON_TEXT, PLAY_ICON_TEXT } from "@/components/playPauseButton/playPauseText";
 import { assert } from "decent-portal";
 import { COLOR_BLACK, COLOR_POPOVER_FILL } from "../drawing/drawColorConstants";
 import ScalingFactors from "../types/ScalingFactors";
@@ -13,6 +12,8 @@ const PLAY_PAUSE_EFFECT_DURATION = 260;
 const START_SCALE = 0.92;
 const END_SCALE = 1.08;
 const FONT_SIZE_CANVAS_RATIO = 0.22;
+const PLAY_ICON_TEXT = "\u25B6\uFE0E";
+const PAUSE_ICON_TEXT = "\u23F8\uFE0E";
 
 /** Draws a centered, outlined playback glyph at the current canvas opacity. */
 export function drawPlayPauseGlyph(context:CanvasRenderingContext2D, kind:'play'|'pause', x:number, y:number,

@@ -11,7 +11,7 @@ import { calcClosedTimeSliderRect, drawTimeSlider, getPreparedCanvasTimeSlider }
 import { CHARACTER_SELECTION_NIMBUS_IMAGE_URL } from "@/common/builtInImageUrls";
 export { initializeDiscoveryCounterAnimations } from "./discoveryCounterDrawUtil";
 export { BOOK_ICON_IMAGE_URL, GEAR_ICON_IMAGE_URL, ROOM_DISCOVERY_ICON_URL, UNKNOWN_CHARACTER_ICON_URL, UNKNOWN_ITEM_ICON_URL } from "./overlayIconUrls";
-export { CanvasTimeSlider, createItineraryMarkerModel, prepareCanvasTimeSlider, TIME_SLIDER_BOTTOM_RATIO } from "./timeSlider";
+export { CanvasTimeSlider, prepareCanvasTimeSlider, TIME_SLIDER_BOTTOM_RATIO } from "./timeSlider";
 
 // The singleton is fine as long as the game isn't rendered with multiple instances.
 let theLayout:ControlLayout|null = null;

@@ -35,34 +35,30 @@ describe('canvas playback control', () => {
 
   it('queues play and pause through the normal feedback path', () => {
     const state = _createPlaybackScene();
-    const setIsPlaying = vi.fn();
 
-    toggleClosedCanvasPlayback(state, setIsPlaying);
+    toggleClosedCanvasPlayback(state);
     expect(state.isPlaying).toBe(false);
     updateGameState(state, popPlayerEvents(), 100, 1);
     expect(state.isPlaying).toBe(true);
     expect(state.metaTimeEffects).toContainEqual(expect.objectContaining({ kind:'play', startTime:100 }));
 
-    toggleClosedCanvasPlayback(state, setIsPlaying);
+    toggleClosedCanvasPlayback(state);
     expect(state.isPlaying).toBe(true);
     updateGameState(state, popPlayerEvents(), 200, 1);
     expect(state.isPlaying).toBe(false);
     expect(state.metaTimeEffects).toContainEqual(expect.objectContaining({ kind:'pause', startTime:200 }));
-    expect(setIsPlaying.mock.calls).toEqual([[true], [false]]);
   });
 
   it('does not dispatch playback in Open, Active, or at the timeline end', () => {
     const state = _createPlaybackScene();
-    const setIsPlaying = vi.fn();
     state.canvasTimeSlider.setState('Open', 100);
-    toggleClosedCanvasPlayback(state, setIsPlaying);
+    toggleClosedCanvasPlayback(state);
     state.canvasTimeSlider.setState('Active', 200);
-    toggleClosedCanvasPlayback(state, setIsPlaying);
+    toggleClosedCanvasPlayback(state);
     state.canvasTimeSlider.setState('Closed', 300);
     state.time = state.timeline.endTime;
-    toggleClosedCanvasPlayback(state, setIsPlaying);
+    toggleClosedCanvasPlayback(state);
 
     expect(popPlayerEvents()).toEqual([]);
-    expect(setIsPlaying).not.toHaveBeenCalled();
   });
 });

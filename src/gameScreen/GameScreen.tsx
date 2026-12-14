@@ -3,17 +3,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import styles from './GameScreen.module.css';
 import { init } from "./interactions/initialization";
 import LevelView from "@/gameScreen/levelView/LevelView";
-import { updateNextCharacter, updatePlayPause, updateTime } from "./interactions/gameplay";
-import { msecsToMinutes } from '@/common/timeUtil';
 import GameState from "@/game/types/GameState";
 import { changeLevel, resetLevel } from "./interactions/levels";
 import { urlToFilename } from '@/common/urlUtil';
 import { pushLevelChanges } from '@/persistence/levelChangeQueue';
-import TimeSlider from "./timeSlider/TimeSlider";
 import type LevelViewHandle from './levelView/types/LevelViewHandle';
 import type LevelLoadRequest from './types/LevelLoadRequest';
 import { assert, assertNonNullable } from 'decent-portal';
-import { clearPlayerEvents } from '@/game/playerEventUtil';
+import { changeTime, clearPlayerEvents, nextCharacter, playPause } from '@/game/playerEventUtil';
 import { findNextTimelineBeat, findPreviousTimelineBeat } from '@/game/timeline/beatUtil';
 import LevelSaveCoordinator from './levelSaveCoordinator';
 import PreparedLevelState from './types/PreparedLevelState';
@@ -54,14 +51,7 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
   const [initErrorMessage, setInitErrorMessage] = useState<string|null>(null);
   const [storageErrorMessage, setStorageErrorMessage] = useState<string|null>(null);
   const [isInitialClosedFramePainted, setIsInitialClosedFramePainted] = useState(false);
-  const [isPlaying, setIsPlaying] = useState<boolean>(false);
-  const [isCanvasScrubbing, setIsCanvasScrubbing] = useState(false);
-  const [minutes, setMinutes] = useState<number>(0);
-  const [, setActiveCharacterId] = useState<string>("");
   const [modalDialogName, setModalDialogName] = useState<string|null>(null);
-
-  const fromMinutes = gameState?.labels[0]?.minutes ?? 0;
-  const toMinutes = gameState?.labels[gameState.labels.length - 1]?.minutes ?? fromMinutes;
 
   useEffect(() => {
     const request = loadRequestRef.current;
@@ -95,7 +85,6 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
 
   function _handleStateChanged(updatedGameState:GameState) {
     if (loadRequestRef.current.isMounted && saveGameStateRef.current === updatedGameState) {
-      setIsCanvasScrubbing(updatedGameState.canvasTimeSlider.state === 'Active');
       saveCoordinatorRef.current?.observe();
     }
   }
@@ -129,22 +118,10 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
     if (loadRequestRef.current.isMounted) onChangeScreen('title');
   }
 
-  function _handleTimeChange(nextMinutes:number) {
-    if (_isInputDisabled()) return;
-    updateTime(nextMinutes, setIsPlaying);
-  }
-
-  function _handlePlayPauseChange(nextIsPlaying:boolean) {
-    if (_isInputDisabled()) return;
-    updatePlayPause(nextIsPlaying, setIsPlaying);
-  }
-
   function _handleOpeningStarted(preparedGameState:GameState) {
     assert(preparedGameState.baseRooms.every(room => preparedGameState.roomShellCacheByRoomId.has(room.id)));
     if (!loadRequestRef.current.isMounted) return;
     clearPlayerEvents();
-    setMinutes(msecsToMinutes(preparedGameState.time));
-    setIsPlaying(preparedGameState.isPlaying);
     _setGameDisabled(false);
   }
 
@@ -177,14 +154,12 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
     }
     initPromiseRef.current.then(async (initResults) => {
       if (isCancelled || !loadRequestRef.current.isMounted) return;
-      setMinutes(initResults.minutes);
       bookSaveCoordinatorRef.current = new BookSaveCoordinator(initResults.bookUrl, initResults.bookState,
         initResults.bookLoadKind === 'unsupportedVersion',
         message => { if (loadRequestRef.current.isMounted) setStorageErrorMessage(message); });
       await _publishPreparedLevelState(initResults, initResults.bookState, initResults.bookLoadKind === 'fresh');
       if (isCancelled || !loadRequestRef.current.isMounted) return;
       setBookState(initResults.bookState);
-      setActiveCharacterId(initResults.gameState.activeCharacterId);
     }).catch((error:unknown) => {
       if (isCancelled || !loadRequestRef.current.isMounted) return;
       setInitErrorMessage(error instanceof Error ? error.message : 'Failed to initialize the app.');
@@ -210,8 +185,7 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
     assertNonNullable(loadedLevel);
     void resetLevel({ imageSet:imageSetRef.current, levelUrl:loadedLevel.levelUrl, loadRequest:loadRequestRef.current,
       saveCoordinator:saveCoordinatorRef.current, closeCurtain:_closeCurtain,
-      onLoadingFailed:_handleLoadingFailed, onLevelPrepared:_publishPreparedLevelState,
-      setIsPlaying, setMinutes, setActiveCharacterId });
+      onLoadingFailed:_handleLoadingFailed, onLevelPrepared:_publishPreparedLevelState });
   }
 
   function _handleLevelSelect(levelUrl:string, hideBookFirst:boolean = false) {
@@ -222,11 +196,9 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
     clearPlayerEvents();
     void changeLevel({ imageSet:imageSetRef.current, levelUrl, loadRequest:loadRequestRef.current,
       saveCoordinator:saveCoordinatorRef.current, closeCurtain:() => _closeCurtain(hideBookFirst),
-      onLoadingFailed:_handleLoadingFailed, onLevelPrepared:_publishPreparedLevelState,
-      setIsPlaying, setMinutes, setActiveCharacterId });
+      onLoadingFailed:_handleLoadingFailed, onLevelPrepared:_publishPreparedLevelState });
   }
 
-  const isSliderAtRightmostPosition = minutes >= toMinutes;
   useLayoutEffect(() => {
     if (!gameState) return;
     const onKeyDown = (event:KeyboardEvent) => {
@@ -241,7 +213,7 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
         event.preventDefault();
         const findBeat = event.code === "ArrowRight" ? findNextTimelineBeat : findPreviousTimelineBeat;
         const beatTime = findBeat(gameState.baseRooms, gameState.timeline, gameState.time, gameState.activeCharacterId);
-        _handleTimeChange(msecsToMinutes(beatTime));
+        changeTime(beatTime);
         return;
       }
 
@@ -251,14 +223,14 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
 
       if (event.code === "Space") {
         event.preventDefault();
-        if (isSliderAtRightmostPosition) return; // Playing would just stop immediately.
-        updatePlayPause(!isPlaying, setIsPlaying);
+        if (gameState.time >= gameState.timeline.endTime) return; // Playing would just stop immediately.
+        playPause(!gameState.isPlaying);
         return;
       }
 
       if (event.code === "Tab") {
         event.preventDefault();
-        updateNextCharacter();
+        nextCharacter();
         return;
       }
 
@@ -270,17 +242,7 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [gameState, inputDisabled, isPlaying, isSliderAtRightmostPosition, onChangeScreen]);
-
-  const timeSliderLevelData = !isGameDisabled && gameState ? {
-    timeline:gameState.timeline,
-    baseCharacters:gameState.baseCharacters,
-    baseRooms:gameState.baseRooms,
-    activeCharacterId:gameState.activeCharacterId,
-    activeSkinIdAtSelection:gameState.activeSkinIdAtSelection,
-    discoveryState:gameState.discoveryState,
-    labels:gameState.labels
-  } : null;
+  }, [gameState, inputDisabled, onChangeScreen]);
 
   return (
     <div ref={applicationRootRef} className={styles.container} inert={isGameDisabled || inputDisabled}>
@@ -297,24 +259,11 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
           isInputDisabled={_isViewInputDisabled}
           onReturnToTitle={_returnToTitle}
           onChapterLevelSelected={levelUrl => _handleLevelSelect(levelUrl, true)}
-          onMinutesChanged={setMinutes} 
-          onIsPlayingChanged={setIsPlaying} 
-          onActiveCharacterChanged={setActiveCharacterId} 
           onStateChanged={_handleStateChanged}
           beforeWorldFrame={state => { if (state === saveGameStateRef.current) saveCoordinatorRef.current?.beforeFrame(); }}
           onInitialClosedFrame={() => setIsInitialClosedFramePainted(true)}
           onOpeningStarted={_handleOpeningStarted}
           hasLoadingFailed={initErrorMessage !== null}
-        />
-        <TimeSlider
-          isInputDisabled={isCanvasScrubbing}
-          fromMinutes={fromMinutes}
-          toMinutes={toMinutes}
-          minutes={minutes}
-          levelData={timeSliderLevelData}
-          isPlaying={isPlaying}
-          onChange={_handleTimeChange}
-          onPlayPauseChange={_handlePlayPauseChange}
         />
         {storageErrorMessage && <p className={styles.storageError} role="alert">{storageErrorMessage}</p>}
       </div>

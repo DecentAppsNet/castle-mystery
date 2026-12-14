@@ -45,9 +45,6 @@ type Props = {
   isInputDisabled:() => boolean,
   onReturnToTitle:() => Promise<void>,
   onChapterLevelSelected:(levelUrl:string) => void,
-  onMinutesChanged:(minutes:number) => void,
-  onIsPlayingChanged:(isPlaying:boolean) => void,
-  onActiveCharacterChanged:(characterId:string) => void,
   beforeWorldFrame:(gameState:GameState) => void,
   onStateChanged:(gameState:GameState) => void,
   onInitialClosedFrame:() => void,
@@ -75,7 +72,7 @@ type Props = {
  * Failure keeps curtains closed; unmount cancels a pending close without starting loading.
  * Canvas owns scheduling; elapsed-time progression resumes on drawing after a hidden tab.
  */
-function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSave, onBookInteractionCommitted, loadedLevelUrl, isGameDisabled, isInputDisabled, onReturnToTitle, onChapterLevelSelected, onMinutesChanged, onIsPlayingChanged, onActiveCharacterChanged,
+function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSave, onBookInteractionCommitted, loadedLevelUrl, isGameDisabled, isInputDisabled, onReturnToTitle, onChapterLevelSelected,
     beforeWorldFrame, onStateChanged, onInitialClosedFrame, onOpeningStarted, hasLoadingFailed}:Props) {
   const acceptedGameStateRef = useRef<GameState|null>(gameState); // Game state instance that is ready for drawing use.
   const frameStateRef = useRef<LevelViewFrameState>({ transition:null, preparedCache:null,
@@ -229,16 +226,6 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
     cancelScrubTrackingRef.current = _cancel;
   }
 
-  function _handleMinutesChanged(minutes:number) {
-    if (isGameDisabled()) return;
-    onMinutesChanged(minutes);
-  }
-
-  function _handleIsPlayingChanged(isPlaying:boolean) {
-    if (isGameDisabled()) return;
-    onIsPlayingChanged(isPlaying);
-  }
-
   function _findPointedOverlayControl(canvas:HTMLCanvasElement, currentGameState:GameState) {
     const pointer = pointerClientPositionRef.current;
     if (!pointer || _isInputDisabled() || bookState?.isVisible
@@ -253,8 +240,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
     if (!isGameDisabled()) beforeWorldFrame(currentGameState);
     const canPreviewCharacterTimeline = canPreviewCharacterTimelineRef.current && !bookState?.isVisible && !_isInputDisabled()
       && _findPointedOverlayControl(context.canvas, currentGameState) !== 'playPause';
-    updateAndDraw(currentGameState, context, _handleMinutesChanged, _handleIsPlayingChanged, onActiveCharacterChanged,
-      onStateChanged, canPreviewCharacterTimeline);
+    updateAndDraw(currentGameState, context, onStateChanged, canPreviewCharacterTimeline);
     if (_findPointedOverlayControl(context.canvas, currentGameState)) context.canvas.style.cursor = 'pointer';
   }
 
@@ -320,7 +306,6 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
         if (isViewingPage || !currentGameState) return;
         pauseGameState(currentGameState, onStateChanged);
         playPause(false);
-        _handleIsPlayingChanged(false);
       }}
       onMouseDown={(e) => {
         suppressScrubClickRef.current = false;
@@ -378,7 +363,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
         if (overlayPress && !bookState?.isVisible && currentGameState
           && findOverlayControlAtPoint(canvasX, canvasY, currentGameState) === overlayPress) {
           if (overlayPress === 'gear') void onReturnToTitle();
-          else if (e.button === 0) toggleClosedCanvasPlayback(currentGameState, _handleIsPlayingChanged);
+          else if (e.button === 0) toggleClosedCanvasPlayback(currentGameState);
           return;
         }
         if (!press?.isNew || press.book !== bookState || !_isClickDistance(press, e.clientX, e.clientY)) return;

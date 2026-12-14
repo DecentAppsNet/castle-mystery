@@ -5,7 +5,6 @@ type InitResults = PreparedLevelState & {
   bookState:BookState;
   bookUrl:string;
   bookLoadKind:'fresh'|'restored'|'unsupportedVersion';
-  minutes:number;
 };
 
 export default InitResults;

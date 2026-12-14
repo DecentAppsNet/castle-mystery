@@ -1,4 +1,3 @@
-import TimeLabel from "./TimeLabel";
 import Camera from "./Camera";
 import Character from "./Character";
 import { ImageSet } from "@/imageLoading";
@@ -26,10 +25,6 @@ type GameState = {
   hoveredRoomId:string|null,
   isLevelComplete:boolean,
   isPlaying:boolean,
-  labels:TimeLabel[],
-  lastActiveCharacterChangedValue:string,
-  lastMinutesChangedCallMetaTime:number,
-  lastMinutesChangedValue:number,
   readonly backgroundImageUrl:string|null,
   readonly baseCharacters:Character[],
   readonly baseItemsById:Map<string, Item>,

@@ -3,7 +3,6 @@
 
 import { assert } from 'decent-portal';
 
-import { msecsToMinutes } from '@/common/timeUtil';
 import { prepareLevelState } from '../levelPreparation';
 import { loadLevelFromUrl } from "@/levelLoading";
 import { ImageSet, updateImageSetForLevel } from '@/imageLoading';
@@ -58,11 +57,5 @@ export async function init(imageSet:ImageSet, onInitComplete:() => void):Promise
   const missingBookImages = [...findBookImageUrls(book.bookState)].filter(url => !imageSet.findImage(url));
   await Promise.all(missingBookImages.map(url => imageSet.loadImage(url, true)));
   const prepared = await prepareLevelState(level, imageSet, initialLevelUrl);
-  const { gameState } = prepared;
-  const minutes = msecsToMinutes(gameState.time);
-  return {
-    ...prepared,
-    ...book,
-    minutes
-  };
+  return { ...prepared, ...book };
 }

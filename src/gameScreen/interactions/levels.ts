@@ -1,13 +1,10 @@
 /* This module groups game screen level-switching helpers that load, apply, and persist selected levels.
   If this module grows beyond 500 lines of code, read the "Refactoring Large Modules" section in CONTRIBUTING.md before making changes. */
 
-import type { Dispatch, SetStateAction } from "react";
-
 import { prepareLevelState } from '../levelPreparation';
 import { ImageSet, updateImageSetForLevel } from '@/imageLoading';
 import PreparedLevelState from '../types/PreparedLevelState';
 import { loadLevelFromUrl } from "@/levelLoading";
-import { msecsToMinutes } from '@/common/timeUtil';
 import type LevelLoadRequest from '../types/LevelLoadRequest';
 import LevelSaveCoordinator from '../levelSaveCoordinator';
 import { assertNonNullable } from 'decent-portal';
@@ -19,15 +16,10 @@ type ChangeLevelParams = {
   closeCurtain:() => Promise<boolean>,
   onLoadingFailed:(error:unknown) => void,
   levelUrl:string,
-  onLevelPrepared:(prepared:PreparedLevelState) => void|Promise<void>,
-  setIsPlaying:Dispatch<SetStateAction<boolean>>,
-  setMinutes:Dispatch<SetStateAction<number>>,
-  setActiveCharacterId:Dispatch<SetStateAction<string>>
+  onLevelPrepared:(prepared:PreparedLevelState) => void|Promise<void>
 };
 
 async function _loadAndApplyLevel(levelUrl:string, onLevelPrepared:ChangeLevelParams['onLevelPrepared'],
-  setIsPlaying:Dispatch<SetStateAction<boolean>>, setMinutes:Dispatch<SetStateAction<number>>,
-  setActiveCharacterId:Dispatch<SetStateAction<string>>,
   loadRequest:LevelLoadRequest, imageSet:ImageSet):Promise<void> {
   
   const { level, errors } = await loadLevelFromUrl(levelUrl);
@@ -40,12 +32,7 @@ async function _loadAndApplyLevel(levelUrl:string, onLevelPrepared:ChangeLevelPa
   const prepared = await prepareLevelState(level, imageSet, levelUrl);
   if (!loadRequest.isMounted) return;
 
-  const { gameState } = prepared;
   await onLevelPrepared(prepared);
-  if (!loadRequest.isMounted) return;
-  setIsPlaying(false);
-  setMinutes(msecsToMinutes(gameState.time));
-  setActiveCharacterId(gameState.activeCharacterId);
 }
 
 /** Reuses the active request and ignores additional selections until close/load/apply settles. */
@@ -86,13 +73,10 @@ function _changeLevel({
   closeCurtain,
   onLoadingFailed,
   levelUrl,
-  onLevelPrepared,
-  setIsPlaying,
-  setMinutes,
-  setActiveCharacterId
+  onLevelPrepared
 }:ChangeLevelParams, resetSave:boolean):Promise<void> {
-  return _requestLevelLoad(loadRequest, closeCurtain, () => _loadAndApplyLevel(levelUrl, onLevelPrepared, setIsPlaying, setMinutes,
-    setActiveCharacterId, loadRequest, imageSet), onLoadingFailed, saveCoordinator, resetSave);
+  return _requestLevelLoad(loadRequest, closeCurtain, () => _loadAndApplyLevel(levelUrl, onLevelPrepared, loadRequest, imageSet),
+    onLoadingFailed, saveCoordinator, resetSave);
 }
 
 /** Handles level selection, flushing outgoing paused time before loading the target. */

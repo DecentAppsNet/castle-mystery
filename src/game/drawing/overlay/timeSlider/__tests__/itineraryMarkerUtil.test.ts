@@ -8,9 +8,9 @@ import { createDefaultTimeline } from '@/game/types/Timeline';
 import TimelineKeyframe from '@/game/types/TimelineKeyframe';
 import RoomExit from '@/game/types/RoomExit';
 import Effect from '@/game/effects/types/Effect';
-import { createCanvasMarkerModel, createItineraryMarkerModel } from '../itineraryMarkerUtil';
+import { createCanvasMarkerModel } from '../itineraryMarkerUtil';
 
-function _createMarkerModels(obscuredRoomIds:Set<string>) {
+function _createMarkerModel(obscuredRoomIds:Set<string>) {
   const exit:RoomExit = { id:'west-east', x:10, y:5, room1Id:'west', room2Id:'east', exitType:'doorway',
     exitStatus:'open', lockableFromRoom1With:null, lockableFromRoom2With:null };
   const rooms = [
@@ -34,12 +34,12 @@ function _createMarkerModels(obscuredRoomIds:Set<string>) {
       frame(2_000, 10, 5, 'guard-uniform'), frame(3_001, 10, 15, 'guard-uniform')] };
   const inputs = [timeline, baseCharacters, 'active', 'active-default', rooms,
     { 'active-default':new Set(['active-default']) }, obscuredRoomIds] as const;
-  return { legacy:createItineraryMarkerModel(...inputs), canvas:createCanvasMarkerModel(...inputs) };
+  return createCanvasMarkerModel(...inputs);
 }
 
 describe('itineraryMarkerUtil', () => {
-  describe('createItineraryMarkerModel()', () => {
-    it('excludes non-interactive characters from encounter times', () => {
+  describe('createCanvasMarkerModel()', () => {
+    it('excludes non-interactive characters from encounters', () => {
       const activeCharacter = { ...createDefaultCharacter(), id:'active', description:'Active', skinId:'active-skin' };
       const interactiveCharacter = { ...createDefaultCharacter(), id:'interactive', description:'Interactive' };
       const nonInteractiveCharacter = { ...createDefaultCharacter(), id:'non-interactive', description:'' };
@@ -54,27 +54,22 @@ describe('itineraryMarkerUtil', () => {
         keyframes:[{ time:0, characters, rooms:[{ items:[], exits:[] }] }] };
       const rooms = [{ ...createDefaultRoom(), id:'room', rect:{ x:0, y:0, width:10, height:10 } }];
 
-      const markers = createItineraryMarkerModel(timeline, baseCharacters, 'active', 'active-skin', rooms,
+      const markers = createCanvasMarkerModel(timeline, baseCharacters, 'active', 'active-skin', rooms,
         { 'active-skin':new Set(['active-skin']) }, new Set());
 
-      expect(markers.encounterTimes).toEqual([0]);
+      expect(markers.encounters.map(({ characterId }) => characterId)).toEqual(['interactive']);
     });
-  });
+    it('keeps obscured room entries and clips speech and encounters at obscured boundaries', () => {
+      const canvas = _createMarkerModel(new Set(['west']));
 
-  describe('createCanvasMarkerModel()', () => {
-    it('keeps obscured room entries and clips speech and encounters at the same boundaries as HTML', () => {
-      const { legacy, canvas } = _createMarkerModels(new Set(['west']));
-
-      expect(legacy).toEqual({ roomEntryTimes:[2_000], encounterTimes:[2_500.5, 2_000, 2_000],
-        obscuredRanges:[{ startTime:0, endTime:2_000 }], speechRanges:[{ startTime:2_000, endTime:3_001 }] });
       expect(canvas.roomEntryTimes).toEqual([0, 2_000]);
-      expect(canvas.obscuredRanges).toEqual(legacy.obscuredRanges);
-      expect(canvas.speechRanges).toEqual(legacy.speechRanges);
+      expect(canvas.obscuredRanges).toEqual([{ startTime:0, endTime:2_000 }]);
+      expect(canvas.speechRanges).toEqual([{ startTime:2_000, endTime:3_001 }]);
       expect(canvas.encounters.map(({ time }) => time)).toEqual([2_000, 2_000, 2_500.5]);
     });
 
     it('keeps exact encounter times and identities and uses the new skin on a keyframe boundary', () => {
-      const { canvas } = _createMarkerModels(new Set());
+      const canvas = _createMarkerModel(new Set());
 
       expect(canvas.encounters).toEqual([
         { time:0, characterId:'walker', skinId:'walker-default' },

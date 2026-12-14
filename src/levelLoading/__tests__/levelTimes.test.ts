@@ -168,53 +168,15 @@ describe('level loading - times and labels', () => {
     expect(level?.timeline.endTime).toBe(0);
   });
 
-  it('sets time labels when start time is equal to end time', () => {
-    const text = replaceSection(levelTimesBaseText, 'itinerary', []);
-    const { level, errors } = loadLevelForTest(text, 'time-labels-equal.md');
-
-    expect(errors.describeErrors()).toBe('');
-    expect(level).not.toBeNull();
-    expect(level?.labels).toEqual([
-      { minutes:0, label:'midnight' }, { minutes:0, label:'midnight' }
-    ]);
-  });
-
-  it('sets time labels when start and end times are seconds apart', () => {
-    const text = replaceSection(levelTimesBaseText, 'itinerary', ['1:00:00 sam sits', '1:00:04 sam stands']);
-    const { level, errors } = loadLevelForTest(text, 'time-labels-seconds.md');
-
-    expect(errors.describeErrors()).toBe('');
-    expect(level).not.toBeNull();
-    expect(level?.labels).toEqual([
-      { minutes:60, label:'1am' }, { minutes:60 + 4 / 60, label:'1am' }
-    ]);
-  });
-
-  it('sets time labels when start and end times are minutes apart', () => {
-    const text = replaceSection(levelTimesBaseText, 'itinerary', ['1:00:00 Sam sits', '2:00:00 Sam stands']);
-    const { level, errors } = loadLevelForTest(text, 'time-labels-minutes.md');
-
-    expect(errors.describeErrors()).toBe('');
-    expect(level).not.toBeNull();
-    expect(level?.labels).toEqual([
-      { minutes:60, label:'1am' }, { minutes:75, label:'1:15am' }, { minutes:90, label:'1:30am' },
-      { minutes:105, label:'1:45am' }, { minutes:120, label:'2am' }
-    ]);
-  });
-
-  it('sets time labels when start and end times cross midnight', () => {
+  it('preserves itinerary bounds across midnight', () => {
     const text = replaceSection(levelTimesBaseText, 'itinerary', [
       '23:00:00 Sam sits', '25:00:00 Sam stands'
     ]);
-    const { level, errors } = loadLevelForTest(text, 'time-labels-cross-midnight.md');
+    const { level, errors } = loadLevelForTest(text, 'times-cross-midnight.md');
 
     expect(errors.describeErrors()).toBe('');
     expect(level).not.toBeNull();
     expect(level?.timeline.startTime).toBe(82_800_000);
     expect(level?.timeline.endTime).toBe(90_000_000);
-    expect(level?.labels).toEqual([
-      { minutes:1380, label:'11pm' }, { minutes:1410, label:'11:30pm' }, { minutes:1440, label:'midnight' },
-      { minutes:1470, label:'12:30am' }, { minutes:1500, label:'1am' }
-    ]);
   });
 });

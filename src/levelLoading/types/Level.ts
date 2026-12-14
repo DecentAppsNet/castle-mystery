@@ -1,4 +1,3 @@
-import TimeLabel from "@/game/types/TimeLabel";
 import Character from "@/game/types/Character";
 import Item from "@/game/types/Item";
 import Room from "@/game/types/Room";
@@ -19,7 +18,6 @@ export type MutableLevel = {
   groundFloorY:number,
   activeCharacterId:string,
   initialTime:number,
-  labels:TimeLabel[],
   timeline:Timeline
 }
 
@@ -45,7 +43,6 @@ export function createDefaultMutableLevel():MutableLevel {
     groundFloorY:0,
     activeCharacterId:'',
     initialTime:0,
-    labels:[],
     timeline:createDefaultTimeline()
   };
 }

@@ -2,6 +2,5 @@
    If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
 export { calcClosedTimeSliderRect, drawTimeSlider, TIME_SLIDER_BOTTOM_RATIO } from "./timeSliderDrawUtil";
-export { createItineraryMarkerModel } from "./itineraryMarkerUtil";
 export { getPreparedCanvasTimeSlider, prepareCanvasTimeSlider } from "./canvasMarkerCache";
 export { default as CanvasTimeSlider } from "./CanvasTimeSlider";
