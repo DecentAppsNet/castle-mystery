@@ -4,6 +4,7 @@
 import { interpolateNumber } from "@/common/numberUtil";
 import { COLOR_BLACK, COLOR_SPEECH_BUBBLE_FILL } from "@/game/drawing/drawColorConstants";
 import { drawPlayPauseGlyph } from "@/game/effects/playPauseEffectUtil";
+import Rect from "@/game/types/Rect";
 import CanvasMarkerModel from "./types/CanvasMarkerModel";
 import CanvasTimeSliderPresentation from "./types/CanvasTimeSliderPresentation";
 import ItineraryEncounter from "./types/ItineraryEncounter";
@@ -26,6 +27,13 @@ const BASE_FILL = '#ffffff80';
 const GROOVE_COLOR = '#3a2518';
 
 export const TIME_SLIDER_BOTTOM_RATIO = BASE_HEIGHT_CHR + BASE_MARGIN_CHR;
+
+export function calcClosedTimeSliderRect(width:number, height:number):Rect {
+  const minimumWidthChr = 2 * BASE_MARGIN_CHR + BASE_HEIGHT_CHR + GROOVE_STROKE_CHR;
+  const unit = Math.min(height, width / minimumWidthChr);
+  const diameter = BASE_HEIGHT_CHR * unit;
+  return { x:(width - diameter) / 2, y:height - BASE_MARGIN_CHR * unit - diameter, width:diameter, height:diameter };
+}
 
 type FindEncounterHead = (characterId:string, skinId:string) => ImageBitmap|null;
 
@@ -113,15 +121,13 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, st
   headImage:ImageBitmap|null, nimbusImage:ImageBitmap, markers:CanvasMarkerModel,
   findEncounterHead:FindEncounterHead, presentation:CanvasTimeSliderPresentation, isPlaying:boolean):void {
   const { width, height } = context.canvas;
-  const minimumWidthChr = 2 * BASE_MARGIN_CHR + BASE_HEIGHT_CHR + GROOVE_STROKE_CHR;
-  const unit = Math.min(height, width / minimumWidthChr);
-  if (unit === 0) return;
+  const { x:closedLeft, y:baseTop, height:baseHeight } = calcClosedTimeSliderRect(width, height);
+  if (baseHeight === 0) return;
+  const unit = baseHeight / BASE_HEIGHT_CHR;
   const margin = BASE_MARGIN_CHR * unit;
-  const baseHeight = BASE_HEIGHT_CHR * unit;
   const baseRadius = baseHeight / 2;
-  const baseTop = height - margin - baseHeight;
   const centerY = baseTop + baseRadius;
-  const baseLeft = interpolateNumber((width - baseHeight) / 2, margin, presentation.baseWidth);
+  const baseLeft = interpolateNumber(closedLeft, margin, presentation.baseWidth);
   const baseWidth = width - 2 * baseLeft;
   const grooveStartX = presentation.baseWidth === 0 ? width / 2 : baseLeft + baseRadius;
   const grooveEndX = width - grooveStartX;

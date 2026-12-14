@@ -5,6 +5,7 @@ import Canvas from '@/components/canvas/Canvas';
 import { mouseDown, mouseMove, mouseUp, mouseWheel, playPause } from '@/game/playerEventUtil';
 import { canvasToGamePosition } from '@/game/drawing/drawUtil';
 import { findOverlayControlAtPoint } from '@/game/drawing/overlay';
+import OverlayControlId from '@/game/drawing/overlay/types/OverlayControlId';
 import { pauseGameState, updateAndDraw } from '@/game/gameUtil';
 import { cancelCanvasScrub } from '@/game/gameStateUpdateUtil';
 import styles from './LevelView.module.css';
@@ -23,6 +24,7 @@ import { DRAW_FPS_COUNTER } from '@/developer/config';
 import { updateAndDrawFps } from '@/developer/fpsUtil';
 import AddPageNoteDialog from './dialogs/AddPageNoteDialog';
 import { createPageNoteActions } from './dialogs/pageNoteActions';
+import { toggleClosedCanvasPlayback } from '../interactions/gameplay';
 
 type NoteAction = { book:BookState; piece:Piece; isNew:boolean };
 type NotePress = NoteAction & { clientX:number; clientY:number };
@@ -88,7 +90,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
   const finishBookHideRef = useRef<((completed:boolean) => void)|null>(null);
   const [noteAction, setNoteAction] = useState<NoteAction|null>(null);
   const notePressRef = useRef<NotePress|null>(null);
-  const gearPressedRef = useRef(false);
+  const overlayPressRef = useRef<OverlayControlId|null>(null);
 
   function _isInputDisabled():boolean {
     return noteAction !== null || isInputDisabled() || !acceptedGameStateRef.current
@@ -237,22 +239,23 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
     onIsPlayingChanged(isPlaying);
   }
 
-  function _updateOverlayCursor(context:CanvasRenderingContext2D) {
+  function _findPointedOverlayControl(canvas:HTMLCanvasElement, currentGameState:GameState) {
     const pointer = pointerClientPositionRef.current;
     if (!pointer || _isInputDisabled() || bookState?.isVisible
-      || acceptedGameStateRef.current?.canvasTimeSlider.state === 'Active') return;
-    const rect = context.canvas.getBoundingClientRect();
-    const canvasX = (pointer[0] - rect.left) * context.canvas.width / rect.width;
-    const canvasY = (pointer[1] - rect.top) * context.canvas.height / rect.height;
-    if (findOverlayControlAtPoint(canvasX, canvasY)) context.canvas.style.cursor = 'pointer';
+      || currentGameState.canvasTimeSlider.state === 'Active') return null;
+    const rect = canvas.getBoundingClientRect();
+    const canvasX = (pointer[0] - rect.left) * canvas.width / rect.width;
+    const canvasY = (pointer[1] - rect.top) * canvas.height / rect.height;
+    return findOverlayControlAtPoint(canvasX, canvasY, currentGameState);
   }
 
   function _updateAndDrawScene(currentGameState:GameState, context:CanvasRenderingContext2D) {
     if (!isGameDisabled()) beforeWorldFrame(currentGameState);
-    const canPreviewCharacterTimeline = canPreviewCharacterTimelineRef.current && !bookState?.isVisible && !_isInputDisabled();
+    const canPreviewCharacterTimeline = canPreviewCharacterTimelineRef.current && !bookState?.isVisible && !_isInputDisabled()
+      && _findPointedOverlayControl(context.canvas, currentGameState) !== 'playPause';
     updateAndDraw(currentGameState, context, _handleMinutesChanged, _handleIsPlayingChanged, onActiveCharacterChanged,
       onStateChanged, canPreviewCharacterTimeline);
-    _updateOverlayCursor(context);
+    if (_findPointedOverlayControl(context.canvas, currentGameState)) context.canvas.style.cursor = 'pointer';
   }
 
   function _onDraw(context:CanvasRenderingContext2D, animationFrameTimestamp:number|null) {
@@ -295,7 +298,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
   }} onMouseLeave={() => {
     pointerClientPositionRef.current = null;
     notePressRef.current = null;
-    gearPressedRef.current = false;
+    overlayPressRef.current = null;
     if (bookState) onBookMouseLeave(bookState);
   }}>
     <Canvas 
@@ -310,6 +313,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
           cancelScrubTrackingRef.current?.();
           cancelBookDragRef.current?.();
           notePressRef.current = null;
+          overlayPressRef.current = null;
           if (bookState) onBookMouseLeave(bookState);
         }
         const currentGameState = acceptedGameStateRef.current;
@@ -322,7 +326,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
         suppressScrubClickRef.current = false;
         canPreviewCharacterTimelineRef.current = false;
         notePressRef.current = null;
-        gearPressedRef.current = false;
+        overlayPressRef.current = null;
         if (cancelBookDragRef.current) return;
         if (_isInputDisabled() || acceptedGameStateRef.current?.canvasTimeSlider.state === 'Active') return;
         const rect = (e.currentTarget as HTMLCanvasElement).getBoundingClientRect();
@@ -338,9 +342,11 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
           }
           return;
         }
-        const overlayControl = findOverlayControlAtPoint(canvasX, canvasY);
-        if (overlayControl === 'gear') {
-          gearPressedRef.current = e.button === 0;
+        const currentGameState = acceptedGameStateRef.current;
+        assertNonNullable(currentGameState);
+        const overlayControl = findOverlayControlAtPoint(canvasX, canvasY, currentGameState);
+        if (overlayControl === 'gear' || overlayControl === 'playPause') {
+          if (e.button === 0) overlayPressRef.current = overlayControl;
           return;
         }
         if (overlayControl === 'book') {
@@ -362,14 +368,17 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
         }
         const press = notePressRef.current;
         notePressRef.current = null;
-        const gearPressed = gearPressedRef.current;
-        gearPressedRef.current = false;
+        const overlayPress = overlayPressRef.current;
+        overlayPressRef.current = null;
         if (_isInputDisabled() || acceptedGameStateRef.current?.canvasTimeSlider.state === 'Active') return;
         const rect = e.currentTarget.getBoundingClientRect();
         const canvasX = (e.clientX - rect.left) * e.currentTarget.width / rect.width;
         const canvasY = (e.clientY - rect.top) * e.currentTarget.height / rect.height;
-        if (gearPressed && !bookState?.isVisible && findOverlayControlAtPoint(canvasX, canvasY) === 'gear') {
-          void onReturnToTitle();
+        const currentGameState = acceptedGameStateRef.current;
+        if (overlayPress && !bookState?.isVisible && currentGameState
+          && findOverlayControlAtPoint(canvasX, canvasY, currentGameState) === overlayPress) {
+          if (overlayPress === 'gear') void onReturnToTitle();
+          else if (e.button === 0) toggleClosedCanvasPlayback(currentGameState, _handleIsPlayingChanged);
           return;
         }
         if (!press?.isNew || press.book !== bookState || !_isClickDistance(press, e.clientX, e.clientY)) return;
