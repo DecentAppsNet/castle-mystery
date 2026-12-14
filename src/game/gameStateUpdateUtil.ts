@@ -12,6 +12,7 @@ import MouseMoveEvent from "./playerEvents/types/MouseMoveEvent";
 import MouseWheelEvent from "./playerEvents/types/MouseWheelEvent";
 import { syncCameraTargetToActiveRoom, updateCamera } from "./cameraUtil";
 import {
+  clearHoverTargets,
   updateGameStateForChangeTime,
   updateGameStateForPlayPause,
   updateGameStateForMouseWheel,
@@ -56,7 +57,7 @@ function _removeExpiredEffects(gameState:GameState, metaTime:number) {
 
 function _updateCanvasTimeSlider(gameState:GameState, metaTime:number, canPreviewCharacterTimeline:boolean) {
   const { scrubCharacterId } = gameState.canvasTimeSlider;
-  if (scrubCharacterId !== null) {
+  if (gameState.canvasTimeSlider.state === 'Active' && scrubCharacterId !== null) {
     prepareCanvasTimeSlider(gameState, scrubCharacterId === gameState.activeCharacterId ? null : scrubCharacterId);
     return;
   }
@@ -66,6 +67,12 @@ function _updateCanvasTimeSlider(gameState:GameState, metaTime:number, canPrevie
     ? characters.find(character => character.id === gameState.hoveredCharacterId && isCharacterInteractive(character)) : null;
   const previewCharacterId = gameState.canvasTimeSlider.updateCharacterHover(hoveredCharacter?.id ?? null, metaTime);
   prepareCanvasTimeSlider(gameState, previewCharacterId);
+}
+
+function _activateCanvasScrub(gameState:GameState, metaTime:number, hasDrag = false) {
+  if (!gameState.canvasTimeSlider.activateScrub(gameState.time, metaTime, hasDrag)) return;
+  clearHoverTargets(gameState);
+  _pauseGameState(gameState, metaTime);
 }
 
 function _applyScrubMove(gameState:GameState, event:MouseMoveEvent, metaTime:number) {
@@ -92,6 +99,9 @@ export function updateGameState(gameState:GameState, events:PlayerEvent[], metaT
 
   // Apply current-frame player events.
   events.forEach(event => {
+    if (event.type === PlayerEventType.MOUSEMOVE && (event as MouseMoveEvent).dragCanvasX !== undefined) {
+      _activateCanvasScrub(gameState, metaTime, true);
+    }
     if (gameState.canvasTimeSlider.state === 'Active' && event.type !== PlayerEventType.MOUSEUP) {
       if (event.type === PlayerEventType.MOUSEMOVE) _applyScrubMove(gameState, event as MouseMoveEvent, metaTime);
       return;
@@ -114,6 +124,8 @@ export function updateGameState(gameState:GameState, events:PlayerEvent[], metaT
     }
   });
 
+  _activateCanvasScrub(gameState, metaTime);
+
   // Advance timeline playback and pause at its end.
   if (gameState.isPlaying) {
     const endTime = gameState.timeline.endTime;
@@ -124,8 +136,9 @@ export function updateGameState(gameState:GameState, events:PlayerEvent[], metaT
 
   // Create the frame's final snapshot, then update world state derived from it.
   gameState.timelineSnapshot = createTimelineSnapshot(gameState, gameState.time);
+  const cameraZoomAmount = gameState.canvasTimeSlider.state === 'Active' ? 0 : gameState.camera.zoomAmount;
   syncCameraTargetToActiveRoom(gameState.camera, gameState.baseRooms, gameState.timelineSnapshot.activeRoom,
-    cameraAspectRatio, metaTime, gameState.groundFloorY, TIME_SLIDER_BOTTOM_RATIO);
+    cameraAspectRatio, metaTime, gameState.groundFloorY, TIME_SLIDER_BOTTOM_RATIO, cameraZoomAmount);
   updateCamera(gameState.camera, metaTime);
   gameState.discoveryState.discoveredRoomIds.add(gameState.timelineSnapshot.activeRoom.id);
   _updateCanvasTimeSlider(gameState, metaTime, canPreviewCharacterTimeline);

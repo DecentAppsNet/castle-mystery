@@ -5,6 +5,6 @@ export { updateGameStateForChangeTime } from './changeTimeHandler';
 export { updateGameStateForPlayPause } from './playPauseHandler';
 export { updateGameStateForMouseWheel } from './mouseWheelHandler';
 export { updateGameStateForMouseDown } from './mouseDownHandler';
-export { updateGameStateForMouseMove } from './mouseMoveHandler';
+export { clearHoverTargets, updateGameStateForMouseMove } from './mouseMoveHandler';
 export { updateGameStateForNextCharacter } from './nextCharacterHandler';
 export { findHoveredItem } from './hoverStateUtil';

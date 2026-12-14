@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createGameState } from '@/game/gameUtil';
+import { calcLevelCameraRect } from '@/game/cameraUtil';
 import { cancelCanvasScrub, updateGameState } from '@/game/gameStateUpdateUtil';
 import { getCharacterHoverRect } from '@/game/drawing/characterDrawUtil';
 import { calcScalingFactorsForRect } from '@/game/drawing/drawUtil';
@@ -100,9 +101,15 @@ function _createScrubScene() {
 }
 
 describe('canvas timeline scrubbing', () => {
-  it('anchors the press and uses the steeper left-side rate in both directions', () => {
+  function _createActiveSlider(pressX:number) {
     const slider = new CanvasTimeSlider();
-    slider.startScrub('pat', 25, 100, 4_000, 100);
+    slider.armScrub('pat', pressX, 100, 100);
+    slider.activateScrub(4_000, 100, true);
+    return slider;
+  }
+
+  it('anchors the press and uses the steeper left-side rate in both directions', () => {
+    const slider = _createActiveSlider(25);
 
     expect(slider.findScrubTime(25, 0, 10_000)).toBe(4_000);
     expect(slider.findScrubTime(15, 0, 10_000)).toBe(2_400);
@@ -113,38 +120,34 @@ describe('canvas timeline scrubbing', () => {
   });
 
   it('uses the steeper right-side rate in both directions', () => {
-    const slider = new CanvasTimeSlider();
-    slider.startScrub('pat', 75, 100, 4_000, 100);
+    const slider = _createActiveSlider(75);
 
     expect(slider.findScrubTime(65, 0, 10_000)).toBe(1_600);
     expect(slider.findScrubTime(85, 0, 10_000)).toBe(6_400);
   });
 
   it('preserves the press anchor at the left canvas edge', () => {
-    const slider = new CanvasTimeSlider();
-    slider.startScrub('pat', 0, 100, 4_000, 100);
+    const slider = _createActiveSlider(0);
 
     expect(slider.findScrubTime(-10, 0, 10_000)).toBe(4_000);
     expect(slider.findScrubTime(50, 0, 10_000)).toBe(7_000);
   });
 
   it('preserves the press anchor at the right canvas edge', () => {
-    const slider = new CanvasTimeSlider();
-    slider.startScrub('pat', 100, 100, 4_000, 100);
+    const slider = _createActiveSlider(100);
 
     expect(slider.findScrubTime(110, 0, 10_000)).toBe(4_000);
     expect(slider.findScrubTime(50, 0, 10_000)).toBe(2_000);
   });
 
   it('keeps time fixed on a zero-length timeline', () => {
-    const slider = new CanvasTimeSlider();
-    slider.startScrub('pat', 25, 100, 4_000, 100);
+    const slider = _createActiveSlider(25);
 
     expect(slider.findScrubTime(0, 4_000, 4_000)).toBe(4_000);
     expect(slider.findScrubTime(100, 4_000, 4_000)).toBe(4_000);
   });
 
-  it('selects and pauses on press, then opens over the release character without seeking', () => {
+  it('selects and pauses on a quick click without activating or changing camera zoom', () => {
     const { gameState, patPoint } = _createScrubScene();
     updateGameState(gameState, [{ type:PlayerEventType.PLAY_PAUSE, isPlaying:true }], 100, 1);
     expect(gameState.isPlaying).toBe(true);
@@ -153,8 +156,8 @@ describe('canvas timeline scrubbing', () => {
     mouseDown(patPoint.x, patPoint.y, { canvasX:25, canvasWidth:100 });
     updateGameState(gameState, popPlayerEvents(), 150, 1);
 
-    expect(gameState.canvasTimeSlider.state).toBe('Active');
-    expect(gameState.canvasTimeSlider.scrubCharacterId).toBe('pat');
+    expect(gameState.canvasTimeSlider.state).not.toBe('Active');
+    expect(gameState.camera.targetZoomAmount).toBe(gameState.camera.zoomAmount);
     expect(gameState.activeCharacterId).toBe('pat');
     expect(gameState.time).toBe(4_000);
     expect(gameState.isPlaying).toBe(false);
@@ -164,9 +167,11 @@ describe('canvas timeline scrubbing', () => {
 
     mouseUp(patPoint.x, patPoint.y);
     updateGameState(gameState, popPlayerEvents(), 200, 1, undefined, true);
+    updateGameState(gameState, [], 700, 1, undefined, true);
 
     expect(gameState.canvasTimeSlider.state).toBe('Open');
     expect(gameState.canvasTimeSlider.scrubCharacterId).toBeNull();
+    expect(gameState.camera.targetZoomAmount).toBe(gameState.camera.zoomAmount);
     expect(gameState.time).toBe(4_000);
     expect(gameState.isPlaying).toBe(false);
   });
@@ -202,11 +207,51 @@ describe('canvas timeline scrubbing', () => {
     expect(gameState.time).toBe(4_000);
   });
 
+  it.each(['release', 'cancel'])('restores the player zoom after scrub %s', exit => {
+    const { gameState, patPoint } = _createScrubScene();
+    const { camera, baseRooms, groundFloorY } = gameState;
+    const aspectRatio = 1;
+    camera.zoomAmount = .5;
+    updateGameState(gameState, [], 100, aspectRatio);
+    const previousTarget = camera.targetRect;
+    updateGameState(gameState, [], 100 + camera.moveDuration, aspectRatio);
+
+    mouseDown(patPoint.x, patPoint.y, { canvasX:25, canvasWidth:100 });
+    updateGameState(gameState, popPlayerEvents(), 600, aspectRatio);
+    updateGameState(gameState, [], 899, aspectRatio);
+    expect(gameState.canvasTimeSlider.state).not.toBe('Active');
+    expect(camera.targetZoomAmount).toBe(.5);
+
+    updateGameState(gameState, [], 900, aspectRatio);
+    expect(gameState.canvasTimeSlider.state).toBe('Active');
+    updateGameState(gameState, [], 900 + camera.moveDuration, aspectRatio);
+    expect(gameState.canvasTimeSlider.state).toBe('Active');
+    expect(camera.currentRect).toEqual(calcLevelCameraRect(baseRooms, aspectRatio, groundFloorY));
+    expect(camera.currentZoomAmount).toBe(0);
+    expect(camera.zoomAmount).toBe(.5);
+
+    if (exit === 'release') mouseUp(0, 0, true);
+    else {
+      const clock = vi.spyOn(performance, 'now');
+      try {
+        clock.mockReturnValue(1_600);
+        cancelCanvasScrub(gameState);
+      } finally {
+        clock.mockRestore();
+      }
+    }
+    updateGameState(gameState, popPlayerEvents(), 1_600, aspectRatio);
+    updateGameState(gameState, [], 1_600 + camera.moveDuration, aspectRatio);
+    expect(camera.currentZoomAmount).toBe(.5);
+    expect(camera.currentRect).toEqual(previousTarget);
+  });
+
   it('accepts drag updates but ignores competing input and hover while active', () => {
     const { gameState, patPoint } = _createScrubScene();
     gameState.camera.zoomAmount = .5;
     mouseMove(patPoint.x, patPoint.y);
     mouseDown(patPoint.x, patPoint.y, { canvasX:25, canvasWidth:100 });
+    mouseMove(patPoint.x, patPoint.y, 30);
     nextCharacter();
     mouseWheel(-1);
     mouseDown(patPoint.x, patPoint.y, { canvasX:40, canvasWidth:100 });
@@ -229,6 +274,7 @@ describe('canvas timeline scrubbing', () => {
     mouseWheel(-1);
     playPause(true);
     mouseDown(patPoint.x, patPoint.y, { canvasX:25, canvasWidth:100 });
+    mouseMove(patPoint.x, patPoint.y, 25);
     mouseWheel(1);
     playPause(false);
     mouseUp(patPoint.x, patPoint.y);
@@ -269,9 +315,22 @@ describe('canvas timeline scrubbing', () => {
     expect(gameState.time).toBe(4_000);
   });
 
+  it('does not activate an armed press after cancellation', () => {
+    const { gameState, patPoint } = _createScrubScene();
+    mouseDown(patPoint.x, patPoint.y, { canvasX:25, canvasWidth:100 });
+    updateGameState(gameState, popPlayerEvents(), 0, 1);
+    cancelCanvasScrub(gameState);
+    updateGameState(gameState, [], performance.now() + 1_000, 1);
+
+    expect(gameState.activeCharacterId).toBe('pat');
+    expect(gameState.canvasTimeSlider.state).toBe('Closed');
+    expect(gameState.camera.targetZoomAmount).toBe(gameState.camera.zoomAmount);
+  });
+
   it('clears an active scrub without a frame and accepts a fresh press afterward', () => {
     const { gameState, patPoint } = _createScrubScene();
     mouseDown(patPoint.x, patPoint.y, { canvasX:25, canvasWidth:100 });
+    mouseMove(patPoint.x, patPoint.y, 26);
     updateGameState(gameState, popPlayerEvents(), 0, 1);
     expect(gameState.canvasTimeSlider.state).toBe('Active');
 
@@ -280,6 +339,7 @@ describe('canvas timeline scrubbing', () => {
     expect(gameState.canvasTimeSlider.scrubCharacterId).toBeNull();
 
     mouseDown(patPoint.x, patPoint.y, { canvasX:25, canvasWidth:100 });
+    mouseMove(patPoint.x, patPoint.y, 26);
     updateGameState(gameState, popPlayerEvents(), performance.now(), 1);
     expect(gameState.canvasTimeSlider.state).toBe('Active');
   });

@@ -6,6 +6,8 @@ import { assert } from 'decent-portal';
 import CanvasTimeSliderPresentation from './types/CanvasTimeSliderPresentation';
 import CanvasTimeSliderState from './types/CanvasTimeSliderState';
 
+const SCRUB_HOLD_MSECS = 300;
+
 const DESTINATIONS = {
   Closed:{ fullSpanMsecs:1_000, values:{ baseWidth:0, playPauseOpacity:1, timelineDetailOpacity:0, nimbusOpacity:0 } },
   Open:{ fullSpanMsecs:200, values:{ baseWidth:1, playPauseOpacity:0, timelineDetailOpacity:1, nimbusOpacity:0 } },
@@ -22,7 +24,7 @@ export default class CanvasTimeSlider {
   #from:CanvasTimeSliderPresentation = DESTINATIONS.Closed.values;
   #startedAt:number|null = null;
   #previewCharacterId:string|null = null;
-  #scrub:{ characterId:string, pressX:number, canvasWidth:number, pressTime:number }|null = null;
+  #scrub:{ characterId:string, pressX:number, canvasWidth:number, pressedAt:number, anchorTime:number|null }|null = null;
 
   get scrubCharacterId():string|null {
     return this.#scrub?.characterId ?? null;
@@ -60,21 +62,28 @@ export default class CanvasTimeSlider {
     return this.#previewCharacterId;
   }
 
-  startScrub(characterId:string, canvasX:number, canvasWidth:number, time:number, metaTime:number):void {
+  armScrub(characterId:string, canvasX:number, canvasWidth:number, metaTime:number):void {
     assert(canvasWidth > 0);
-    this.#scrub = { characterId, pressX:clamp(canvasX, 0, canvasWidth), canvasWidth, pressTime:time };
-    this.#previewCharacterId = characterId;
+    this.#scrub = { characterId, pressX:clamp(canvasX, 0, canvasWidth), canvasWidth, pressedAt:metaTime, anchorTime:null };
+  }
+
+  activateScrub(time:number, metaTime:number, hasDrag = false):boolean {
+    if (this.#scrub === null || this.#state === 'Active') return false;
+    if (!hasDrag && metaTime - this.#scrub.pressedAt < SCRUB_HOLD_MSECS) return false;
+    this.#scrub.anchorTime = time;
+    this.#previewCharacterId = this.#scrub.characterId;
     this.setState('Active', metaTime);
+    return true;
   }
 
   findScrubTime(canvasX:number, startTime:number, endTime:number):number|null {
-    if (this.#scrub === null) return null;
-    const { pressX, canvasWidth, pressTime } = this.#scrub;
+    if (this.#scrub?.anchorTime == null) return null;
+    const { pressX, canvasWidth, anchorTime } = this.#scrub;
     const clampedX = clamp(canvasX, 0, canvasWidth);
-    const leftRate = pressX > 0 ? (pressTime - startTime) / pressX : 0;
+    const leftRate = pressX > 0 ? (anchorTime - startTime) / pressX : 0;
     const rightWidth = canvasWidth - pressX;
-    const rightRate = rightWidth > 0 ? (endTime - pressTime) / rightWidth : 0;
-    const time = pressTime + (clampedX - pressX) * Math.max(leftRate, rightRate);
+    const rightRate = rightWidth > 0 ? (endTime - anchorTime) / rightWidth : 0;
+    const time = anchorTime + (clampedX - pressX) * Math.max(leftRate, rightRate);
     return clamp(time, startTime, endTime);
   }
 

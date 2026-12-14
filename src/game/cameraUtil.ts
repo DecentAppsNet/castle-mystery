@@ -84,6 +84,7 @@ export function createCamera(initialRect:Rect):Camera {
     startRect:_duplicateRect(initialRect),
     currentZoomAmount:1,
     startZoomAmount:1,
+    targetZoomAmount:1,
     trackedRoomId:null,
     aspectRatio:NaN,
     zoomAmount:1,
@@ -110,24 +111,29 @@ export function calcLevelCameraRect(rooms:Room[], aspectRatio:number, groundFloo
 }
 
 function _findTargetCameraRect(rooms:Room[], activeRoom:Room, aspectRatio:number,
-  zoomAmount:number, groundFloorY:number, bottomRatio:number):{ roomId:string, rect:Rect } {
+  zoomAmount:number, groundFloorY:number, bottomRatio:number):{ roomId:string|null, rect:Rect } {
   const levelCameraRect = calcLevelCameraRect(rooms, aspectRatio, groundFloorY);
+  if (zoomAmount === 0) return { roomId:null, rect:levelCameraRect };
   const focusedRect = calcRoomCameraRect(activeRoom, rooms, aspectRatio, groundFloorY, bottomRatio);
   return {
     roomId:activeRoom.id,
-    rect:_interpolateRect(levelCameraRect, focusedRect, clamp(zoomAmount, 0, 1))
+    rect:_interpolateRect(levelCameraRect, focusedRect, zoomAmount)
   };
 }
 
 export function syncCameraTargetToActiveRoom(camera:Camera, rooms:Room[], activeRoom:Room,
-  aspectRatio:number, metaTime:number, groundFloorY:number = Infinity, bottomRatio:number = 0) {
-  const target = _findTargetCameraRect(rooms, activeRoom, aspectRatio, camera.zoomAmount, groundFloorY, bottomRatio);
+  aspectRatio:number, metaTime:number, groundFloorY:number = Infinity, bottomRatio:number = 0,
+  zoomAmount:number = camera.zoomAmount) {
+  const targetZoomAmount = clamp(zoomAmount, 0, 1);
+  const target = _findTargetCameraRect(rooms, activeRoom, aspectRatio, targetZoomAmount, groundFloorY, bottomRatio);
   if (camera.trackedRoomId === target.roomId
+    && camera.targetZoomAmount === targetZoomAmount
     && Math.abs(camera.aspectRatio - aspectRatio) <= CAMERA_EPSILON
     && _rectsMatch(camera.targetRect, target.rect)) return;
 
   camera.startRect = _duplicateRect(camera.currentRect);
   camera.startZoomAmount = camera.currentZoomAmount;
+  camera.targetZoomAmount = targetZoomAmount;
   camera.targetRect = _duplicateRect(target.rect);
   camera.trackedRoomId = target.roomId;
   camera.aspectRatio = aspectRatio;
@@ -136,7 +142,7 @@ export function syncCameraTargetToActiveRoom(camera:Camera, rooms:Room[], active
   camera.isMoving = !_rectsMatch(camera.currentRect, camera.targetRect);
   if (!camera.isMoving) {
     camera.currentRect = _duplicateRect(camera.targetRect);
-    camera.currentZoomAmount = camera.zoomAmount;
+    camera.currentZoomAmount = camera.targetZoomAmount;
   }
 }
 
@@ -145,8 +151,8 @@ export function updateCamera(camera:Camera, metaTime:number) {
   if (camera.moveDuration <= 0 || metaTime >= camera.moveStartTime + camera.moveDuration) {
     camera.currentRect = _duplicateRect(camera.targetRect);
     camera.startRect = _duplicateRect(camera.targetRect);
-    camera.currentZoomAmount = camera.zoomAmount;
-    camera.startZoomAmount = camera.zoomAmount;
+    camera.currentZoomAmount = camera.targetZoomAmount;
+    camera.startZoomAmount = camera.targetZoomAmount;
     camera.isMoving = false;
     return;
   }
@@ -154,5 +160,5 @@ export function updateCamera(camera:Camera, metaTime:number) {
   const amount = clamp((metaTime - camera.moveStartTime) / camera.moveDuration, 0, 1);
   const easedAmount = _easeInOutCubic(amount);
   camera.currentRect = _interpolateRect(camera.startRect, camera.targetRect, easedAmount);
-  camera.currentZoomAmount = interpolateNumber(camera.startZoomAmount, camera.zoomAmount, easedAmount);
+  camera.currentZoomAmount = interpolateNumber(camera.startZoomAmount, camera.targetZoomAmount, easedAmount);
 }

@@ -6,6 +6,7 @@ type Camera = {
   startRect:Rect,
   currentZoomAmount:number,
   startZoomAmount:number,
+  targetZoomAmount:number,
   trackedRoomId:string|null,
   aspectRatio:number,
   zoomAmount:number,
