@@ -25,6 +25,7 @@ import { removeExpiredCharacterMetaTimeEffects, removeExpiredMetaTimeEffects } f
 import { createPauseEffect } from "./effects/playPauseEffectUtil";
 import { prepareCanvasTimeSlider, TIME_SLIDER_BOTTOM_RATIO } from "./drawing/overlay";
 import { isCharacterInteractive } from "./interactivityUtil";
+import { discardCanvasScrubEvents } from "./playerEventUtil";
 
 function _pauseGameState(gameState:GameState, metaTime:number) {
   const wasPlaying = gameState.isPlaying;
@@ -38,6 +39,14 @@ function _pauseGameState(gameState:GameState, metaTime:number) {
 export function pauseGameState(gameState:GameState, onStateChanged?:(gameState:GameState) => void) {
   _pauseGameState(gameState, findMetaTimeNow());
   onStateChanged?.(gameState);
+}
+
+/** Ends a scrub when the input lifecycle cannot wait for another frame. */
+export function cancelCanvasScrub(gameState:GameState) {
+  discardCanvasScrubEvents();
+  if (gameState.canvasTimeSlider.scrubCharacterId === null) return;
+  gameState.canvasTimeSlider.finishScrub();
+  gameState.canvasTimeSlider.updateCharacterHover(null, findMetaTimeNow());
 }
 
 function _removeExpiredEffects(gameState:GameState, metaTime:number) {
@@ -66,9 +75,13 @@ function _applyScrubMove(gameState:GameState, event:MouseMoveEvent, metaTime:num
   if (time !== null) updateGameStateForChangeTime(gameState, { type:PlayerEventType.CHANGE_TIME, time }, metaTime);
 }
 
-function _finishScrub(gameState:GameState, event:MouseMoveEvent) {
+function _finishScrub(gameState:GameState, event:MouseMoveEvent, metaTime:number) {
   if (gameState.canvasTimeSlider.scrubCharacterId === null) return;
   gameState.canvasTimeSlider.finishScrub();
+  if (event.outsideCanvas) {
+    gameState.canvasTimeSlider.updateCharacterHover(null, metaTime);
+    return;
+  }
   gameState.timelineSnapshot = createTimelineSnapshot(gameState, gameState.time);
   updateGameStateForMouseMove(gameState, gameState.timelineSnapshot.characters, event);
 }
@@ -88,10 +101,13 @@ export function updateGameState(gameState:GameState, events:PlayerEvent[], metaT
       case PlayerEventType.PLAY_PAUSE: updateGameStateForPlayPause(gameState, event as PlayPauseEvent, metaTime); break;
       case PlayerEventType.MOUSEDOWN: updateGameStateForMouseDown(gameState, snapshotCharacters, event as MouseDownEvent, metaTime); break;
       case PlayerEventType.MOUSEMOVE:
-        updateGameStateForMouseMove(gameState, snapshotCharacters, event as MouseMoveEvent);
+        if (!(event as MouseMoveEvent).outsideCanvas) updateGameStateForMouseMove(gameState, snapshotCharacters, event as MouseMoveEvent);
         _applyScrubMove(gameState, event as MouseMoveEvent, metaTime);
         break;
-      case PlayerEventType.MOUSEUP: _finishScrub(gameState, event as MouseMoveEvent); break;
+      case PlayerEventType.MOUSEUP:
+        _finishScrub(gameState, event as MouseMoveEvent, metaTime);
+        if ((event as MouseMoveEvent).outsideCanvas) canPreviewCharacterTimeline = false;
+        break;
       case PlayerEventType.MOUSEWHEEL: updateGameStateForMouseWheel(gameState, event as MouseWheelEvent); break;
       default: botch();
     }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createGameState } from '@/game/gameUtil';
-import { updateGameState } from '@/game/gameStateUpdateUtil';
+import { cancelCanvasScrub, updateGameState } from '@/game/gameStateUpdateUtil';
 import { getCharacterHoverRect } from '@/game/drawing/characterDrawUtil';
 import { calcScalingFactorsForRect } from '@/game/drawing/drawUtil';
 import { mouseDown, mouseMove, mouseUp, popPlayerEvents } from '@/game/playerEventUtil';
@@ -200,5 +200,46 @@ describe('canvas timeline scrubbing', () => {
     expect(gameState.hoveredCharacterId).toBe('pat');
     expect(gameState.canvasTimeSlider.state).toBe('Closed');
     expect(gameState.time).toBe(4_000);
+  });
+
+  it('applies off-canvas drag before release without using stale character hover', () => {
+    const { gameState, patPoint } = _createScrubScene();
+    mouseMove(patPoint.x, patPoint.y);
+    mouseDown(patPoint.x, patPoint.y, { canvasX:25, canvasWidth:100 });
+    mouseMove(0, 0, 110, true);
+    mouseUp(patPoint.x, patPoint.y, true);
+    updateGameState(gameState, popPlayerEvents(), 100, 1, undefined, true);
+
+    expect(gameState.hoveredCharacterId).toBe('pat');
+    expect(gameState.canvasTimeSlider.state).toBe('Closed');
+    expect(gameState.canvasTimeSlider.scrubCharacterId).toBeNull();
+    expect(gameState.time).toBe(10_000);
+  });
+
+  it('discards a queued scrub press when canceled before the frame', () => {
+    const { gameState, patPoint } = _createScrubScene();
+    mouseDown(patPoint.x, patPoint.y, { canvasX:25, canvasWidth:100 });
+    mouseMove(0, 0, 110, true);
+    cancelCanvasScrub(gameState);
+    updateGameState(gameState, popPlayerEvents(), 100, 1);
+
+    expect(gameState.activeCharacterId).toBe('sam');
+    expect(gameState.canvasTimeSlider.state).toBe('Closed');
+    expect(gameState.time).toBe(4_000);
+  });
+
+  it('clears an active scrub without a frame and accepts a fresh press afterward', () => {
+    const { gameState, patPoint } = _createScrubScene();
+    mouseDown(patPoint.x, patPoint.y, { canvasX:25, canvasWidth:100 });
+    updateGameState(gameState, popPlayerEvents(), 0, 1);
+    expect(gameState.canvasTimeSlider.state).toBe('Active');
+
+    cancelCanvasScrub(gameState);
+    expect(gameState.canvasTimeSlider.state).toBe('Closed');
+    expect(gameState.canvasTimeSlider.scrubCharacterId).toBeNull();
+
+    mouseDown(patPoint.x, patPoint.y, { canvasX:25, canvasWidth:100 });
+    updateGameState(gameState, popPlayerEvents(), performance.now(), 1);
+    expect(gameState.canvasTimeSlider.state).toBe('Active');
   });
 });

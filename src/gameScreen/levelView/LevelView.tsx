@@ -6,6 +6,7 @@ import { mouseDown, mouseMove, mouseUp, mouseWheel, playPause } from '@/game/pla
 import { canvasToGamePosition } from '@/game/drawing/drawUtil';
 import { findOverlayControlAtPoint } from '@/game/drawing/overlay';
 import { pauseGameState, updateAndDraw } from '@/game/gameUtil';
+import { cancelCanvasScrub } from '@/game/gameStateUpdateUtil';
 import styles from './LevelView.module.css';
 import GameState from '@/game/types/GameState';
 import { drawCurtainOverlay, isCurtainVisible } from './curtains';
@@ -80,6 +81,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
   const startupHandoffRef = useRef<InitialClosedFrameHandoff>({ drawnAt:null, hasAnnounced:false });
   const pointerClientPositionRef = useRef<readonly [number, number]|null>(null);
   const canPreviewCharacterTimelineRef = useRef(false);
+  const cancelScrubTrackingRef = useRef<(() => void)|null>(null);
   const cancelBookDragRef = useRef<(() => void)|null>(null);
   const draggedBookRef = useRef<BookState|null>(null);
   const finishBookHideRef = useRef<((completed:boolean) => void)|null>(null);
@@ -102,6 +104,10 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
 
   useLayoutEffect(_cancelInvalidBookDrag);
   useLayoutEffect(() => () => cancelBookDragRef.current?.(), []);
+  useLayoutEffect(() => () => {
+    cancelScrubTrackingRef.current?.();
+    if (gameState) cancelCanvasScrub(gameState);
+  }, [gameState]);
 
   useImperativeHandle(ref, () => ({ close:async (hideBookFirst = false) => {
     if (hideBookFirst && bookState?.isVisible) {
@@ -184,6 +190,41 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
     window.addEventListener('resize', _cancel, { signal:listeners.signal });
   }
 
+  function _startScrubTracking(canvas:HTMLCanvasElement, trackedState:GameState) {
+    const listeners = new AbortController();
+    const options = { capture:true, signal:listeners.signal };
+
+    function _stop() {
+      listeners.abort();
+      cancelScrubTrackingRef.current = null;
+    }
+
+    function _cancel() {
+      _stop();
+      canPreviewCharacterTimelineRef.current = false;
+      cancelCanvasScrub(trackedState);
+    }
+
+    window.addEventListener('mousemove', event => {
+      if ((event.buttons & 1) === 0) return _cancel();
+      if (event.target !== canvas) mouseMove(0, 0, event.clientX - canvas.getBoundingClientRect().left, true);
+    }, options);
+    window.addEventListener('mouseup', event => {
+      if (event.button !== 0) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      const inside = event.target === canvas && x >= 0 && x < rect.width && y >= 0 && y < rect.height;
+      canPreviewCharacterTimelineRef.current = inside && event.buttons === 0;
+      if (inside) mouseUp(...canvasToGamePosition(Math.round(x), Math.round(y), trackedState.scalingFactors));
+      else mouseUp(0, 0, true);
+      _stop();
+    }, options);
+    window.addEventListener('blur', _cancel, options);
+    window.addEventListener('pointercancel', event => { if (event.pointerType === 'mouse') _cancel(); }, options);
+    cancelScrubTrackingRef.current = _cancel;
+  }
+
   function _handleMinutesChanged(minutes:number) {
     if (isGameDisabled()) return;
     onMinutesChanged(minutes);
@@ -263,6 +304,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
       onPageViewingChange={(isViewingPage) => {
         if (!isViewingPage) {
           canPreviewCharacterTimelineRef.current = false;
+          cancelScrubTrackingRef.current?.();
           cancelBookDragRef.current?.();
           notePressRef.current = null;
           if (bookState) onBookMouseLeave(bookState);
@@ -305,7 +347,9 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
         const y = Math.round(e.clientY - rect.top);
         assertNonNullable(acceptedGameStateRef.current);
         const [gameX, gameY] = canvasToGamePosition(x, y, acceptedGameStateRef.current.scalingFactors);
-        mouseDown(gameX, gameY, e.button === 0 ? { canvasX:e.clientX - rect.left, canvasWidth:rect.width } : undefined);
+        const startsTracking = e.button === 0 && !cancelScrubTrackingRef.current && rect.width > 0;
+        if (startsTracking) _startScrubTracking(e.currentTarget, acceptedGameStateRef.current);
+        mouseDown(gameX, gameY, startsTracking ? { canvasX:e.clientX - rect.left, canvasWidth:rect.width } : undefined);
       }}
       onClick={(e) => {
         const press = notePressRef.current;
@@ -329,13 +373,8 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
         if (cancelBookDragRef.current) return;
         if (_isInputDisabled()) return;
         const currentGameState = acceptedGameStateRef.current;
-        if (!currentGameState) return;
+        if (!currentGameState || !bookState?.isVisible) return;
         const rect = e.currentTarget.getBoundingClientRect();
-        if (!bookState?.isVisible) {
-          if (e.button === 0) mouseUp(...canvasToGamePosition(Math.round(e.clientX - rect.left),
-            Math.round(e.clientY - rect.top), currentGameState.scalingFactors));
-          return;
-        }
         const canvasX = (e.clientX - rect.left) * e.currentTarget.width / rect.width;
         const canvasY = (e.clientY - rect.top) * e.currentTarget.height / rect.height;
         onBookMouseUp(canvasX, canvasY, findMetaTimeNow(), bookState, onBookInteractionCommitted);
@@ -358,7 +397,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
         assertNonNullable(acceptedGameStateRef.current);
         const [gameX, gameY] = canvasToGamePosition(x, y, acceptedGameStateRef.current.scalingFactors);
         canPreviewCharacterTimelineRef.current = e.buttons === 0;
-        mouseMove(gameX, gameY, (e.buttons & 1) !== 0 ? e.clientX - rect.left : undefined);
+        mouseMove(gameX, gameY, cancelScrubTrackingRef.current && (e.buttons & 1) !== 0 ? e.clientX - rect.left : undefined);
       }}
       onWheel={(e) => {
         if (_isInputDisabled()) return;

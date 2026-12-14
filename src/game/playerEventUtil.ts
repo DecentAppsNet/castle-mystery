@@ -45,15 +45,21 @@ export function mouseDown(x:number, y:number, scrubAnchor?:MouseDownEvent['scrub
   thePlayerEvents.push(event);
 }
 
-export function mouseMove(x:number, y:number, dragCanvasX?:number) {
-  const event:MouseMoveEvent = {type:PlayerEventType.MOUSEMOVE, x, y, dragCanvasX};
+export function mouseMove(x:number, y:number, dragCanvasX?:number, outsideCanvas = false) {
+  const event:MouseMoveEvent = {type:PlayerEventType.MOUSEMOVE, x, y, dragCanvasX, outsideCanvas};
   if (thePlayerEvents.at(-1)?.type === event.type) thePlayerEvents[thePlayerEvents.length - 1] = event;
   else thePlayerEvents.push(event);
 }
 
-export function mouseUp(x:number, y:number) {
-  const event:MouseMoveEvent = {type:PlayerEventType.MOUSEUP, x, y};
+export function mouseUp(x:number, y:number, outsideCanvas = false) {
+  const event:MouseMoveEvent = {type:PlayerEventType.MOUSEUP, x, y, outsideCanvas};
   thePlayerEvents.push(event);
+}
+
+export function discardCanvasScrubEvents() {
+  thePlayerEvents = thePlayerEvents.filter(event => !(event.type === PlayerEventType.MOUSEUP
+    || (event.type === PlayerEventType.MOUSEDOWN && (event as MouseDownEvent).scrubAnchor)
+    || (event.type === PlayerEventType.MOUSEMOVE && (event as MouseMoveEvent).dragCanvasX !== undefined)));
 }
 
 export function mouseWheel(deltaY:number) {
