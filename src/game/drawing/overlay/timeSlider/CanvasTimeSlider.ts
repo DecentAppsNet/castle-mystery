@@ -1,7 +1,7 @@
 /* This file models canvas time slider state and presentation transitions.
    If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
-import { interpolateNumber } from '@/common/numberUtil';
+import { clamp, interpolateNumber } from '@/common/numberUtil';
 import { assert } from 'decent-portal';
 import CanvasTimeSliderPresentation from './types/CanvasTimeSliderPresentation';
 import CanvasTimeSliderState from './types/CanvasTimeSliderState';
@@ -22,6 +22,11 @@ export default class CanvasTimeSlider {
   #from:CanvasTimeSliderPresentation = DESTINATIONS.Closed.values;
   #startedAt:number|null = null;
   #previewCharacterId:string|null = null;
+  #scrub:{ characterId:string, pressX:number, canvasWidth:number, pressTime:number }|null = null;
+
+  get scrubCharacterId():string|null {
+    return this.#scrub?.characterId ?? null;
+  }
 
   get state():CanvasTimeSliderState {
     return this.#state;
@@ -53,5 +58,27 @@ export default class CanvasTimeSlider {
     if (characterId !== null) this.#previewCharacterId = characterId;
     else if (this.#previewCharacterId !== null && this.sample(metaTime).timelineDetailOpacity === 0) this.#previewCharacterId = null;
     return this.#previewCharacterId;
+  }
+
+  startScrub(characterId:string, canvasX:number, canvasWidth:number, time:number, metaTime:number):void {
+    assert(canvasWidth > 0);
+    this.#scrub = { characterId, pressX:clamp(canvasX, 0, canvasWidth), canvasWidth, pressTime:time };
+    this.#previewCharacterId = characterId;
+    this.setState('Active', metaTime);
+  }
+
+  findScrubTime(canvasX:number, startTime:number, endTime:number):number|null {
+    if (this.#scrub === null) return null;
+    const { pressX, canvasWidth, pressTime } = this.#scrub;
+    const clampedX = clamp(canvasX, 0, canvasWidth);
+    const leftRate = pressX > 0 ? (pressTime - startTime) / pressX : 0;
+    const rightWidth = canvasWidth - pressX;
+    const rightRate = rightWidth > 0 ? (endTime - pressTime) / rightWidth : 0;
+    const time = pressTime + (clampedX - pressX) * Math.max(leftRate, rightRate);
+    return clamp(time, startTime, endTime);
+  }
+
+  finishScrub():void {
+    this.#scrub = null;
   }
 }

@@ -40,14 +40,20 @@ export function nextCharacter() {
   _replaceOrAddEventOfType(thePlayerEvents, event);
 }
 
-export function mouseDown(x:number, y:number) {
-  const event:MouseDownEvent = {type:PlayerEventType.MOUSEDOWN, x, y};
-  _replaceOrAddEventOfType(thePlayerEvents, event);
+export function mouseDown(x:number, y:number, scrubAnchor?:MouseDownEvent['scrubAnchor']) {
+  const event:MouseDownEvent = {type:PlayerEventType.MOUSEDOWN, x, y, scrubAnchor};
+  thePlayerEvents.push(event);
 }
 
-export function mouseMove(x:number, y:number) {
-  const event:MouseMoveEvent = {type:PlayerEventType.MOUSEMOVE, x, y};
-  _replaceOrAddEventOfType(thePlayerEvents, event);
+export function mouseMove(x:number, y:number, dragCanvasX?:number) {
+  const event:MouseMoveEvent = {type:PlayerEventType.MOUSEMOVE, x, y, dragCanvasX};
+  if (thePlayerEvents.at(-1)?.type === event.type) thePlayerEvents[thePlayerEvents.length - 1] = event;
+  else thePlayerEvents.push(event);
+}
+
+export function mouseUp(x:number, y:number) {
+  const event:MouseMoveEvent = {type:PlayerEventType.MOUSEUP, x, y};
+  thePlayerEvents.push(event);
 }
 
 export function mouseWheel(deltaY:number) {

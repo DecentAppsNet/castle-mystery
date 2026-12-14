@@ -2,7 +2,7 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type
 import { assertNonNullable } from 'decent-portal';
 
 import Canvas from '@/components/canvas/Canvas';
-import { mouseDown, mouseMove, mouseWheel, playPause } from '@/game/playerEventUtil';
+import { mouseDown, mouseMove, mouseUp, mouseWheel, playPause } from '@/game/playerEventUtil';
 import { canvasToGamePosition } from '@/game/drawing/drawUtil';
 import { findOverlayControlAtPoint } from '@/game/drawing/overlay';
 import { pauseGameState, updateAndDraw } from '@/game/gameUtil';
@@ -305,7 +305,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
         const y = Math.round(e.clientY - rect.top);
         assertNonNullable(acceptedGameStateRef.current);
         const [gameX, gameY] = canvasToGamePosition(x, y, acceptedGameStateRef.current.scalingFactors);
-        mouseDown(gameX, gameY);
+        mouseDown(gameX, gameY, e.button === 0 ? { canvasX:e.clientX - rect.left, canvasWidth:rect.width } : undefined);
       }}
       onClick={(e) => {
         const press = notePressRef.current;
@@ -329,8 +329,13 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
         if (cancelBookDragRef.current) return;
         if (_isInputDisabled()) return;
         const currentGameState = acceptedGameStateRef.current;
-        if (!currentGameState || !bookState?.isVisible) return;
+        if (!currentGameState) return;
         const rect = e.currentTarget.getBoundingClientRect();
+        if (!bookState?.isVisible) {
+          if (e.button === 0) mouseUp(...canvasToGamePosition(Math.round(e.clientX - rect.left),
+            Math.round(e.clientY - rect.top), currentGameState.scalingFactors));
+          return;
+        }
         const canvasX = (e.clientX - rect.left) * e.currentTarget.width / rect.width;
         const canvasY = (e.clientY - rect.top) * e.currentTarget.height / rect.height;
         onBookMouseUp(canvasX, canvasY, findMetaTimeNow(), bookState, onBookInteractionCommitted);
@@ -353,7 +358,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
         assertNonNullable(acceptedGameStateRef.current);
         const [gameX, gameY] = canvasToGamePosition(x, y, acceptedGameStateRef.current.scalingFactors);
         canPreviewCharacterTimelineRef.current = e.buttons === 0;
-        mouseMove(gameX, gameY);
+        mouseMove(gameX, gameY, (e.buttons & 1) !== 0 ? e.clientX - rect.left : undefined);
       }}
       onWheel={(e) => {
         if (_isInputDisabled()) return;

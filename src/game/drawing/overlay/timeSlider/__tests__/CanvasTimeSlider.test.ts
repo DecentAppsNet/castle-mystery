@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createGameState } from '@/game/gameUtil';
 import { updateGameState } from '@/game/gameStateUpdateUtil';
-import { loadValidLevelForTest } from '@/levelLoading/__tests__/testLevelUtil';
+import { getCharacterHoverRect } from '@/game/drawing/characterDrawUtil';
+import { calcScalingFactorsForRect } from '@/game/drawing/drawUtil';
+import { mouseDown, mouseMove, mouseUp, popPlayerEvents } from '@/game/playerEventUtil';
+import PlayerEventType from '@/game/playerEvents/types/PlayerEventType';
+import { loadValidLevelForTest, replaceSection } from '@/levelLoading/__tests__/testLevelUtil';
 import cyclingText from '@/game/__tests__/fixtures/character-cycling.md?raw';
 import { CanvasTimeSlider, getPreparedCanvasTimeSlider } from '..';
 
@@ -82,5 +86,119 @@ describe('CanvasTimeSlider', () => {
 
     updateGameState(gameState, [], 2_200, 1);
     expect(getPreparedCanvasTimeSlider(gameState)).not.toBe(preview);
+  });
+});
+
+function _createScrubScene() {
+  const text = replaceSection(cyclingText, 'itinerary', ['0:00:00 Sam waits 10']);
+  const level = loadValidLevelForTest(text);
+  const gameState = createGameState({ ...level, initialTime:4_000 });
+  gameState.scalingFactors = calcScalingFactorsForRect({ x:0, y:0, width:100, height:100 }, 1000, 1000);
+  const pat = gameState.timelineSnapshot.characters.find(character => character.id === 'pat')!;
+  const rect = getCharacterHoverRect(pat, pat.position, gameState.scalingFactors, gameState.time, gameState.imageSet);
+  return { gameState, patPoint:{ x:rect.x + rect.width / 2, y:rect.y + rect.height / 2 } };
+}
+
+describe('canvas timeline scrubbing', () => {
+  it('anchors the press and uses the steeper left-side rate in both directions', () => {
+    const slider = new CanvasTimeSlider();
+    slider.startScrub('pat', 25, 100, 4_000, 100);
+
+    expect(slider.findScrubTime(25, 0, 10_000)).toBe(4_000);
+    expect(slider.findScrubTime(15, 0, 10_000)).toBe(2_400);
+    expect(slider.findScrubTime(35, 0, 10_000)).toBe(5_600);
+    expect(slider.findScrubTime(70, 0, 10_000)).toBe(10_000);
+    expect(slider.findScrubTime(-10, 0, 10_000)).toBe(0);
+    expect(slider.findScrubTime(110, 0, 10_000)).toBe(10_000);
+  });
+
+  it('uses the steeper right-side rate in both directions', () => {
+    const slider = new CanvasTimeSlider();
+    slider.startScrub('pat', 75, 100, 4_000, 100);
+
+    expect(slider.findScrubTime(65, 0, 10_000)).toBe(1_600);
+    expect(slider.findScrubTime(85, 0, 10_000)).toBe(6_400);
+  });
+
+  it('preserves the press anchor at the left canvas edge', () => {
+    const slider = new CanvasTimeSlider();
+    slider.startScrub('pat', 0, 100, 4_000, 100);
+
+    expect(slider.findScrubTime(-10, 0, 10_000)).toBe(4_000);
+    expect(slider.findScrubTime(50, 0, 10_000)).toBe(7_000);
+  });
+
+  it('preserves the press anchor at the right canvas edge', () => {
+    const slider = new CanvasTimeSlider();
+    slider.startScrub('pat', 100, 100, 4_000, 100);
+
+    expect(slider.findScrubTime(110, 0, 10_000)).toBe(4_000);
+    expect(slider.findScrubTime(50, 0, 10_000)).toBe(2_000);
+  });
+
+  it('keeps time fixed on a zero-length timeline', () => {
+    const slider = new CanvasTimeSlider();
+    slider.startScrub('pat', 25, 100, 4_000, 100);
+
+    expect(slider.findScrubTime(0, 4_000, 4_000)).toBe(4_000);
+    expect(slider.findScrubTime(100, 4_000, 4_000)).toBe(4_000);
+  });
+
+  it('selects and pauses on press, then opens over the release character without seeking', () => {
+    const { gameState, patPoint } = _createScrubScene();
+    updateGameState(gameState, [{ type:PlayerEventType.PLAY_PAUSE, isPlaying:true }], 100, 1);
+    expect(gameState.isPlaying).toBe(true);
+    expect(gameState.time).toBe(4_000);
+
+    mouseDown(patPoint.x, patPoint.y, { canvasX:25, canvasWidth:100 });
+    updateGameState(gameState, popPlayerEvents(), 150, 1);
+
+    expect(gameState.canvasTimeSlider.state).toBe('Active');
+    expect(gameState.canvasTimeSlider.scrubCharacterId).toBe('pat');
+    expect(gameState.activeCharacterId).toBe('pat');
+    expect(gameState.time).toBe(4_000);
+    expect(gameState.isPlaying).toBe(false);
+    expect(gameState.metaTimeEffects).toContainEqual(expect.objectContaining({ kind:'pause', startTime:150 }));
+    expect(gameState.characterMetaTimeEffectsByCharacterId.get('pat')).toContainEqual(
+      expect.objectContaining({ kind:'characterSelection', startTime:150 }));
+
+    mouseUp(patPoint.x, patPoint.y);
+    updateGameState(gameState, popPlayerEvents(), 200, 1, undefined, true);
+
+    expect(gameState.canvasTimeSlider.state).toBe('Open');
+    expect(gameState.canvasTimeSlider.scrubCharacterId).toBeNull();
+    expect(gameState.time).toBe(4_000);
+    expect(gameState.isPlaying).toBe(false);
+  });
+
+  it('applies a queued drag after its press and closes on release off a character', () => {
+    const { gameState, patPoint } = _createScrubScene();
+    mouseMove(patPoint.x, patPoint.y);
+    mouseDown(patPoint.x, patPoint.y, { canvasX:25, canvasWidth:100 });
+    mouseMove(-1, -1, 35);
+    updateGameState(gameState, popPlayerEvents(), 100, 1);
+
+    expect(gameState.time).toBe(5_600);
+    expect(gameState.hoveredCharacterId).toBeNull();
+    expect(gameState.canvasTimeSlider.state).toBe('Active');
+    expect(gameState.canvasTimeSlider.scrubCharacterId).toBe('pat');
+
+    mouseUp(-1, -1);
+    updateGameState(gameState, popPlayerEvents(), 150, 1, undefined, true);
+
+    expect(gameState.canvasTimeSlider.state).toBe('Closed');
+    expect(gameState.time).toBe(5_600);
+    expect(gameState.isPlaying).toBe(false);
+  });
+
+  it('does not start scrubbing when a press began away from a character', () => {
+    const { gameState, patPoint } = _createScrubScene();
+    mouseDown(-1, -1, { canvasX:25, canvasWidth:100 });
+    mouseMove(patPoint.x, patPoint.y, 35);
+    updateGameState(gameState, popPlayerEvents(), 100, 1);
+
+    expect(gameState.hoveredCharacterId).toBe('pat');
+    expect(gameState.canvasTimeSlider.state).toBe('Closed');
+    expect(gameState.time).toBe(4_000);
   });
 });

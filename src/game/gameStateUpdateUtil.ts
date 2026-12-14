@@ -46,12 +46,31 @@ function _removeExpiredEffects(gameState:GameState, metaTime:number) {
 }
 
 function _updateCanvasTimeSlider(gameState:GameState, metaTime:number, canPreviewCharacterTimeline:boolean) {
+  const { scrubCharacterId } = gameState.canvasTimeSlider;
+  if (scrubCharacterId !== null) {
+    prepareCanvasTimeSlider(gameState, scrubCharacterId === gameState.activeCharacterId ? null : scrubCharacterId);
+    return;
+  }
   const { activeRoom, characters } = gameState.timelineSnapshot;
   const canShowHover = gameState.isLevelComplete || !gameState.discoveryState.obscuredRoomIds.has(activeRoom.id);
   const hoveredCharacter = canPreviewCharacterTimeline && canShowHover
     ? characters.find(character => character.id === gameState.hoveredCharacterId && isCharacterInteractive(character)) : null;
   const previewCharacterId = gameState.canvasTimeSlider.updateCharacterHover(hoveredCharacter?.id ?? null, metaTime);
   prepareCanvasTimeSlider(gameState, previewCharacterId);
+}
+
+function _applyScrubMove(gameState:GameState, event:MouseMoveEvent, metaTime:number) {
+  if (event.dragCanvasX === undefined) return;
+  const { startTime, endTime } = gameState.timeline;
+  const time = gameState.canvasTimeSlider.findScrubTime(event.dragCanvasX, startTime, endTime);
+  if (time !== null) updateGameStateForChangeTime(gameState, { type:PlayerEventType.CHANGE_TIME, time }, metaTime);
+}
+
+function _finishScrub(gameState:GameState, event:MouseMoveEvent) {
+  if (gameState.canvasTimeSlider.scrubCharacterId === null) return;
+  gameState.canvasTimeSlider.finishScrub();
+  gameState.timelineSnapshot = createTimelineSnapshot(gameState, gameState.time);
+  updateGameStateForMouseMove(gameState, gameState.timelineSnapshot.characters, event);
 }
 
 /** Applies a frame and observes final authoritative state independently of UI notifications. */
@@ -68,7 +87,11 @@ export function updateGameState(gameState:GameState, events:PlayerEvent[], metaT
       case PlayerEventType.NEXT_CHARACTER: updateGameStateForNextCharacter(gameState, snapshotCharacters, metaTime); break;
       case PlayerEventType.PLAY_PAUSE: updateGameStateForPlayPause(gameState, event as PlayPauseEvent, metaTime); break;
       case PlayerEventType.MOUSEDOWN: updateGameStateForMouseDown(gameState, snapshotCharacters, event as MouseDownEvent, metaTime); break;
-      case PlayerEventType.MOUSEMOVE: updateGameStateForMouseMove(gameState, snapshotCharacters, event as MouseMoveEvent); break;
+      case PlayerEventType.MOUSEMOVE:
+        updateGameStateForMouseMove(gameState, snapshotCharacters, event as MouseMoveEvent);
+        _applyScrubMove(gameState, event as MouseMoveEvent, metaTime);
+        break;
+      case PlayerEventType.MOUSEUP: _finishScrub(gameState, event as MouseMoveEvent); break;
       case PlayerEventType.MOUSEWHEEL: updateGameStateForMouseWheel(gameState, event as MouseWheelEvent); break;
       default: botch();
     }

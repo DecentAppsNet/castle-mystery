@@ -4,6 +4,7 @@ const PlayerEventType = {
   PLAY_PAUSE:"PlayPause",
   MOUSEDOWN:"MouseDown",
   MOUSEMOVE:"MouseMove",
+  MOUSEUP:"MouseUp",
   MOUSEWHEEL:"MouseWheel"
 } as const;
 
