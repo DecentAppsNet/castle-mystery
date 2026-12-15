@@ -17,6 +17,7 @@ const GROOVE_END_DOT_RADIUS_CHR = .005;
 const THUMB_HEIGHT_CHR = .05;
 const ENCOUNTER_HEIGHT_CHR = .03;
 const ENCOUNTER_OUTLINE_CHR = .002;
+const ENCOUNTER_PORTRAIT_BRIGHTNESS = .5;
 const ROOM_ENTRY_HEIGHT_CHR = .04;
 const ROOM_ENTRY_WIDTH_CHR = .002;
 const RANGE_HEIGHT_CHR = .015;
@@ -44,10 +45,13 @@ function _timeToGrooveX(time:number, startTime:number, endTime:number, startX:nu
 }
 
 function _drawHead(context:CanvasRenderingContext2D, headImage:ImageBitmap|null,
-  centerX:number, centerY:number, height:number, fallbackStroke:number):void {
+  centerX:number, centerY:number, height:number, fallbackStroke:number, brightness = 1):void {
   if (headImage) {
     const width = height * headImage.width / headImage.height;
+    context.save();
+    if (brightness !== 1) context.filter = `brightness(${brightness})`;
     context.drawImage(headImage, centerX - width / 2, centerY - height / 2, width, height);
+    context.restore();
   } else {
     const outline = new Path2D();
     outline.arc(centerX, centerY, (height - fallbackStroke) / 2, 0, 2 * Math.PI);
@@ -111,7 +115,7 @@ function _drawEncounterPortraits(context:CanvasRenderingContext2D, encounters:It
     for (let encounterI = groupStartI; encounterI < groupEndI; ++encounterI) {
       const { characterId, skinId } = encounters[encounterI];
       _drawHead(context, findHead(characterId, skinId), centerX, nearestCenterY + (lastI - encounterI) * stepY,
-        height, ENCOUNTER_OUTLINE_CHR * unit);
+        height, ENCOUNTER_OUTLINE_CHR * unit, ENCOUNTER_PORTRAIT_BRIGHTNESS);
     }
     groupStartI = groupEndI;
   }
