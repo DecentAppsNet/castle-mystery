@@ -8,6 +8,7 @@ import { BOTTOM_CONTROL_STROKE_RATIO, calcBottomControlGeometry } from "./bottom
 import CanvasTimeSlider from "./CanvasTimeSlider";
 import CanvasMarkerModel from "./types/CanvasMarkerModel";
 import ItineraryEncounter from "./types/ItineraryEncounter";
+import { layoutEncounterPortraits } from "./itineraryMarkerUtil";
 
 const PLAY_PAUSE_Y_OFFSET_RATIO = .10;
 const GROOVE_END_DOT_RADIUS_CHR = .005;
@@ -25,6 +26,9 @@ const BASE_FILL = '#ffffff80';
 const GROOVE_COLOR = '#3a2518';
 
 type FindEncounterHead = (characterId:string, skinId:string) => ImageBitmap|null;
+const encounterLayouts = new WeakMap<CanvasMarkerModel, {
+  width:number, height:number, startTime:number, endTime:number, encounters:ItineraryEncounter[]
+}>();
 
 function _timeToGrooveX(time:number, startTime:number, endTime:number, startX:number, endX:number):number {
   if (endTime === startTime) return startX;
@@ -145,6 +149,15 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, st
   const capRadius = baseRadius - grooveStroke;
   const timeToX = (markerTime:number) => _timeToGrooveX(markerTime, startTime, endTime, grooveStartX, grooveEndX);
   const thumbX = timeToX(time);
+  let layout = encounterLayouts.get(markers);
+  if (!layout || layout.width !== width || layout.height !== height || layout.startTime !== startTime || layout.endTime !== endTime) {
+    const encounters = layoutEncounterPortraits(markers.encounters, timeToX, ({ characterId, skinId }) => {
+      const head = findEncounterHead(characterId, skinId);
+      return ENCOUNTER_HEIGHT_CHR * unit * (head ? head.width / head.height : 1);
+    });
+    layout = { width, height, startTime, endTime, encounters };
+    encounterLayouts.set(markers, layout);
+  }
 
   const base = new Path2D();
   base.roundRect(baseLeft, baseTop, baseWidth, baseHeight, baseRadius);
@@ -185,7 +198,7 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, st
   context.fillStyle = GROOVE_COLOR;
   context.fill(endDots);
   _drawMarkers(context, markers, timeToX, centerY, grooveStroke, unit, startTime, endTime);
-  _drawEncounterPortraits(context, markers.encounters, timeToX, findEncounterHead,
+  _drawEncounterPortraits(context, layout.encounters, timeToX, findEncounterHead,
     centerY + grooveStroke / 2, baseTop + baseHeight, unit);
 
   context.translate(thumbX, centerY);

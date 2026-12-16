@@ -18,9 +18,85 @@ import { isTimeInRanges, subtractRanges } from "./timeRangeUtil";
 import Character from "@/game/types/Character";
 import { isCharacterInteractive } from "@/game/interactivityUtil";
 import CanvasMarkerModel from "./types/CanvasMarkerModel";
+import ItineraryEncounter from "./types/ItineraryEncounter";
 
 const SPEECH_CLUSTER_GAP_MSECS = 500;
+const MAX_PORTRAIT_OVERLAP = .5;
 type Encounter = { characterId:string, time:number };
+
+function _scoreEncounter({ characterId, isSpeaking }:ItineraryEncounter, shownCounts:ReadonlyMap<string, number>,
+  previousId:string|undefined):number {
+  return (shownCounts.get(characterId) ? 0 : 10_000) + (characterId === previousId ? 0 : 1_000)
+    + (isSpeaking ? 100 : 0);
+}
+
+function _moveEncounterToTop(encounters:ItineraryEncounter[], index:number, last:number):void {
+  const encounter = encounters[index];
+  encounters.copyWithin(index, index + 1, last + 1);
+  encounters[last] = encounter;
+}
+
+function _orderEncounterPortraits(encounters:ItineraryEncounter[]):void {
+  const shownCounts = new Map<string, number>();
+  const clusters:{ start:number, last:number }[] = [];
+  let previousId:string|undefined;
+  for (let start = 0; start < encounters.length;) {
+    let last = start;
+    let best = start;
+    let bestScore = -1;
+    while (last < encounters.length && encounters[last].time === encounters[start].time) {
+      const score = _scoreEncounter(encounters[last], shownCounts, previousId);
+      if (score >= bestScore) {
+        best = last;
+        bestScore = score;
+      }
+      ++last;
+    }
+    if (--last > start) {
+      clusters.push({ start, last });
+      _moveEncounterToTop(encounters, best, last);
+    }
+    previousId = encounters[last].characterId;
+    shownCounts.set(previousId, (shownCounts.get(previousId) ?? 0) + 1);
+    start = last + 1;
+  }
+
+  for (const { start, last } of clusters) {
+    const topId = encounters[last].characterId;
+    const topCount = shownCounts.get(topId) ?? 0;
+    if (topCount <= 1) continue;
+    for (let index = start; index < last; ++index) {
+      const candidateId = encounters[index].characterId;
+      if (shownCounts.has(candidateId)) continue;
+      _moveEncounterToTop(encounters, index, last);
+      shownCounts.set(topId, topCount - 1);
+      shownCounts.set(candidateId, 1);
+      break;
+    }
+  }
+}
+
+export function layoutEncounterPortraits(encounters:readonly ItineraryEncounter[], timeToX:(time:number) => number,
+  getWidth:(encounter:ItineraryEncounter) => number):ItineraryEncounter[] {
+  let anchorTime = -Infinity;
+  let anchorX = -Infinity;
+  let anchorWidth = 0;
+  const positioned = encounters.map(encounter => {
+    const centerX = timeToX(encounter.time);
+    const width = getWidth(encounter);
+    const overlap = (anchorWidth + width) / 2 - (centerX - anchorX);
+    if (encounter.time === anchorTime || overlap > MAX_PORTRAIT_OVERLAP * Math.min(anchorWidth, width)) {
+      anchorWidth = Math.max(anchorWidth, width);
+      return { ...encounter, time:anchorTime };
+    }
+    anchorTime = encounter.time;
+    anchorX = centerX;
+    anchorWidth = width;
+    return encounter;
+  });
+  _orderEncounterPortraits(positioned);
+  return positioned;
+}
 
 function _isKeyframeObscured(characterPosition:Position, characterSkinId:string, rooms:Room[], revealedSkinIds:Set<string>, obscuredRoomIds:Set<string>):boolean {
   if (!revealedSkinIds.has(characterSkinId)) return true;
@@ -214,7 +290,10 @@ export function createCanvasMarkerModel(timeline:Timeline, baseCharacters:Charac
   let keyframeI = 0;
   const resolvedEncounters = encounters.sort((first, second) => first.time - second.time).map(encounter => {
     while (keyframeI + 1 < keyframes.length && keyframes[keyframeI + 1].time <= encounter.time) ++keyframeI;
-    return { ...encounter, skinId:keyframes[keyframeI].characters[characterIdToI[encounter.characterId]].skinId };
+    const { skinId, effects } = keyframes[keyframeI].characters[characterIdToI[encounter.characterId]];
+    const isSpeaking = effects.some(effect => effect.kind === 'says'
+      && effect.startTime <= encounter.time && encounter.time < effect.endTime);
+    return { ...encounter, skinId, isSpeaking };
   });
   return { ...rangesAndEntries, encounters:resolvedEncounters };
 }

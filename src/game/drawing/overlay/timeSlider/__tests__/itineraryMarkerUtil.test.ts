@@ -8,7 +8,7 @@ import { createDefaultTimeline } from '@/game/types/Timeline';
 import TimelineKeyframe from '@/game/types/TimelineKeyframe';
 import RoomExit from '@/game/types/RoomExit';
 import Effect from '@/game/effects/types/Effect';
-import { createCanvasMarkerModel } from '../itineraryMarkerUtil';
+import { createCanvasMarkerModel, layoutEncounterPortraits } from '../itineraryMarkerUtil';
 
 function _createMarkerModel(obscuredRoomIds:Set<string>) {
   const exit:RoomExit = { id:'west-east', x:10, y:5, room1Id:'west', room2Id:'east', exitType:'doorway',
@@ -37,8 +37,58 @@ function _createMarkerModel(obscuredRoomIds:Set<string>) {
   return createCanvasMarkerModel(...inputs);
 }
 
+function _getTopPortraits(groups:string[][], speech?:Effect):string[] {
+  const characterIds = ['active', 'a', 'b', 'c', 'd'];
+  const exit:RoomExit = { id:'door', x:10, y:5, room1Id:'room-0', room2Id:'room-10', exitType:'doorway',
+    exitStatus:'open', lockableFromRoom1With:null, lockableFromRoom2With:null };
+  const rooms = [0, 10].map(x => ({ ...createDefaultRoom(), id:`room-${x}`, rect:{ x, y:0, width:10, height:10 }, exits:[exit] }));
+  const keyframes = groups.flatMap(group => [group, []]).map((group, frameI, frames):TimelineKeyframe => ({
+    time:frameI * 100,
+    characters:characterIds.map(id => ({ ...createCharacterKeyframeForTest(), skinId:id,
+      position:{ x:id === 'active' || group.includes(id) ? 5 : 15, y:5, z:0 },
+      effects:id === 'a' && speech && frameI < frames.length - 1 ? [speech] : [] })),
+    rooms:rooms.map(() => ({ items:[], exits:[exit] }))
+  }));
+  const timeline = { ...createDefaultTimeline(), characterIds, keyframes,
+    characterIdToI:{ active:0, a:1, b:2, c:3, d:4 } };
+  const baseCharacters = characterIds.map(id => ({ ...createDefaultCharacter(), id, description:id }));
+  const { encounters } = createCanvasMarkerModel(timeline, baseCharacters, 'active', 'active', rooms,
+    { active:new Set(['active']) }, new Set());
+  const positioned = layoutEncounterPortraits(encounters, time => time, () => 1);
+  return positioned.filter(({ time }, index) => time !== positioned[index + 1]?.time).map(({ characterId }) => characterId);
+}
+
 describe('itineraryMarkerUtil', () => {
+  it('clusters overlapping portraits at the earlier time before choosing which one draws last', () => {
+    const encounters = [
+      { time:0, characterId:'helena', skinId:'helena', isSpeaking:false },
+      { time:100, characterId:'hugo', skinId:'hugo', isSpeaking:false },
+      { time:104, characterId:'helena', skinId:'helena', isSpeaking:true },
+      { time:105, characterId:'toro', skinId:'toro', isSpeaking:false }
+    ];
+    const positioned = layoutEncounterPortraits(encounters, time => time, () => 10);
+
+    expect(positioned).toEqual([encounters[0], { ...encounters[2], time:100 }, encounters[1], encounters[3]]);
+    expect(encounters[2].time).toBe(104);
+  });
+
   describe('createCanvasMarkerModel()', () => {
+    it('favors unseen heads, then avoids repeats even if the previous head is speaking', () => {
+      const speech:Effect = { kind:'says', startTime:0, endTime:500, drawHandler:null, anatomyHandler:null };
+      expect(_getTopPortraits([['a'], ['a', 'b'], ['a', 'b'], ['a', 'b']], speech)).toEqual(['a', 'b', 'a', 'b']);
+    });
+
+    it('breaks otherwise equal choices for speech starting or in progress, but not speech that ended', () => {
+      const speech:Effect = { kind:'says', startTime:0, endTime:100, drawHandler:null, anatomyHandler:null };
+      expect(_getTopPortraits([['a', 'b']], speech)).toEqual(['a']);
+      expect(_getTopPortraits([['a', 'b']], { ...speech, startTime:-50 })).toEqual(['a']);
+      expect(_getTopPortraits([['a', 'b']], { ...speech, startTime:-50, endTime:0 })).toEqual(['b']);
+    });
+
+    it("promotes an unshown head without replacing a character's only top portrait", () => {
+      expect(_getTopPortraits([['a', 'b', 'c', 'd'], ['b', 'c', 'd'], ['c']])).toEqual(['d', 'b', 'c']);
+    });
+
     it('excludes non-interactive characters from encounters', () => {
       const activeCharacter = { ...createDefaultCharacter(), id:'active', description:'Active', skinId:'active-skin' };
       const interactiveCharacter = { ...createDefaultCharacter(), id:'interactive', description:'Interactive' };
@@ -71,7 +121,7 @@ describe('itineraryMarkerUtil', () => {
     it('keeps exact encounter times and identities and uses the new skin on a keyframe boundary', () => {
       const canvas = _createMarkerModel(new Set());
 
-      expect(canvas.encounters).toEqual([
+      expect(canvas.encounters.map(({ time, characterId, skinId }) => ({ time, characterId, skinId }))).toEqual([
         { time:0, characterId:'walker', skinId:'walker-default' },
         { time:2_000, characterId:'guard', skinId:'guard-uniform' },
         { time:2_000, characterId:'host', skinId:'host-default' },

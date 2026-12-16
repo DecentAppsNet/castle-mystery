@@ -1,3 +1,3 @@
-type ItineraryEncounter = { characterId:string, time:number, skinId:string };
+type ItineraryEncounter = { characterId:string, time:number, skinId:string, isSpeaking:boolean };
 
 export default ItineraryEncounter;
