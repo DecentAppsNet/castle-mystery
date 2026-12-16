@@ -175,15 +175,6 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, st
   }
 
   const baseAlpha = context.globalAlpha;
-  if (presentation.nimbusOpacity > 0) {
-    context.save();
-    context.globalAlpha = baseAlpha * presentation.nimbusOpacity;
-    context.translate(thumbX, centerY);
-    context.rotate((thumbX - (margin + baseRadius)) / baseRadius);
-    context.drawImage(nimbusImage, -baseRadius, -baseRadius, baseHeight, baseHeight);
-    context.restore();
-  }
-
   context.strokeStyle = GROOVE_COLOR;
   context.lineWidth = grooveStroke;
   context.lineCap = 'butt';
@@ -200,7 +191,20 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, st
     _drawMarkers(context, markers, timeToX, centerY, grooveStroke, unit, startTime, endTime);
     _drawEncounterPortraits(context, markers.encounters, timeToX, findEncounterHead,
       centerY + grooveStroke / 2, baseTop + baseHeight, unit);
-    _drawHead(context, headImage, thumbX, centerY, THUMB_HEIGHT_CHR * unit, grooveStroke);
+  }
+  if (presentation.nimbusOpacity > 0 || detailAlpha > 0) {
+    context.save();
+    context.translate(thumbX, centerY);
+    context.rotate((thumbX - (margin + baseRadius)) / baseRadius);
+    if (presentation.nimbusOpacity > 0) {
+      context.globalAlpha = baseAlpha * presentation.nimbusOpacity;
+      context.drawImage(nimbusImage, -baseRadius, -baseRadius, baseHeight, baseHeight);
+    }
+    if (detailAlpha > 0) {
+      context.globalAlpha = detailAlpha;
+      _drawHead(context, headImage, 0, 0, THUMB_HEIGHT_CHR * unit, grooveStroke);
+    }
+    context.restore();
   }
   if (presentation.playPauseOpacity > 0) {
     context.globalAlpha = baseAlpha * presentation.playPauseOpacity;
