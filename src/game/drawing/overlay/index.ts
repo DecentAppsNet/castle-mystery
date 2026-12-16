@@ -7,7 +7,7 @@ import OverlayControlId from "./types/OverlayControlId";
 import GameState from "@/game/types/GameState";
 import { getHeadImageUrlForSkin } from "@/game/characterBody";
 import { drawDiscoveryCounters, getPeakDiscoveryIconSize } from "./discoveryCounterDrawUtil";
-import { calcClosedTimeSliderRect, drawTimeSlider, getPreparedCanvasTimeSlider } from "./timeSlider";
+import { calcBottomControlGeometry, drawTimeSlider, getPreparedCanvasTimeSlider } from "./timeSlider";
 import { CHARACTER_SELECTION_NIMBUS_IMAGE_URL } from "@/common/builtInImageUrls";
 export { initializeDiscoveryCounterAnimations } from "./discoveryCounterDrawUtil";
 export { BOOK_ICON_IMAGE_URL, GEAR_ICON_IMAGE_URL, ROOM_DISCOVERY_ICON_URL, UNKNOWN_CHARACTER_ICON_URL, UNKNOWN_ITEM_ICON_URL } from "./overlayIconUrls";
@@ -26,7 +26,7 @@ function _updateTheLayoutAsNeeded(canvasWidth:number, canvasHeight:number, image
   // changes should also check for changes in imageSet to trigger layout recalcs.
 
   theLayout = createLayout(canvasWidth, canvasHeight);
-  updateControlRect('playPause', calcClosedTimeSliderRect(canvasWidth, canvasHeight), theLayout);
+  updateControlRect('playPause', calcBottomControlGeometry(canvasWidth, canvasHeight, 0).playbackRect, theLayout);
   updateOverlayIconsLayout(theLayout, imageSet);
 }
 
