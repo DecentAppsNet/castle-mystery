@@ -1,3 +1,3 @@
-type CanvasTimeSliderState = 'Closed' | 'Open' | 'Active';
+type CanvasTimeSliderState = 'Inactive' | 'Active';
 
 export default CanvasTimeSliderState;

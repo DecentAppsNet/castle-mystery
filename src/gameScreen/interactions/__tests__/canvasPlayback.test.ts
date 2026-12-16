@@ -24,8 +24,6 @@ describe('canvas playback control', () => {
     const findControl = () => findOverlayControlAtPoint(height * .04, canvasY);
 
     expect(findControl()).toBe('playPause');
-    state.canvasTimeSlider.setState('Open', 100);
-    expect(findControl()).toBe('playPause');
     state.canvasTimeSlider.setState('Active', 400);
     expect(findControl()).toBe('playPause');
     expect(findOverlayControlAtPoint(width / 2, canvasY)).toBeNull();
@@ -34,7 +32,6 @@ describe('canvas playback control', () => {
   it('queues play and pause through the normal feedback path', () => {
     const state = _createPlaybackScene();
 
-    state.canvasTimeSlider.setState('Open', 100);
     toggleCanvasPlayback(state);
     expect(state.isPlaying).toBe(false);
     updateGameState(state, popPlayerEvents(), 100, 1);
@@ -52,10 +49,22 @@ describe('canvas playback control', () => {
     const state = _createPlaybackScene();
     state.canvasTimeSlider.setState('Active', 200);
     toggleCanvasPlayback(state);
-    state.canvasTimeSlider.setState('Closed', 300);
+    state.canvasTimeSlider.setState('Inactive', 300);
     state.time = state.timeline.endTime;
     toggleCanvasPlayback(state);
 
     expect(popPlayerEvents()).toEqual([]);
+  });
+
+  it('accepts a fresh playback command after the pointer leaves the slider', () => {
+    const state = _createPlaybackScene();
+    updateGameState(state, [], 100, 1, undefined, false, true);
+    toggleCanvasPlayback(state);
+    expect(popPlayerEvents()).toEqual([]);
+
+    updateGameState(state, [], 150, 1);
+    toggleCanvasPlayback(state);
+    updateGameState(state, popPlayerEvents(), 200, 1);
+    expect(state.isPlaying).toBe(true);
   });
 });

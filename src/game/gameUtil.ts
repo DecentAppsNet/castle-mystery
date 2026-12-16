@@ -82,7 +82,7 @@ function _findCharacterSkinIdAtTime(timeline:Timeline, time:number, characterId:
 
 export function updateAndDraw(gameState:GameState|null, context:CanvasRenderingContext2D,
   onStateChanged?:(gameState:GameState) => void,
-  canPreviewCharacterTimeline = false) {
+  canPreviewCharacterTimeline = false, isSliderHovered = false) {
   
   if (!gameState) {
     context.canvas.style.cursor = "default";
@@ -93,7 +93,8 @@ export function updateAndDraw(gameState:GameState|null, context:CanvasRenderingC
   initializeDiscoveryCounterAnimations(gameState);
   _clearCanvas(gameState, context);
 
-  updateGameState(gameState, popPlayerEvents(), metaTime, calcCanvasAspectRatio(context), onStateChanged, canPreviewCharacterTimeline);
+  updateGameState(gameState, popPlayerEvents(), metaTime, calcCanvasAspectRatio(context), onStateChanged,
+    canPreviewCharacterTimeline, isSliderHovered);
   const activeVisibleRoom = _findActiveVisibleRoom(gameState);
   context.canvas.style.cursor = activeVisibleRoom && gameState.hoveredCharacterId && gameState.hoveredCharacterId !== gameState.activeCharacterId
     ? "pointer"
