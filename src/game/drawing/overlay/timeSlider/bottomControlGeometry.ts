@@ -10,26 +10,26 @@ const CONTROL_GAP_CHR = .01;
 const GROOVE_STROKE_CHR = .005;
 
 export const TIME_SLIDER_BOTTOM_RATIO = BASE_HEIGHT_CHR + BASE_MARGIN_CHR;
+export const BOTTOM_CONTROL_STROKE_RATIO = GROOVE_STROKE_CHR / BASE_HEIGHT_CHR;
 
-export function calcBottomControlGeometry(width:number, height:number, legacyWidth?:number) {
-  const isLegacy = legacyWidth !== undefined;
-  const minimumWidthChr = 2 * BASE_MARGIN_CHR + BASE_HEIGHT_CHR + GROOVE_STROKE_CHR
-    + (isLegacy ? 0 : BASE_HEIGHT_CHR + CONTROL_GAP_CHR);
+export function calcBottomControlGeometry(width:number, height:number, legacyWidth = 1) {
+  const minimumWidthChr = 2 * BASE_MARGIN_CHR + 2 * BASE_HEIGHT_CHR + CONTROL_GAP_CHR + GROOVE_STROKE_CHR;
   const unit = Math.min(height, width / minimumWidthChr);
   const baseHeight = BASE_HEIGHT_CHR * unit;
   const margin = BASE_MARGIN_CHR * unit;
   const baseTop = height - margin - baseHeight;
-  const centerX = width / 2;
   const centerY = baseTop + baseHeight / 2;
-  const playbackLeft = isLegacy ? (width - baseHeight) / 2 : margin;
-  const playbackRect:Rect = { x:playbackLeft, y:baseTop, width:baseHeight, height:baseHeight };
+  const playbackRect:Rect = { x:margin, y:baseTop, width:baseHeight, height:baseHeight };
 
-  const sliderLeft = isLegacy ? interpolateNumber(playbackLeft, margin, legacyWidth)
-    : playbackLeft + baseHeight + CONTROL_GAP_CHR * unit;
-  const sliderWidth = isLegacy ? width - 2 * sliderLeft : width - margin - sliderLeft;
+  const expandedLeft = margin + baseHeight + CONTROL_GAP_CHR * unit;
+  const expandedRight = width - margin;
+  const expandedGrooveStartX = expandedLeft + baseHeight / 2;
+  const inset = (expandedRight - expandedLeft - baseHeight) / 2;
+  const sliderLeft = interpolateNumber(expandedLeft + inset, expandedLeft, legacyWidth);
+  const sliderWidth = interpolateNumber(baseHeight, expandedRight - expandedLeft, legacyWidth);
   const sliderRect:Rect = { x:sliderLeft, y:baseTop, width:sliderWidth, height:baseHeight };
-  const grooveStartX = legacyWidth === 0 ? centerX : sliderLeft + Math.min(baseHeight, sliderWidth) / 2;
-  const grooveEndX = isLegacy ? width - grooveStartX : Math.max(grooveStartX, width - margin - baseHeight / 2);
+  const grooveStartX = sliderLeft + baseHeight / 2;
+  const grooveEndX = grooveStartX + Math.max(0, sliderWidth - baseHeight);
   return { playbackRect, sliderRect, grooveStartX, grooveEndX, centerY, unit,
-    grooveStroke:GROOVE_STROKE_CHR * unit, expandedGrooveStartX:isLegacy ? margin + baseHeight / 2 : grooveStartX };
+    grooveStroke:GROOVE_STROKE_CHR * unit, expandedGrooveStartX };
 }

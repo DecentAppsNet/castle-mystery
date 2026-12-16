@@ -24,7 +24,7 @@ import { DRAW_FPS_COUNTER } from '@/developer/config';
 import { updateAndDrawFps } from '@/developer/fpsUtil';
 import AddPageNoteDialog from './dialogs/AddPageNoteDialog';
 import { createPageNoteActions } from './dialogs/pageNoteActions';
-import { toggleClosedCanvasPlayback } from '../interactions/gameplay';
+import { toggleCanvasPlayback } from '../interactions/gameplay';
 
 type NoteAction = { book:BookState; piece:Piece; isNew:boolean };
 type NotePress = NoteAction & { clientX:number; clientY:number };
@@ -233,7 +233,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
     const rect = canvas.getBoundingClientRect();
     const canvasX = (pointer[0] - rect.left) * canvas.width / rect.width;
     const canvasY = (pointer[1] - rect.top) * canvas.height / rect.height;
-    return findOverlayControlAtPoint(canvasX, canvasY, currentGameState);
+    return findOverlayControlAtPoint(canvasX, canvasY);
   }
 
   function _updateAndDrawScene(currentGameState:GameState, context:CanvasRenderingContext2D) {
@@ -327,9 +327,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
           }
           return;
         }
-        const currentGameState = acceptedGameStateRef.current;
-        assertNonNullable(currentGameState);
-        const overlayControl = findOverlayControlAtPoint(canvasX, canvasY, currentGameState);
+        const overlayControl = findOverlayControlAtPoint(canvasX, canvasY);
         if (overlayControl === 'gear' || overlayControl === 'playPause') {
           if (e.button === 0) overlayPressRef.current = overlayControl;
           return;
@@ -361,9 +359,9 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
         const canvasY = (e.clientY - rect.top) * e.currentTarget.height / rect.height;
         const currentGameState = acceptedGameStateRef.current;
         if (overlayPress && !bookState?.isVisible && currentGameState
-          && findOverlayControlAtPoint(canvasX, canvasY, currentGameState) === overlayPress) {
+          && findOverlayControlAtPoint(canvasX, canvasY) === overlayPress) {
           if (overlayPress === 'gear') void onReturnToTitle();
-          else if (e.button === 0) toggleClosedCanvasPlayback(currentGameState);
+          else if (e.button === 0) toggleCanvasPlayback(currentGameState);
           return;
         }
         if (!press?.isNew || press.book !== bookState || !_isClickDistance(press, e.clientX, e.clientY)) return;

@@ -1,13 +1,13 @@
 import { ImageSet } from "@/imageLoading";
 import ControlLayout from "@/canvasControls/types/ControlLayout";
-import { createLayout, findControlAtPoint, findControlRect, hideControl, showControl, updateControlRect } from "@/canvasControls";
+import { createLayout, findControlAtPoint, findControlRect, updateControlRect } from "@/canvasControls";
 import { drawOverlayIcons, updateOverlayIconsLayout } from "./iconUtil";
 import { assert, assertNonNullable } from "decent-portal";
 import OverlayControlId from "./types/OverlayControlId";
 import GameState from "@/game/types/GameState";
 import { getHeadImageUrlForSkin } from "@/game/characterBody";
 import { drawDiscoveryCounters, getPeakDiscoveryIconSize } from "./discoveryCounterDrawUtil";
-import { calcBottomControlGeometry, drawTimeSlider, getPreparedCanvasTimeSlider } from "./timeSlider";
+import { calcBottomControlGeometry, drawCanvasPlaybackButton, drawTimeSlider, getPreparedCanvasTimeSlider } from "./timeSlider";
 import { CHARACTER_SELECTION_NIMBUS_IMAGE_URL } from "@/common/builtInImageUrls";
 export { initializeDiscoveryCounterAnimations } from "./discoveryCounterDrawUtil";
 export { BOOK_ICON_IMAGE_URL, GEAR_ICON_IMAGE_URL, ROOM_DISCOVERY_ICON_URL, UNKNOWN_CHARACTER_ICON_URL, UNKNOWN_ITEM_ICON_URL } from "./overlayIconUrls";
@@ -26,7 +26,8 @@ function _updateTheLayoutAsNeeded(canvasWidth:number, canvasHeight:number, image
   // changes should also check for changes in imageSet to trigger layout recalcs.
 
   theLayout = createLayout(canvasWidth, canvasHeight);
-  updateControlRect('playPause', calcBottomControlGeometry(canvasWidth, canvasHeight, 0).playbackRect, theLayout);
+  const { playbackRect } = calcBottomControlGeometry(canvasWidth, canvasHeight);
+  updateControlRect('playPause', playbackRect, theLayout);
   updateOverlayIconsLayout(theLayout, imageSet);
 }
 
@@ -58,20 +59,19 @@ export function drawOverlay(gameState:GameState, context:CanvasRenderingContext2
     return _findHeadImage(imageSet, getHeadImageUrlForSkin(character, skinId));
   };
   drawTimeSlider(context, gameState.time, gameState.timeline.startTime, gameState.timeline.endTime, headImage,
-    nimbus.image, markers, findEncounterHead, gameState.canvasTimeSlider.sample(metaTime), gameState.isPlaying);
+    nimbus.image, markers, findEncounterHead, gameState.canvasTimeSlider.sample(metaTime));
+  drawCanvasPlaybackButton(context, findControlRect(theLayout, 'playPause'), gameState.isPlaying);
   drawOverlayIcons(theLayout, imageSet, context);
   drawDiscoveryCounters(gameState, findControlRect(theLayout, 'book'), context, metaTime);
 }
 
-export function findOverlayControlAtPoint(canvasX:number, canvasY:number, gameState:GameState):OverlayControlId|null {
+export function findOverlayControlAtPoint(canvasX:number, canvasY:number):OverlayControlId|null {
   // Not worth adding more handling to cover this edge case. Just wait for drawOverlay() to get called.
   if (!theLayout) return null; 
 
   // Also not worth handling the edge case where canvas dimensions change immediately before this call.
   // The layout will be stale for a period of time imperceptible to a human.
 
-  if (gameState.canvasTimeSlider.state === 'Closed') showControl('playPause', theLayout);
-  else hideControl('playPause', theLayout);
   const controlId = findControlAtPoint(theLayout, canvasX, canvasY);
   assert(controlId === null || controlId === 'book' || controlId === 'gear' || controlId === 'playPause');
   return controlId;

@@ -3,7 +3,8 @@
 
 import { COLOR_BLACK, COLOR_SPEECH_BUBBLE_FILL } from "@/game/drawing/drawColorConstants";
 import { drawPlayPauseGlyph } from "@/game/effects/playPauseEffectUtil";
-import { calcBottomControlGeometry } from "./bottomControlGeometry";
+import Rect from "@/game/types/Rect";
+import { BOTTOM_CONTROL_STROKE_RATIO, calcBottomControlGeometry } from "./bottomControlGeometry";
 import CanvasMarkerModel from "./types/CanvasMarkerModel";
 import CanvasTimeSliderPresentation from "./types/CanvasTimeSliderPresentation";
 import ItineraryEncounter from "./types/ItineraryEncounter";
@@ -108,9 +109,35 @@ function _drawEncounterPortraits(context:CanvasRenderingContext2D, encounters:It
   }
 }
 
+export function drawCanvasPlaybackButton(context:CanvasRenderingContext2D, rect:Readonly<Rect>, isPlaying:boolean):void {
+  const { x, y, width, height } = rect;
+  if (height === 0) return;
+  const radius = height / 2;
+  const centerX = x + width / 2;
+  const centerY = y + radius;
+  const stroke = height * BOTTOM_CONTROL_STROKE_RATIO;
+
+  const base = new Path2D();
+  base.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+  const ring = new Path2D();
+  ring.arc(centerX, centerY, radius - stroke, 0, 2 * Math.PI);
+
+  context.save();
+  context.resetTransform();
+  context.fillStyle = BASE_FILL;
+  context.fill(base);
+  context.strokeStyle = GROOVE_COLOR;
+  context.lineWidth = stroke;
+  context.stroke(ring);
+  drawPlayPauseGlyph(context, isPlaying ? 'pause' : 'play', centerX, centerY + height * PLAY_PAUSE_Y_OFFSET_RATIO,
+    height * .55, stroke);
+  context.restore();
+}
+
 export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, startTime:number, endTime:number,
   headImage:ImageBitmap|null, nimbusImage:ImageBitmap, markers:CanvasMarkerModel,
-  findEncounterHead:FindEncounterHead, presentation:CanvasTimeSliderPresentation, isPlaying:boolean):void {
+  findEncounterHead:FindEncounterHead, presentation:CanvasTimeSliderPresentation):void {
+  if (presentation.baseWidth === 0) return;
   const { width, height } = context.canvas;
   const { sliderRect, grooveStartX, grooveEndX, centerY, unit, grooveStroke, expandedGrooveStartX } =
     calcBottomControlGeometry(width, height, presentation.baseWidth);
@@ -186,11 +213,6 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, st
       _drawHead(context, headImage, 0, 0, THUMB_HEIGHT_CHR * unit, grooveStroke);
     }
     context.restore();
-  }
-  if (presentation.playPauseOpacity > 0) {
-    context.globalAlpha = baseAlpha * presentation.playPauseOpacity;
-    const iconY = centerY + baseHeight * PLAY_PAUSE_Y_OFFSET_RATIO;
-    drawPlayPauseGlyph(context, isPlaying ? 'pause' : 'play', width / 2, iconY, baseHeight * .55, grooveStroke);
   }
   context.restore();
 }

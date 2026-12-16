@@ -6,7 +6,7 @@ import GameState from "@/game/types/GameState";
 
 type CanvasPlaybackState = Pick<GameState, 'canvasTimeSlider' | 'isPlaying' | 'time' | 'timeline'>;
 
-export function toggleClosedCanvasPlayback(state:CanvasPlaybackState) {
-  if (state.canvasTimeSlider.state !== 'Closed' || state.time >= state.timeline.endTime) return;
+export function toggleCanvasPlayback(state:CanvasPlaybackState) {
+  if (state.canvasTimeSlider.state === 'Active' || state.time >= state.timeline.endTime) return;
   playPause(!state.isPlaying);
 }
