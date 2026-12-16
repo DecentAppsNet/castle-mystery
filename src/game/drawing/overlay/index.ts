@@ -59,7 +59,7 @@ export function drawOverlay(gameState:GameState, context:CanvasRenderingContext2
     return _findHeadImage(imageSet, getHeadImageUrlForSkin(character, skinId));
   };
   drawTimeSlider(context, gameState.time, gameState.timeline.startTime, gameState.timeline.endTime, headImage,
-    nimbus.image, markers, findEncounterHead, gameState.canvasTimeSlider.sampleOpacity(metaTime));
+    nimbus.image, markers, findEncounterHead, gameState.canvasTimeSlider, metaTime);
   drawCanvasPlaybackButton(context, findControlRect(theLayout, 'playPause'), gameState.isPlaying);
   drawOverlayIcons(theLayout, imageSet, context);
   drawDiscoveryCounters(gameState, findControlRect(theLayout, 'book'), context, metaTime);

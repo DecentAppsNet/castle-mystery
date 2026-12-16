@@ -5,6 +5,7 @@ import { COLOR_BLACK, COLOR_SPEECH_BUBBLE_FILL } from "@/game/drawing/drawColorC
 import { drawPlayPauseGlyph } from "@/game/effects/playPauseEffectUtil";
 import Rect from "@/game/types/Rect";
 import { BOTTOM_CONTROL_STROKE_RATIO, calcBottomControlGeometry } from "./bottomControlGeometry";
+import CanvasTimeSlider from "./CanvasTimeSlider";
 import CanvasMarkerModel from "./types/CanvasMarkerModel";
 import ItineraryEncounter from "./types/ItineraryEncounter";
 
@@ -135,7 +136,7 @@ export function drawCanvasPlaybackButton(context:CanvasRenderingContext2D, rect:
 
 export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, startTime:number, endTime:number,
   headImage:ImageBitmap|null, nimbusImage:ImageBitmap, markers:CanvasMarkerModel,
-  findEncounterHead:FindEncounterHead, opacity:number):void {
+  findEncounterHead:FindEncounterHead, slider:CanvasTimeSlider, metaTime:number):void {
   const { width, height } = context.canvas;
   const { sliderRect, grooveStartX, grooveEndX, centerY, unit, grooveStroke } = calcBottomControlGeometry(width, height);
   const { x:baseLeft, y:baseTop, width:baseWidth, height:baseHeight } = sliderRect;
@@ -171,7 +172,7 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, st
 
   context.save();
   context.resetTransform();
-  context.globalAlpha *= opacity;
+  context.globalAlpha *= slider.sampleOpacity(metaTime);
   context.fillStyle = BASE_FILL;
   context.fill(base);
 
@@ -188,7 +189,7 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, st
     centerY + grooveStroke / 2, baseTop + baseHeight, unit);
 
   context.translate(thumbX, centerY);
-  context.rotate((thumbX - grooveStartX) / baseRadius);
+  context.rotate(slider.updateThumbRotation((thumbX - grooveStartX) / baseRadius, metaTime));
   context.drawImage(nimbusImage, -baseRadius, -baseRadius, baseHeight, baseHeight);
   _drawHead(context, headImage, 0, 0, THUMB_HEIGHT_CHR * unit, grooveStroke);
   context.restore();
