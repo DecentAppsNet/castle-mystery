@@ -3,25 +3,15 @@
 
 import { clamp, interpolateNumber } from '@/common/numberUtil';
 import { assert } from 'decent-portal';
-import CanvasTimeSliderPresentation from './types/CanvasTimeSliderPresentation';
 import CanvasTimeSliderState from './types/CanvasTimeSliderState';
 
 const SCRUB_HOLD_MSECS = 300;
-
-const DESTINATIONS = {
-  Closed:{ fullSpanMsecs:1_000, values:{ baseWidth:0, playPauseOpacity:1, timelineDetailOpacity:0, nimbusOpacity:0 } },
-  Open:{ fullSpanMsecs:200, values:{ baseWidth:1, playPauseOpacity:0, timelineDetailOpacity:1, nimbusOpacity:0 } },
-  Active:{ fullSpanMsecs:200, values:{ baseWidth:1, playPauseOpacity:0, timelineDetailOpacity:1, nimbusOpacity:1 } }
-};
-
-function _sampleTrack(from:number, to:number, elapsed:number, fullSpanMsecs:number):number {
-  const duration = fullSpanMsecs * Math.abs(to - from);
-  return duration === 0 ? to : interpolateNumber(from, to, elapsed / duration);
-}
+const INACTIVE_OPACITY = .5;
+const ACTIVE_OPACITY = 1;
 
 export default class CanvasTimeSlider {
   #state:CanvasTimeSliderState = 'Closed';
-  #from:CanvasTimeSliderPresentation = DESTINATIONS.Closed.values;
+  #fromOpacity = INACTIVE_OPACITY;
   #startedAt:number|null = null;
   #previewCharacterId:string|null = null;
   #scrub:{ characterId:string, pressX:number, canvasWidth:number, pressedAt:number, anchorTime:number|null }|null = null;
@@ -34,31 +24,29 @@ export default class CanvasTimeSlider {
     return this.#state;
   }
 
-  sample(metaTime:number):CanvasTimeSliderPresentation {
-    const { values, fullSpanMsecs } = DESTINATIONS[this.#state];
-    if (this.#startedAt === null) return { ...values };
+  sampleOpacity(metaTime:number):number {
+    const active = this.#state === 'Active';
+    const target = active ? ACTIVE_OPACITY : INACTIVE_OPACITY;
+    if (this.#startedAt === null) return target;
     assert(metaTime >= this.#startedAt);
-    const elapsed = metaTime - this.#startedAt;
-    return {
-      baseWidth:_sampleTrack(this.#from.baseWidth, values.baseWidth, elapsed, fullSpanMsecs),
-      playPauseOpacity:_sampleTrack(this.#from.playPauseOpacity, values.playPauseOpacity, elapsed, fullSpanMsecs),
-      timelineDetailOpacity:_sampleTrack(this.#from.timelineDetailOpacity, values.timelineDetailOpacity, elapsed, fullSpanMsecs),
-      nimbusOpacity:_sampleTrack(this.#from.nimbusOpacity, values.nimbusOpacity, elapsed, fullSpanMsecs)
-    };
+    const remainingFraction = Math.abs(target - this.#fromOpacity) / (ACTIVE_OPACITY - INACTIVE_OPACITY);
+    const duration = (active ? 200 : 1_000) * remainingFraction;
+    return duration === 0 ? target : interpolateNumber(this.#fromOpacity, target, (metaTime - this.#startedAt) / duration);
   }
 
   setState(state:CanvasTimeSliderState, metaTime:number):void {
-    if (state === this.#state) return;
-    this.#from = this.sample(metaTime);
+    if ((state === 'Active') !== (this.#state === 'Active')) {
+      this.#fromOpacity = this.sampleOpacity(metaTime);
+      this.#startedAt = metaTime;
+    }
     this.#state = state;
-    this.#startedAt = metaTime;
   }
 
   /** Updates hover state and returns the preview subject to display, including while closing. */
   updateCharacterHover(characterId:string|null, metaTime:number):string|null {
     this.setState(characterId === null ? 'Closed' : 'Open', metaTime);
     if (characterId !== null) this.#previewCharacterId = characterId;
-    else if (this.#previewCharacterId !== null && this.sample(metaTime).timelineDetailOpacity === 0) this.#previewCharacterId = null;
+    else if (this.#previewCharacterId !== null && this.sampleOpacity(metaTime) === INACTIVE_OPACITY) this.#previewCharacterId = null;
     return this.#previewCharacterId;
   }
 

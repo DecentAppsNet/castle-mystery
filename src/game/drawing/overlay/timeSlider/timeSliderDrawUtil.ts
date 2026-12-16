@@ -6,7 +6,6 @@ import { drawPlayPauseGlyph } from "@/game/effects/playPauseEffectUtil";
 import Rect from "@/game/types/Rect";
 import { BOTTOM_CONTROL_STROKE_RATIO, calcBottomControlGeometry } from "./bottomControlGeometry";
 import CanvasMarkerModel from "./types/CanvasMarkerModel";
-import CanvasTimeSliderPresentation from "./types/CanvasTimeSliderPresentation";
 import ItineraryEncounter from "./types/ItineraryEncounter";
 
 const PLAY_PAUSE_Y_OFFSET_RATIO = .10;
@@ -136,11 +135,9 @@ export function drawCanvasPlaybackButton(context:CanvasRenderingContext2D, rect:
 
 export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, startTime:number, endTime:number,
   headImage:ImageBitmap|null, nimbusImage:ImageBitmap, markers:CanvasMarkerModel,
-  findEncounterHead:FindEncounterHead, presentation:CanvasTimeSliderPresentation):void {
-  if (presentation.baseWidth === 0) return;
+  findEncounterHead:FindEncounterHead, opacity:number):void {
   const { width, height } = context.canvas;
-  const { sliderRect, grooveStartX, grooveEndX, centerY, unit, grooveStroke, expandedGrooveStartX } =
-    calcBottomControlGeometry(width, height, presentation.baseWidth);
+  const { sliderRect, grooveStartX, grooveEndX, centerY, unit, grooveStroke } = calcBottomControlGeometry(width, height);
   const { x:baseLeft, y:baseTop, width:baseWidth, height:baseHeight } = sliderRect;
   if (baseHeight === 0) return;
   const baseRadius = baseHeight / 2;
@@ -174,45 +171,25 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, st
 
   context.save();
   context.resetTransform();
+  context.globalAlpha *= opacity;
   context.fillStyle = BASE_FILL;
   context.fill(base);
-  if (presentation.baseWidth < 1) {
-    const clip = new Path2D();
-    clip.rect(baseLeft, baseTop, baseWidth, baseHeight);
-    context.clip(clip);
-  }
 
-  const baseAlpha = context.globalAlpha;
   context.strokeStyle = GROOVE_COLOR;
   context.lineWidth = grooveStroke;
   context.lineCap = 'butt';
-  const detailAlpha = baseAlpha * presentation.timelineDetailOpacity;
-  context.globalAlpha = detailAlpha;
   context.stroke(straightGroove);
-  context.globalAlpha = baseAlpha;
   context.stroke(grooveEnds);
 
-  if (detailAlpha > 0) {
-    context.globalAlpha = detailAlpha;
-    context.fillStyle = GROOVE_COLOR;
-    context.fill(endDots);
-    _drawMarkers(context, markers, timeToX, centerY, grooveStroke, unit, startTime, endTime);
-    _drawEncounterPortraits(context, markers.encounters, timeToX, findEncounterHead,
-      centerY + grooveStroke / 2, baseTop + baseHeight, unit);
-  }
-  if (presentation.nimbusOpacity > 0 || detailAlpha > 0) {
-    context.save();
-    context.translate(thumbX, centerY);
-    context.rotate((thumbX - expandedGrooveStartX) / baseRadius);
-    if (presentation.nimbusOpacity > 0) {
-      context.globalAlpha = baseAlpha * presentation.nimbusOpacity;
-      context.drawImage(nimbusImage, -baseRadius, -baseRadius, baseHeight, baseHeight);
-    }
-    if (detailAlpha > 0) {
-      context.globalAlpha = detailAlpha;
-      _drawHead(context, headImage, 0, 0, THUMB_HEIGHT_CHR * unit, grooveStroke);
-    }
-    context.restore();
-  }
+  context.fillStyle = GROOVE_COLOR;
+  context.fill(endDots);
+  _drawMarkers(context, markers, timeToX, centerY, grooveStroke, unit, startTime, endTime);
+  _drawEncounterPortraits(context, markers.encounters, timeToX, findEncounterHead,
+    centerY + grooveStroke / 2, baseTop + baseHeight, unit);
+
+  context.translate(thumbX, centerY);
+  context.rotate((thumbX - grooveStartX) / baseRadius);
+  context.drawImage(nimbusImage, -baseRadius, -baseRadius, baseHeight, baseHeight);
+  _drawHead(context, headImage, 0, 0, THUMB_HEIGHT_CHR * unit, grooveStroke);
   context.restore();
 }
