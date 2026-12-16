@@ -66,7 +66,7 @@ function _finishScrub(gameState:GameState, event:MouseMoveEvent, metaTime:number
   if (!slider.isScrubbing) return;
   slider.isScrubbing = false;
   slider.setState(isSliderHovered && !event.outsideCanvas ? 'Active' : 'Inactive', metaTime);
-  if (event.outsideCanvas || slider.state === 'Active') return;
+  if (event.outsideCanvas || event.releasedOverSlider || slider.state === 'Active') return;
   gameState.timelineSnapshot = createTimelineSnapshot(gameState, gameState.time);
   updateGameStateForMouseMove(gameState, gameState.timelineSnapshot.characters, event);
 }

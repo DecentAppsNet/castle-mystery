@@ -225,7 +225,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
       pointerClientPositionRef.current = inside ? [event.clientX, event.clientY] : null;
       suppressScrubClickRef.current = true;
       if (inside) mouseUp(...canvasToGamePosition(Math.round(x * canvas.width / rect.width),
-        Math.round(y * canvas.height / rect.height), trackedState.scalingFactors));
+        Math.round(y * canvas.height / rect.height), trackedState.scalingFactors), false, isPositionInRect(x * canvas.width / rect.width, y * canvas.height / rect.height, calcBottomControlGeometry(canvas.width, canvas.height).sliderRect));
       else mouseUp(0, 0, true);
       _stop();
     }, options);

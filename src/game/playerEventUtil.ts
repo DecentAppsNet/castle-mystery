@@ -55,8 +55,8 @@ export function mouseMove(x:number, y:number, scrubFraction?:number, outsideCanv
   else thePlayerEvents.push(event);
 }
 
-export function mouseUp(x:number, y:number, outsideCanvas = false) {
-  const event:MouseMoveEvent = {type:PlayerEventType.MOUSEUP, x, y, outsideCanvas};
+export function mouseUp(x:number, y:number, outsideCanvas = false, releasedOverSlider = false) {
+  const event:MouseMoveEvent = {type:PlayerEventType.MOUSEUP, x, y, outsideCanvas, releasedOverSlider};
   thePlayerEvents.push(event);
 }
 
