@@ -4,7 +4,8 @@ import { assertNonNullable } from 'decent-portal';
 import Canvas from '@/components/canvas/Canvas';
 import { mouseDown, mouseMove, mouseUp, mouseWheel, playPause } from '@/game/playerEventUtil';
 import { canvasToGamePosition } from '@/game/drawing/drawUtil';
-import { findOverlayControlAtPoint } from '@/game/drawing/overlay';
+import { calcBottomControlGeometry, findOverlayControlAtPoint } from '@/game/drawing/overlay';
+import { isPositionInRect } from '@/game/rectUtil';
 import OverlayControlId from '@/game/drawing/overlay/types/OverlayControlId';
 import { pauseGameState, updateAndDraw } from '@/game/gameUtil';
 import { cancelCanvasScrub } from '@/game/gameStateUpdateUtil';
@@ -28,6 +29,10 @@ import { toggleCanvasPlayback } from '../interactions/gameplay';
 
 type NoteAction = { book:BookState; piece:Piece; isNew:boolean };
 type NotePress = NoteAction & { clientX:number; clientY:number };
+
+function _scrubFraction(canvasX:number, grooveStartX:number, grooveEndX:number):number {
+  return grooveStartX === grooveEndX ? 0 : (canvasX - grooveStartX) / (grooveEndX - grooveStartX);
+}
 
 function _isClickDistance(press:NotePress, clientX:number, clientY:number):boolean {
   return Math.hypot(clientX - press.clientX, clientY - press.clientY) <= 4;
@@ -207,7 +212,10 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
 
     window.addEventListener('mousemove', event => {
       if ((event.buttons & 1) === 0) return _cancel();
-      if (event.target !== canvas) mouseMove(0, 0, event.clientX - canvas.getBoundingClientRect().left, true);
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0) return _cancel();
+      const { grooveStartX, grooveEndX } = calcBottomControlGeometry(canvas.width, canvas.height);
+      mouseMove(0, 0, _scrubFraction((event.clientX - rect.left) * canvas.width / rect.width, grooveStartX, grooveEndX), true);
     }, options);
     window.addEventListener('mouseup', event => {
       if (event.button !== 0) return;
@@ -217,7 +225,8 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
       const inside = event.target === canvas && x >= 0 && x < rect.width && y >= 0 && y < rect.height;
       canPreviewCharacterTimelineRef.current = inside && event.buttons === 0;
       suppressScrubClickRef.current = true;
-      if (inside) mouseUp(...canvasToGamePosition(Math.round(x), Math.round(y), trackedState.scalingFactors));
+      if (inside) mouseUp(...canvasToGamePosition(Math.round(x * canvas.width / rect.width),
+        Math.round(y * canvas.height / rect.height), trackedState.scalingFactors));
       else mouseUp(0, 0, true);
       _stop();
     }, options);
@@ -336,13 +345,14 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
           if (bookState) showBook(findMetaTimeNow(), bookState);
           return;
         }
-        const x = Math.round(e.clientX - rect.left);
-        const y = Math.round(e.clientY - rect.top);
         assertNonNullable(acceptedGameStateRef.current);
-        const [gameX, gameY] = canvasToGamePosition(x, y, acceptedGameStateRef.current.scalingFactors);
-        const startsTracking = e.button === 0 && !cancelScrubTrackingRef.current && rect.width > 0;
-        if (startsTracking) _startScrubTracking(e.currentTarget, acceptedGameStateRef.current);
-        mouseDown(gameX, gameY, startsTracking ? { canvasX:e.clientX - rect.left, canvasWidth:rect.width } : undefined);
+        const { sliderRect, grooveStartX, grooveEndX } = calcBottomControlGeometry(e.currentTarget.width, e.currentTarget.height);
+        if (e.button === 0 && !cancelScrubTrackingRef.current && isPositionInRect(canvasX, canvasY, sliderRect)) {
+          _startScrubTracking(e.currentTarget, acceptedGameStateRef.current);
+          mouseDown(0, 0, _scrubFraction(canvasX, grooveStartX, grooveEndX));
+          return;
+        }
+        mouseDown(...canvasToGamePosition(Math.round(canvasX), Math.round(canvasY), acceptedGameStateRef.current.scalingFactors));
       }}
       onClick={(e) => {
         if (e.detail > 0 && suppressScrubClickRef.current) {
@@ -382,7 +392,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
       onMouseMove={(e) => {
         canPreviewCharacterTimelineRef.current = false;
         pointerClientPositionRef.current = [e.clientX, e.clientY];
-        if (cancelBookDragRef.current) return;
+        if (cancelBookDragRef.current || cancelScrubTrackingRef.current) return;
         if (notePressRef.current && !_isClickDistance(notePressRef.current, e.clientX, e.clientY)) notePressRef.current = null;
         if (_isInputDisabled()) return;
         const rect = (e.currentTarget as HTMLCanvasElement).getBoundingClientRect();
@@ -397,7 +407,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
         assertNonNullable(acceptedGameStateRef.current);
         const [gameX, gameY] = canvasToGamePosition(x, y, acceptedGameStateRef.current.scalingFactors);
         canPreviewCharacterTimelineRef.current = e.buttons === 0;
-        mouseMove(gameX, gameY, cancelScrubTrackingRef.current && (e.buttons & 1) !== 0 ? e.clientX - rect.left : undefined);
+        mouseMove(gameX, gameY);
       }}
       onWheel={(e) => {
         if (_isInputDisabled()) return;

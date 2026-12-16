@@ -3,7 +3,7 @@ import PlayerEventBase from "./PlayerEventBase";
 type MouseMoveEvent = Readonly<PlayerEventBase & {
   x:number,
   y:number,
-  dragCanvasX?:number,
+  scrubFraction?:number,
   outsideCanvas?:boolean
 }>
 

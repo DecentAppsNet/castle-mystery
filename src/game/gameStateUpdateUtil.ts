@@ -2,6 +2,7 @@
    If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
 import { botch } from "decent-portal";
+import { clamp } from "@/common/numberUtil";
 import GameState from "./types/GameState";
 import ChangeTimeEvent from "./playerEvents/types/ChangeTimeEvent";
 import PlayerEvent from "./playerEvents/types/PlayerEvent";
@@ -45,8 +46,7 @@ export function pauseGameState(gameState:GameState, onStateChanged?:(gameState:G
 /** Ends a scrub when the input lifecycle cannot wait for another frame. */
 export function cancelCanvasScrub(gameState:GameState) {
   discardCanvasScrubEvents();
-  if (gameState.canvasTimeSlider.scrubCharacterId === null) return;
-  gameState.canvasTimeSlider.finishScrub();
+  if (gameState.canvasTimeSlider.state !== 'Active') return;
   gameState.canvasTimeSlider.updateCharacterHover(null, findMetaTimeNow());
 }
 
@@ -56,9 +56,8 @@ function _removeExpiredEffects(gameState:GameState, metaTime:number) {
 }
 
 function _updateCanvasTimeSlider(gameState:GameState, metaTime:number, canPreviewCharacterTimeline:boolean) {
-  const { scrubCharacterId } = gameState.canvasTimeSlider;
-  if (gameState.canvasTimeSlider.state === 'Active' && scrubCharacterId !== null) {
-    prepareCanvasTimeSlider(gameState, scrubCharacterId === gameState.activeCharacterId ? null : scrubCharacterId);
+  if (gameState.canvasTimeSlider.state === 'Active') {
+    prepareCanvasTimeSlider(gameState);
     return;
   }
   const { activeRoom, characters } = gameState.timelineSnapshot;
@@ -69,22 +68,15 @@ function _updateCanvasTimeSlider(gameState:GameState, metaTime:number, canPrevie
   prepareCanvasTimeSlider(gameState, previewCharacterId);
 }
 
-function _activateCanvasScrub(gameState:GameState, metaTime:number, hasDrag = false) {
-  if (!gameState.canvasTimeSlider.activateScrub(gameState.time, metaTime, hasDrag)) return;
-  clearHoverTargets(gameState);
-  _pauseGameState(gameState, metaTime);
-}
-
-function _applyScrubMove(gameState:GameState, event:MouseMoveEvent, metaTime:number) {
-  if (event.dragCanvasX === undefined) return;
+function _seekCanvasScrub(gameState:GameState, fraction:number|undefined, metaTime:number) {
+  if (fraction === undefined) return;
   const { startTime, endTime } = gameState.timeline;
-  const time = gameState.canvasTimeSlider.findScrubTime(event.dragCanvasX, startTime, endTime);
-  if (time !== null) updateGameStateForChangeTime(gameState, { type:PlayerEventType.CHANGE_TIME, time }, metaTime);
+  const time = startTime + clamp(fraction, 0, 1) * (endTime - startTime);
+  updateGameStateForChangeTime(gameState, { type:PlayerEventType.CHANGE_TIME, time }, metaTime);
 }
 
 function _finishScrub(gameState:GameState, event:MouseMoveEvent, metaTime:number) {
-  if (gameState.canvasTimeSlider.scrubCharacterId === null) return;
-  gameState.canvasTimeSlider.finishScrub();
+  if (gameState.canvasTimeSlider.state !== 'Active') return;
   gameState.canvasTimeSlider.updateCharacterHover(null, metaTime);
   if (event.outsideCanvas) return;
   gameState.timelineSnapshot = createTimelineSnapshot(gameState, gameState.time);
@@ -99,11 +91,8 @@ export function updateGameState(gameState:GameState, events:PlayerEvent[], metaT
 
   // Apply current-frame player events.
   events.forEach(event => {
-    if (event.type === PlayerEventType.MOUSEMOVE && (event as MouseMoveEvent).dragCanvasX !== undefined) {
-      _activateCanvasScrub(gameState, metaTime, true);
-    }
     if (gameState.canvasTimeSlider.state === 'Active' && event.type !== PlayerEventType.MOUSEUP) {
-      if (event.type === PlayerEventType.MOUSEMOVE) _applyScrubMove(gameState, event as MouseMoveEvent, metaTime);
+      if (event.type === PlayerEventType.MOUSEMOVE) _seekCanvasScrub(gameState, (event as MouseMoveEvent).scrubFraction, metaTime);
       return;
     }
     const snapshotCharacters = gameState.timelineSnapshot.characters;
@@ -111,7 +100,16 @@ export function updateGameState(gameState:GameState, events:PlayerEvent[], metaT
       case PlayerEventType.CHANGE_TIME: updateGameStateForChangeTime(gameState, event as ChangeTimeEvent, metaTime); break;
       case PlayerEventType.NEXT_CHARACTER: updateGameStateForNextCharacter(gameState, snapshotCharacters, metaTime); break;
       case PlayerEventType.PLAY_PAUSE: updateGameStateForPlayPause(gameState, event as PlayPauseEvent, metaTime); break;
-      case PlayerEventType.MOUSEDOWN: updateGameStateForMouseDown(gameState, snapshotCharacters, event as MouseDownEvent, metaTime); break;
+      case PlayerEventType.MOUSEDOWN: {
+        const press = event as MouseDownEvent;
+        if (press.scrubFraction === undefined) updateGameStateForMouseDown(gameState, snapshotCharacters, press, metaTime);
+        else {
+          gameState.canvasTimeSlider.setState('Active', metaTime);
+          clearHoverTargets(gameState);
+          _seekCanvasScrub(gameState, press.scrubFraction, metaTime);
+        }
+        break;
+      }
       case PlayerEventType.MOUSEMOVE:
         if (!(event as MouseMoveEvent).outsideCanvas) updateGameStateForMouseMove(gameState, snapshotCharacters, event as MouseMoveEvent);
         break;
@@ -123,8 +121,6 @@ export function updateGameState(gameState:GameState, events:PlayerEvent[], metaT
       default: botch();
     }
   });
-
-  _activateCanvasScrub(gameState, metaTime);
 
   // Advance timeline playback and pause at its end.
   if (gameState.isPlaying) {

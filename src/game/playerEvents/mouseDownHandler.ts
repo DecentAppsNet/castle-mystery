@@ -49,12 +49,6 @@ export function updateGameStateForMouseDown(gameState:GameState, snapshotCharact
   const characterContent = _findInteractiveCharacterContentAtPosition(gameState, snapshotCharacters, event.x, event.y);
   if (characterContent) {
     selectCharacter(gameState, snapshotCharacters, characterContent.character, metaTime);
-    if (event.scrubAnchor && gameState.canvasTimeSlider.scrubCharacterId === null) {
-      const { canvasX, canvasWidth } = event.scrubAnchor;
-      const { time } = gameState;
-      gameState.canvasTimeSlider.armScrub(characterContent.character.id, canvasX, canvasWidth, metaTime);
-      updateGameStateForChangeTime(gameState, { type:PlayerEventType.CHANGE_TIME, time }, metaTime);
-    }
     return;
   }
 
