@@ -1,13 +1,15 @@
 /* This file models canvas time slider state and presentation transitions.
    If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
-import { interpolateNumber } from '@/common/numberUtil';
+import { clamp, interpolateNumber } from '@/common/numberUtil';
 import { assert } from 'decent-portal';
 import CanvasTimeSliderState from './types/CanvasTimeSliderState';
 
 const INACTIVE_OPACITY = .5;
 const ACTIVE_OPACITY = 1;
 const INACTIVE_FADE_MSECS = 1_000;
+const MAX_PULL_CHR = .01;
+const PULL_RETURN_MSECS = 100;
 
 export default class CanvasTimeSlider {
   isScrubbing = false;
@@ -17,9 +19,31 @@ export default class CanvasTimeSlider {
   #previousRollingAngle:number|null = null;
   #thumbRotation = 0;
   #rotationReturn:{ from:number, startedAt:number, duration:number }|null = null;
+  #scrubOvershoot = 0;
+  #scrubEndedAt:number|null = null;
 
   get state():CanvasTimeSliderState {
     return this.#state;
+  }
+
+  setScrubPosition(fraction:number):void {
+    this.#scrubOvershoot = fraction - clamp(fraction, 0, 1);
+  }
+
+  endScrub(metaTime:number):void {
+    if (!this.isScrubbing) return;
+    this.isScrubbing = false;
+    this.#scrubEndedAt = metaTime;
+  }
+
+  samplePullOffset(grooveWidth:number, unit:number, metaTime:number):number {
+    if (this.#scrubOvershoot === 0) return 0;
+    const maxPull = MAX_PULL_CHR * unit;
+    const pull = clamp(this.#scrubOvershoot * grooveWidth / 2, -maxPull, maxPull);
+    if (this.isScrubbing) return pull;
+    if (this.#scrubEndedAt === null) return 0;
+    const remaining = clamp(1 - (metaTime - this.#scrubEndedAt) / PULL_RETURN_MSECS, 0, 1);
+    return remaining === 0 ? 0 : pull * remaining ** 3;
   }
 
   sampleOpacity(metaTime:number):number {

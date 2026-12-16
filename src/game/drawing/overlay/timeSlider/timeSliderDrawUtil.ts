@@ -186,6 +186,7 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, st
   context.save();
   context.resetTransform();
   context.globalAlpha *= slider.sampleOpacity(metaTime);
+  context.translate(slider.samplePullOffset(grooveEndX - grooveStartX, unit, metaTime), 0);
   context.fillStyle = BASE_FILL;
   context.fill(base);
 

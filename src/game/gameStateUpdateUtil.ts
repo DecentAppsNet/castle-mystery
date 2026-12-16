@@ -45,8 +45,9 @@ export function pauseGameState(gameState:GameState, onStateChanged?:(gameState:G
 /** Ends a scrub when the input lifecycle cannot wait for another frame. */
 export function cancelCanvasScrub(gameState:GameState) {
   discardCanvasScrubEvents();
-  gameState.canvasTimeSlider.isScrubbing = false;
-  gameState.canvasTimeSlider.setState('Inactive', findMetaTimeNow());
+  const metaTime = findMetaTimeNow();
+  gameState.canvasTimeSlider.endScrub(metaTime);
+  gameState.canvasTimeSlider.setState('Inactive', metaTime);
 }
 
 function _removeExpiredEffects(gameState:GameState, metaTime:number) {
@@ -56,6 +57,7 @@ function _removeExpiredEffects(gameState:GameState, metaTime:number) {
 
 function _seekCanvasScrub(gameState:GameState, fraction:number|undefined, metaTime:number) {
   if (fraction === undefined) return;
+  gameState.canvasTimeSlider.setScrubPosition(fraction);
   const { startTime, endTime } = gameState.timeline;
   const time = startTime + clamp(fraction, 0, 1) * (endTime - startTime);
   updateGameStateForChangeTime(gameState, { type:PlayerEventType.CHANGE_TIME, time }, metaTime);
@@ -64,7 +66,7 @@ function _seekCanvasScrub(gameState:GameState, fraction:number|undefined, metaTi
 function _finishScrub(gameState:GameState, event:MouseMoveEvent, metaTime:number, isSliderHovered:boolean) {
   const slider = gameState.canvasTimeSlider;
   if (!slider.isScrubbing) return;
-  slider.isScrubbing = false;
+  slider.endScrub(metaTime);
   slider.setState(isSliderHovered && !event.outsideCanvas ? 'Active' : 'Inactive', metaTime);
   if (event.outsideCanvas || event.releasedOverSlider || slider.state === 'Active') return;
   gameState.timelineSnapshot = createTimelineSnapshot(gameState, gameState.time);
