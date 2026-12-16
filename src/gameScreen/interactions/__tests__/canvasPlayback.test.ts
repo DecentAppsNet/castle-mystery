@@ -58,7 +58,7 @@ describe('canvas playback control', () => {
 
   it('accepts a fresh playback command after the pointer leaves the slider', () => {
     const state = _createPlaybackScene();
-    updateGameState(state, [], 100, 1, undefined, false, true);
+    updateGameState(state, [], 100, 1, undefined, true);
     toggleCanvasPlayback(state);
     expect(popPlayerEvents()).toEqual([]);
 

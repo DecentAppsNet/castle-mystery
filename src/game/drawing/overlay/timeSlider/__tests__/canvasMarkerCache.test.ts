@@ -29,41 +29,22 @@ describe('prepareCanvasTimeSlider()', () => {
     expect(getPreparedCanvasTimeSlider(gameState).markers).toBe(initialMarkers);
   });
 
-  it('rebuilds markers when the active character changes', () => {
-    const gameState = createGameState(loadValidLevelForTest(cyclingText));
-    const initialMarkers = getPreparedCanvasTimeSlider(gameState).markers;
+  it('updates the markers and thumb when the selected character changes', () => {
+    const text = cyclingText.replace('* description=Hall attendant.', '* description=Hall attendant.\n* headImage=pat.png');
+    const gameState = createGameState(loadValidLevelForTest(text));
+    const initial = getPreparedCanvasTimeSlider(gameState);
 
     updateGameState(gameState, [{ type:PlayerEventType.NEXT_CHARACTER }], 100, 1);
 
     expect(gameState.activeCharacterId).toBe('pat');
-    expect(getPreparedCanvasTimeSlider(gameState).markers).not.toBe(initialMarkers);
-  });
-
-  it('switches preview subjects without changing selection, effects, or discovery', () => {
-    const text = cyclingText.replace('* description=Hall attendant.', '* description=Hall attendant.\n* headImage=pat.png');
-    const gameState = createGameState(loadValidLevelForTest(text));
-    const { activeCharacterId, activeSkinIdAtSelection, discoveryState } = gameState;
-    const discoveryBefore = structuredClone(discoveryState);
     const selected = getPreparedCanvasTimeSlider(gameState);
-
-    const pat = prepareCanvasTimeSlider(gameState, 'pat');
-    expect(selected.thumbImageUrl).toBeNull();
-    expect(pat.thumbImageUrl).toBe('/assets/bodies/pat.png');
-    expect(pat.markers.encounters.map(encounter => encounter.characterId)).toContain('sam');
-    expect(prepareCanvasTimeSlider(gameState, 'pat')).toBe(pat);
-    const robin = prepareCanvasTimeSlider(gameState, 'robin');
-    expect(robin.markers.encounters).toEqual([]);
-    expect(getPreparedCanvasTimeSlider(gameState)).toBe(robin);
-    expect(prepareCanvasTimeSlider(gameState)).toEqual(selected);
-
-    expect(gameState.activeCharacterId).toBe(activeCharacterId);
-    expect(gameState.activeSkinIdAtSelection).toBe(activeSkinIdAtSelection);
-    expect(gameState.characterMetaTimeEffectsByCharacterId.size).toBe(0);
-    expect(gameState.metaTimeEffects).toEqual([]);
-    expect(discoveryState).toEqual(discoveryBefore);
+    expect(initial.thumbImageUrl).toBeNull();
+    expect(selected.thumbImageUrl).toBe('/assets/bodies/pat.png');
+    expect(selected.markers).not.toBe(initial.markers);
+    expect(selected.markers.encounters.map(encounter => encounter.characterId)).toContain('sam');
   });
 
-  it('uses the current snapshot skin for previews and the selection skin for selected markers', () => {
+  it('uses the current snapshot skin for the thumb and the selection skin for markers', () => {
     const level = loadValidLevelForTest(appearanceText);
     const gameState = createGameState({ ...level, initialTime:0 });
     const selected = getPreparedCanvasTimeSlider(gameState);
@@ -76,9 +57,6 @@ describe('prepareCanvasTimeSlider()', () => {
     const changedSelection = getPreparedCanvasTimeSlider(gameState);
     expect(changedSelection.thumbImageUrl).toBe('/assets/bodies/samBase.png');
     expect(changedSelection.markers).toBe(selected.markers);
-    const preview = prepareCanvasTimeSlider(gameState, 'sam');
-    expect(preview.thumbImageUrl).toBe('/assets/bodies/samBase.png');
-    expect(preview.markers.obscuredRanges).toEqual([]);
     expect(gameState.activeSkinIdAtSelection).toBe(activeSkinIdAtSelection);
   });
 

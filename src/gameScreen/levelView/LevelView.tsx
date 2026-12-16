@@ -84,7 +84,6 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
     closeRequest:null, awaitingReplacement:false });
   const startupHandoffRef = useRef<InitialClosedFrameHandoff>({ drawnAt:null, hasAnnounced:false });
   const pointerClientPositionRef = useRef<readonly [number, number]|null>(null);
-  const canPreviewCharacterTimelineRef = useRef(false);
   const cancelScrubTrackingRef = useRef<(() => void)|null>(null);
   const suppressScrubClickRef = useRef(false);
   const cancelBookDragRef = useRef<(() => void)|null>(null);
@@ -207,7 +206,6 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
     function _cancel() {
       _stop();
       pointerClientPositionRef.current = null;
-      canPreviewCharacterTimelineRef.current = false;
       cancelCanvasScrub(trackedState);
     }
 
@@ -225,7 +223,6 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
       const y = event.clientY - rect.top;
       const inside = event.target === canvas && x >= 0 && x < rect.width && y >= 0 && y < rect.height;
       pointerClientPositionRef.current = inside ? [event.clientX, event.clientY] : null;
-      canPreviewCharacterTimelineRef.current = inside && event.buttons === 0;
       suppressScrubClickRef.current = true;
       if (inside) mouseUp(...canvasToGamePosition(Math.round(x * canvas.width / rect.width),
         Math.round(y * canvas.height / rect.height), trackedState.scalingFactors));
@@ -251,9 +248,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
   function _updateAndDrawScene(currentGameState:GameState, context:CanvasRenderingContext2D) {
     if (!isGameDisabled()) beforeWorldFrame(currentGameState);
     const pointedControl = _findPointedOverlayControl(context.canvas);
-    const canPreviewCharacterTimeline = canPreviewCharacterTimelineRef.current && !bookState?.isVisible && !_isInputDisabled()
-      && pointedControl !== 'playPause';
-    updateAndDraw(currentGameState, context, onStateChanged, canPreviewCharacterTimeline, pointedControl === 'timeSlider');
+    updateAndDraw(currentGameState, context, onStateChanged, pointedControl === 'timeSlider');
     if (pointedControl && (pointedControl === 'timeSlider' || currentGameState.canvasTimeSlider.state !== 'Active')) {
       context.canvas.style.cursor = 'pointer';
     }
@@ -295,10 +290,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
   }
 
   return <div className={styles.container} onMouseOut={(event) => {
-    if (event.target instanceof HTMLCanvasElement) {
-      pointerClientPositionRef.current = null;
-      canPreviewCharacterTimelineRef.current = false;
-    }
+    if (event.target instanceof HTMLCanvasElement) pointerClientPositionRef.current = null;
   }} onMouseLeave={() => {
     pointerClientPositionRef.current = null;
     notePressRef.current = null;
@@ -314,7 +306,6 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
       onPageViewingChange={(isViewingPage) => {
         if (!isViewingPage) {
           pointerClientPositionRef.current = null;
-          canPreviewCharacterTimelineRef.current = false;
           cancelScrubTrackingRef.current?.();
           cancelBookDragRef.current?.();
           notePressRef.current = null;
@@ -328,7 +319,6 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
       }}
       onMouseDown={(e) => {
         suppressScrubClickRef.current = false;
-        canPreviewCharacterTimelineRef.current = false;
         notePressRef.current = null;
         overlayPressRef.current = null;
         if (cancelBookDragRef.current) return;
@@ -391,7 +381,6 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
         if (hit?.isNew && hit.piece.pageI === press.piece.pageI) setNoteAction(press);
       }}
       onMouseUp={(e) => {
-        canPreviewCharacterTimelineRef.current = e.buttons === 0;
         if (cancelBookDragRef.current) return;
         if (_isInputDisabled()) return;
         const currentGameState = acceptedGameStateRef.current;
@@ -402,7 +391,6 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
         onBookMouseUp(canvasX, canvasY, findMetaTimeNow(), bookState, onBookInteractionCommitted);
       }}
       onMouseMove={(e) => {
-        canPreviewCharacterTimelineRef.current = false;
         pointerClientPositionRef.current = [e.clientX, e.clientY];
         if (cancelBookDragRef.current || cancelScrubTrackingRef.current) return;
         if (notePressRef.current && !_isClickDistance(notePressRef.current, e.clientX, e.clientY)) notePressRef.current = null;
@@ -418,7 +406,6 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
         const y = Math.round(e.clientY - rect.top);
         assertNonNullable(acceptedGameStateRef.current);
         const [gameX, gameY] = canvasToGamePosition(x, y, acceptedGameStateRef.current.scalingFactors);
-        canPreviewCharacterTimelineRef.current = e.buttons === 0;
         mouseMove(gameX, gameY);
       }}
       onWheel={(e) => {

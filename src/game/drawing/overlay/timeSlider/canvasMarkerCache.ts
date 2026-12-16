@@ -43,15 +43,12 @@ function _prepareCanvasMarkers(gameState:GameState, subjectId:string, subjectSki
 
 /**
  * Prepares the thumb image URL and itinerary markers from the current snapshot before drawing.
- * A preview ID must identify a character in that snapshot. Its current resolved skin supplies
- * both the thumb artwork and the marker context. With no preview ID, the selected character's
- * current snapshot supplies the artwork, but its skin at selection supplies the marker context.
+ * The selected character's current snapshot supplies the artwork, but its skin at selection
+ * supplies the marker context.
  * Reuses markers while their inputs are unchanged. Does not change selection, effects, or discovery.
  */
-export function prepareCanvasTimeSlider(gameState:GameState, previewCharacterId:string|null = null):SliderContent {
-  const { activeCharacter, characters } = gameState.timelineSnapshot;
-  const subject = previewCharacterId === null ? activeCharacter : characters.find(character => character.id === previewCharacterId);
-  assertNonNullable(subject);
-  const subjectSkinId = previewCharacterId === null ? gameState.activeSkinIdAtSelection : subject.skinId;
-  return _prepareCanvasMarkers(gameState, subject.id, subjectSkinId, getHeadImageUrl(subject.rootBodyPart));
+export function prepareCanvasTimeSlider(gameState:GameState):SliderContent {
+  const { activeCharacter } = gameState.timelineSnapshot;
+  return _prepareCanvasMarkers(gameState, activeCharacter.id, gameState.activeSkinIdAtSelection,
+    getHeadImageUrl(activeCharacter.rootBodyPart));
 }

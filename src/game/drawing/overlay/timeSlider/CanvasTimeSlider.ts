@@ -13,7 +13,6 @@ export default class CanvasTimeSlider {
   #state:CanvasTimeSliderState = 'Inactive';
   #fromOpacity = INACTIVE_OPACITY;
   #startedAt:number|null = null;
-  #previewCharacterId:string|null = null;
 
   get state():CanvasTimeSliderState {
     return this.#state;
@@ -30,19 +29,10 @@ export default class CanvasTimeSlider {
   }
 
   setState(state:CanvasTimeSliderState, metaTime:number):void {
-    if (state === 'Active') this.#previewCharacterId = null;
-    if ((state === 'Active') !== (this.#state === 'Active')) {
+    if (state !== this.#state) {
       this.#fromOpacity = this.sampleOpacity(metaTime);
       this.#startedAt = metaTime;
     }
     this.#state = state;
   }
-
-  /** Updates hover state and returns the preview subject to display, including while closing. */
-  updateCharacterHover(characterId:string|null, metaTime:number):string|null {
-    if (characterId !== null) this.#previewCharacterId = characterId;
-    else if (this.#previewCharacterId !== null && this.sampleOpacity(metaTime) === INACTIVE_OPACITY) this.#previewCharacterId = null;
-    return this.#previewCharacterId;
-  }
-
 }

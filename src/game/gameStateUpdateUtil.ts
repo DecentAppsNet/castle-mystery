@@ -26,7 +26,6 @@ import { findMetaTimeNow } from "./metaTimeUtil";
 import { removeExpiredCharacterMetaTimeEffects, removeExpiredMetaTimeEffects } from "./effects/metaTimeEffectUtil";
 import { createPauseEffect } from "./effects/playPauseEffectUtil";
 import { prepareCanvasTimeSlider, TIME_SLIDER_BOTTOM_RATIO } from "./drawing/overlay";
-import { isCharacterInteractive } from "./interactivityUtil";
 import { discardCanvasScrubEvents } from "./playerEventUtil";
 
 function _pauseGameState(gameState:GameState, metaTime:number) {
@@ -55,19 +54,6 @@ function _removeExpiredEffects(gameState:GameState, metaTime:number) {
   removeExpiredCharacterMetaTimeEffects(gameState.characterMetaTimeEffectsByCharacterId, metaTime);
 }
 
-function _updateCanvasTimeSlider(gameState:GameState, metaTime:number, canPreviewCharacterTimeline:boolean) {
-  if (gameState.canvasTimeSlider.state === 'Active') {
-    prepareCanvasTimeSlider(gameState);
-    return;
-  }
-  const { activeRoom, characters } = gameState.timelineSnapshot;
-  const canShowHover = gameState.isLevelComplete || !gameState.discoveryState.obscuredRoomIds.has(activeRoom.id);
-  const hoveredCharacter = canPreviewCharacterTimeline && canShowHover
-    ? characters.find(character => character.id === gameState.hoveredCharacterId && isCharacterInteractive(character)) : null;
-  const previewCharacterId = gameState.canvasTimeSlider.updateCharacterHover(hoveredCharacter?.id ?? null, metaTime);
-  prepareCanvasTimeSlider(gameState, previewCharacterId);
-}
-
 function _seekCanvasScrub(gameState:GameState, fraction:number|undefined, metaTime:number) {
   if (fraction === undefined) return;
   const { startTime, endTime } = gameState.timeline;
@@ -87,7 +73,7 @@ function _finishScrub(gameState:GameState, event:MouseMoveEvent, metaTime:number
 
 /** Applies a frame and observes final authoritative state independently of UI notifications. */
 export function updateGameState(gameState:GameState, events:PlayerEvent[], metaTime:number, cameraAspectRatio:number,
-  onStateChanged?:(gameState:GameState) => void, canPreviewCharacterTimeline = false, isSliderHovered = false) {
+  onStateChanged?:(gameState:GameState) => void, isSliderHovered = false) {
   // Remove ended effects before events can create effects at the current meta-time.
   _removeExpiredEffects(gameState, metaTime);
   const slider = gameState.canvasTimeSlider;
@@ -119,7 +105,6 @@ export function updateGameState(gameState:GameState, events:PlayerEvent[], metaT
         break;
       case PlayerEventType.MOUSEUP:
         _finishScrub(gameState, event as MouseMoveEvent, metaTime, isSliderHovered);
-        if ((event as MouseMoveEvent).outsideCanvas) canPreviewCharacterTimeline = false;
         break;
       case PlayerEventType.MOUSEWHEEL: updateGameStateForMouseWheel(gameState, event as MouseWheelEvent); break;
       default: botch();
@@ -141,7 +126,7 @@ export function updateGameState(gameState:GameState, events:PlayerEvent[], metaT
     cameraAspectRatio, metaTime, gameState.groundFloorY, TIME_SLIDER_BOTTOM_RATIO, cameraZoomAmount);
   updateCamera(gameState.camera, metaTime);
   gameState.discoveryState.discoveredRoomIds.add(gameState.timelineSnapshot.activeRoom.id);
-  _updateCanvasTimeSlider(gameState, metaTime, canPreviewCharacterTimeline);
+  prepareCanvasTimeSlider(gameState);
 
   onStateChanged?.(gameState);
 }
