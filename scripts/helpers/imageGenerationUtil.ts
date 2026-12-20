@@ -17,6 +17,7 @@ type OpenAiImageResponse = {
 
 const OPENAI_IMAGE_URL = 'https://api.openai.com/v1/images/generations';
 const OPENAI_IMAGE_EDIT_URL = 'https://api.openai.com/v1/images/edits';
+const OPENAI_IMAGE_MODEL = 'gpt-image-2.6-sunburst';
 
 function _findImageMimeType(imageFilePath:string):string {
   const fileExtension = path.extname(imageFilePath).toLowerCase();
@@ -28,7 +29,7 @@ function _findImageMimeType(imageFilePath:string):string {
 
 async function _createEditRequestBody(promptText:string, size:string, imageFilePaths:ReadonlyArray<string>):Promise<FormData> {
   const formData = new FormData();
-  formData.append('model', 'gpt-image-1.5');
+  formData.append('model', OPENAI_IMAGE_MODEL);
   formData.append('prompt', promptText);
   formData.append('size', size);
   for (const imageFilePath of imageFilePaths) {
@@ -59,7 +60,7 @@ async function _generateImageFromPrompt(promptText:string, size:string, apiKeyTe
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      model:'gpt-image-1.5',
+      model:OPENAI_IMAGE_MODEL,
       prompt: promptText,
       size
     })
