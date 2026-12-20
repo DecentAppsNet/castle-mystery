@@ -8,6 +8,7 @@ import { loadLevelFromUrl } from "@/levelLoading";
 import type LevelLoadRequest from '../types/LevelLoadRequest';
 import LevelSaveCoordinator from '../levelSaveCoordinator';
 import { assertNonNullable } from 'decent-portal';
+import { DEFAULT_BOOK_URL, loadAuthoredBookLevelUrls } from '@/book';
 
 type ChangeLevelParams = {
   imageSet:ImageSet,
@@ -18,6 +19,10 @@ type ChangeLevelParams = {
   levelUrl:string,
   onLevelPrepared:(prepared:PreparedLevelState) => void|Promise<void>
 };
+
+export function loadDeveloperLevelUrls():Promise<string[]> {
+  return loadAuthoredBookLevelUrls(DEFAULT_BOOK_URL, { cache:'no-store' });
+}
 
 async function _loadAndApplyLevel(levelUrl:string, onLevelPrepared:ChangeLevelParams['onLevelPrepared'],
   loadRequest:LevelLoadRequest, imageSet:ImageSet):Promise<void> {

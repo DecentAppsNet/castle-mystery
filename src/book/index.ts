@@ -4,7 +4,7 @@
 export const DEFAULT_BOOK_URL = '/levels/book.md';
 
 export { drawBook } from './drawing/bookDrawUtil';
-export { loadBookFromUrl } from './bookContentUtil';
+export { loadAuthoredBookLevelUrls, loadBookFromUrl } from './bookContentUtil';
 export { findBookImageUrls } from './bookImageUrlUtil';
 export { decodeBookSaveState } from './codec';
 export { default as BookSaveCoordinator } from './bookSaveCoordinator';

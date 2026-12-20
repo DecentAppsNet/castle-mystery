@@ -4,7 +4,7 @@ import styles from './GameScreen.module.css';
 import { init } from "./interactions/initialization";
 import LevelView from "@/gameScreen/levelView/LevelView";
 import GameState from "@/game/types/GameState";
-import { changeLevel, resetLevel } from "./interactions/levels";
+import { changeLevel, loadDeveloperLevelUrls, resetLevel } from "./interactions/levels";
 import { urlToFilename } from '@/common/urlUtil';
 import { pushLevelChanges } from '@/persistence/levelChangeQueue';
 import type LevelViewHandle from './levelView/types/LevelViewHandle';
@@ -52,6 +52,20 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
   const [storageErrorMessage, setStorageErrorMessage] = useState<string|null>(null);
   const [isInitialClosedFramePainted, setIsInitialClosedFramePainted] = useState(false);
   const [modalDialogName, setModalDialogName] = useState<string|null>(null);
+  const [developerLevels, setDeveloperLevels] = useState<{ urls:string[], error:string|null }|null>(null);
+
+  useEffect(() => {
+    if (modalDialogName !== DeveloperDialog.name) return;
+    let isCancelled = false;
+    loadDeveloperLevelUrls().then(urls => {
+      if (!isCancelled) setDeveloperLevels({ urls, error:null });
+    }).catch((error:unknown) => {
+      if (isCancelled) return;
+      console.error(error);
+      setDeveloperLevels({ urls:[], error:'Unable to load the developer level list.' });
+    });
+    return () => { isCancelled = true; };
+  }, [modalDialogName]);
 
   useEffect(() => {
     const request = loadRequestRef.current;
@@ -218,7 +232,10 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
       }
 
       if (event.code === "KeyD") {
-        if (isServingLocally()) setModalDialogName(DeveloperDialog.name);
+        if (isServingLocally() && modalDialogName !== DeveloperDialog.name) {
+          setDeveloperLevels(null);
+          setModalDialogName(DeveloperDialog.name);
+        }
       }
 
       if (event.code === "Space") {
@@ -242,7 +259,7 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [gameState, inputDisabled, onChangeScreen]);
+  }, [gameState, inputDisabled, modalDialogName, onChangeScreen]);
 
   return (
     <div ref={applicationRootRef} className={styles.container} inert={isGameDisabled || inputDisabled}>
@@ -269,7 +286,9 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
       </div>
       <DeveloperDialog 
         isOpen={modalDialogName===DeveloperDialog.name} 
-        levelUrls={bookState?.levelUrls ?? []} 
+        levelUrls={developerLevels?.urls ?? []}
+        isLoadingLevels={developerLevels === null}
+        levelLoadError={developerLevels?.error ?? null}
         onLoadLevel={_handleLevelSelect} 
         onRevealLevel={_handleRevealLevel}
         onResetLevel={_handleResetLevel}

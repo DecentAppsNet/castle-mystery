@@ -112,8 +112,8 @@ function _validateUniqueLevelFilenames(levelUrls:readonly string[]):void {
   }
 }
 
-async function _fetchBookText(bookFileUrl:string):Promise<string> {
-  const response = await fetch(baseUrl(bookFileUrl));
+async function _fetchBookText(bookFileUrl:string, options?:RequestInit):Promise<string> {
+  const response = await fetch(baseUrl(bookFileUrl), options);
   if (!response.ok) throw new Error(`Unable to load book '${bookFileUrl}': HTTP ${response.status}.`);
   return response.text();
 }
@@ -123,8 +123,8 @@ function _resolveLevelUrls(bookFileUrl:string, levelUrls:readonly string[]):stri
   return levelUrls.map(levelUrl => levelUrl.startsWith('/') ? levelUrl : directory + levelUrl);
 }
 
-export async function loadAuthoredBookLevelUrls(bookFileUrl:string):Promise<string[]> {
-  const sections = parseSections(await _fetchBookText(bookFileUrl), 1, true);
+export async function loadAuthoredBookLevelUrls(bookFileUrl:string, options?:RequestInit):Promise<string[]> {
+  const sections = parseSections(await _fetchBookText(bookFileUrl, options), 1, true);
   return _resolveLevelUrls(bookFileUrl, _parseLevelUrls(sections.levels ?? ''));
 }
 

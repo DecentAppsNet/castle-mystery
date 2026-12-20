@@ -1,9 +1,11 @@
 /* This file draws the timeline overlay in canvas coordinates.
    If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
+import { DISPLAY_SLIDER_TIME } from "@/developer/config";
 import { COLOR_BLACK, COLOR_SPEECH_BUBBLE_FILL } from "@/game/drawing/drawColorConstants";
 import { drawPlayPauseGlyph } from "@/game/effects/playPauseEffectUtil";
 import Rect from "@/game/types/Rect";
+import { formatMsecsAsTimestamp } from "@/levelLoading/activityLoading/timestampUtil";
 import { BOTTOM_CONTROL_STROKE_RATIO, calcBottomControlGeometry } from "./bottomControlGeometry";
 import CanvasTimeSlider from "./CanvasTimeSlider";
 import CanvasMarkerModel from "./types/CanvasMarkerModel";
@@ -113,6 +115,23 @@ function _drawEncounterPortraits(context:CanvasRenderingContext2D, encounters:It
   }
 }
 
+function _drawSliderTime(context:CanvasRenderingContext2D, time:number, centerX:number,
+  grooveBottom:number, baseBottom:number, baseWidth:number, grooveStroke:number):void {
+  const timestamp = formatMsecsAsTimestamp(time);
+  const outlineWidth = grooveStroke / 4;
+  context.font = `${baseBottom - grooveBottom - outlineWidth}px sans-serif`;
+  context.textAlign = 'center';
+  context.textBaseline = 'alphabetic';
+  const { actualBoundingBoxAscent, actualBoundingBoxDescent } = context.measureText(timestamp);
+  const baselineY = (grooveBottom + baseBottom + actualBoundingBoxAscent - actualBoundingBoxDescent) / 2;
+  context.lineJoin = 'round';
+  context.lineWidth = outlineWidth;
+  context.strokeStyle = COLOR_BLACK;
+  context.fillStyle = '#ffffff';
+  context.strokeText(timestamp, centerX, baselineY, baseWidth - grooveStroke);
+  context.fillText(timestamp, centerX, baselineY, baseWidth - grooveStroke);
+}
+
 export function drawCanvasPlaybackButton(context:CanvasRenderingContext2D, rect:Readonly<Rect>, isPlaying:boolean):void {
   const { x, y, width, height } = rect;
   if (height === 0) return;
@@ -202,9 +221,16 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, st
   _drawEncounterPortraits(context, layout.encounters, timeToX, findEncounterHead,
     centerY + grooveStroke / 2, baseTop + baseHeight, unit);
 
+  context.save();
   context.translate(thumbX, centerY);
   context.rotate(slider.updateThumbRotation((thumbX - grooveStartX) / baseRadius, metaTime));
   context.drawImage(nimbusImage, -baseRadius, -baseRadius, baseHeight, baseHeight);
   _drawHead(context, headImage, 0, 0, THUMB_HEIGHT_CHR * unit, grooveStroke);
+  context.restore();
+
+  if (DISPLAY_SLIDER_TIME) {
+    _drawSliderTime(context, time, baseLeft + baseWidth / 2, centerY + grooveStroke / 2,
+      baseTop + baseHeight, baseWidth, grooveStroke);
+  }
   context.restore();
 }
