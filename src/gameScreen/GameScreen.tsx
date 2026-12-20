@@ -30,11 +30,12 @@ function _isEditableTarget(target:EventTarget|null):boolean {
 
 type Props = {
   inputDisabled:boolean,
+  initialLevelUrl?:string,
   onChangeScreen:(screenId:string) => void,
   onInitComplete:() => void
 }
 
-function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
+function GameScreen({ inputDisabled, initialLevelUrl, onChangeScreen, onInitComplete }:Props) {
   const applicationRootRef = useRef<HTMLDivElement|null>(null);
   const levelViewRef = useRef<LevelViewHandle|null>(null);
   const loadRequestRef = useRef<LevelLoadRequest>({ pending:null, isMounted:true });
@@ -153,7 +154,7 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
 
   async function _initializeSession():Promise<InitResults> {
     if (!imageSetRef.current) imageSetRef.current = await createImageSet();
-    return init(imageSetRef.current, onInitComplete);
+    return init(imageSetRef.current, onInitComplete, initialLevelUrl);
   }
   
   useEffect(() => {
@@ -183,7 +184,7 @@ function GameScreen({ inputDisabled, onChangeScreen, onInitComplete }:Props) {
     return () => {
       isCancelled = true;
     };
-  }, [isInitialClosedFramePainted, onInitComplete]);
+  }, [isInitialClosedFramePainted, onInitComplete, initialLevelUrl]);
 
   function _handleRevealLevel() {
     if (_isInputDisabled()) return;

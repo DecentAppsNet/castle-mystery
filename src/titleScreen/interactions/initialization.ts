@@ -4,6 +4,7 @@
 import { ImageSet } from '@/imageLoading';
 import { DEFAULT_BOOK_URL } from '@/book';
 import { getBookSaveState } from '@/persistence/bookSaveState';
+import { isServingLocally } from '@/developer/devEnvUtil';
 import { CASTLE_URL, CLOUD_URLS, FREDERICK_HEAD_URL, FURIA_FLYING_URL, FURIA_PERCHING_URL } from '../titleImageUrls';
 import type TitleInitResult from '../types/TitleInitResult';
 
@@ -21,7 +22,22 @@ async function _loadVersionLabel():Promise<string|null> {
   }
 }
 
-export async function init(onVersionLabel:(label:string|null) => void):Promise<TitleInitResult> {
+function _isPlainMarkdownFilename(filename:string):boolean {
+  if (!filename.toLowerCase().endsWith('.md')) return false;
+  const name = filename.slice(0, -3);
+  const startCharacters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';
+  return name.length > 0 && startCharacters.includes(name[0])
+    && [...name.slice(1)].every(character => (startCharacters + '. ').includes(character));
+}
+
+export async function init(onVersionLabel:(label:string|null) => void,
+  allowLevelOverride:boolean):Promise<TitleInitResult|{ levelUrl:string }> {
+  if (allowLevelOverride && isServingLocally()) {
+    const filename = new URLSearchParams(window.location.search).get('level');
+    if (filename && _isPlainMarkdownFilename(filename)) {
+      return { levelUrl:`/levels/${encodeURIComponent(filename)}` };
+    }
+  }
   void _loadVersionLabel().then(onVersionLabel);
   const imageSet = new ImageSet();
   const [results, bookSaveKind] = await Promise.all([

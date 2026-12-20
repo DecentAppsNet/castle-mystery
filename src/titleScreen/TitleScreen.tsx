@@ -12,11 +12,12 @@ import AboutDialog from "./dialogs/AboutDialog";
 
 type Props = {
   inputDisabled:boolean,
-  onChangeScreen:(screenId:string) => void,
+  allowLevelOverride:boolean,
+  onChangeScreen:(screenId:string, levelUrl?:string) => void,
   onInitComplete:() => void
 }
 
-function TitleScreen({inputDisabled, onChangeScreen, onInitComplete}:Props) {
+function TitleScreen({inputDisabled, allowLevelOverride, onChangeScreen, onInitComplete}:Props) {
   const initResultRef = useRef<TitleInitResult|null>(null);
   const versionLabelRef = useRef<string|null>(null);
   const pointerClient = useRef<Point|null>(null);
@@ -60,9 +61,14 @@ function TitleScreen({inputDisabled, onChangeScreen, onInitComplete}:Props) {
 
   useEffect(() => {
     let active = true;
-    init(label => {
+    const onVersionLabel = (label:string|null):void => {
       if (active) versionLabelRef.current = label;
-    }).then(loaded => {
+    };
+    init(onVersionLabel, allowLevelOverride).then(loaded => {
+      if ('levelUrl' in loaded) {
+        if (active) onChangeScreen('game', loaded.levelUrl);
+        return;
+      }
       if (!active) {
         loaded.imageSet.removeUnrequiredImages(new Set());
         return;
@@ -81,7 +87,7 @@ function TitleScreen({inputDisabled, onChangeScreen, onInitComplete}:Props) {
       initResultRef.current = null;
       versionLabelRef.current = null;
     };
-  }, [onInitComplete]);
+  }, [allowLevelOverride, onChangeScreen, onInitComplete]);
 
   // Update the window listener in the same commit as inert, before stale input state can accept a key.
   useLayoutEffect(() => {
