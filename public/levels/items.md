@@ -4,9 +4,17 @@
 * image=abacus.png
 * description=A device for counting. Slightly better than using your fingers.
 
+## Affixed Parchment
+* image=affixedParchment.png
+* description=A single piece of parchment, affixed with an iron tack, with faded writing - now ilegible.
+* imageScale=50
+
 ## Barley Bin
 * image=barleyBin.png
 * description=A bin full of barley grain.
+
+## Basket
+* image=basket.png
 
 ## Big Wineskin
 * image=bigWineskin.png
@@ -30,6 +38,10 @@
 * image=brassKey.png
 * description=A brass key. It must fit in some lock somewhere. Or maybe not.
 
+## Broth Cauldron
+* image=brothCauldron.png
+* description=A cauldron of iron, filled with broth.
+
 ## Bull Mask
 * image=bullMask.png
 
@@ -51,6 +63,14 @@
 ## Coffer
 * image=coffer.png
 
+## Falcon's Hood
+* description=A tiny hood made of leather, with one hole for a beak, and no holes for eyes.
+* image=falconHood.png
+
+## Flue
+* description=A chimney flue capturing smoke from below.
+* image=flue.png
+
 ## Furia Perched
 * description=A beautiful falcon, perched and hooded.
 * image=furiaPerched.png
@@ -62,6 +82,7 @@
 * title=Falconer's Glove
 * description=Made from pale, tawed goatskin leather designed to withstand the puncture of talons.
 * image=glove.png
+* imageScale=50
 
 ## Holy Binky
 * description=A device roughly carved from wood.
@@ -73,6 +94,10 @@
 ## Letter
 * description=The faded writing on the letter is ilegible.
 * image=letter.png
+
+## Lidded Basket
+* description=A wicker basket, closed with a lid.
+* image=liddedBasket.png
 
 ## Oat Bin
 * description=A bin full of oat grain.
@@ -89,6 +114,8 @@
 ## Perching Stand
 * description=A wooden stand for a bird of prey to use for perching.
 * image=perchingStand.png
+* stackOffsetY=-2
+* imageScale=80
 
 ## Pig Mask
 * image=pigMask.png

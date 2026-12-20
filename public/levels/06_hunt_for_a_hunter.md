@@ -80,7 +80,7 @@ RAMNNOBLLS
 * m=Unfinished Manuscript 
 
 ## Guest Chamber
-* exits=South Stairwell (Unlocked)
+* exits=South Stairwell (Unlocked, lockable)
 * obscured=true
 
 ## Bathing Chamber
@@ -100,14 +100,15 @@ RAMNNOBLLS
 * obscured=true
 
 ```
-.rc.
+ortc
 ....
-...o
+....
 ```
 
-* r=Recipe
-* o=Offal Basket
-* c=Cauldron
+* r=Affixed Parchment
+* o=Lidded Basket
+* c=Broth Cauldron | Flue
+* t=Falcon's Hood
 
 ## Pantry
 * obscured=true
@@ -129,7 +130,7 @@ RAMNNOBLLS
 ........
 ```
 
-* f=Furia Perched
+* f=Perching Stand|Furia Perched
 
 ## Equipment Store
 * exits=North Stairwell
@@ -201,34 +202,49 @@ RAMNNOBLLS
 * image=codex.png
 * description=Jesses secure a falcon to its perch. A falcon may be moved on the arm, even by the untrained, provided the bird is well-manned and hooded. And of course, the bearer must be gloved. We do not recommend this practice, but it is conceivable.
 
+## Falcon's Hood
+* visible=false
+
 ## Cookbook
 * title=Feasts of Fowl
 * image=codex.png
 * description=Wild Duck - Rich, dark meat. Fatty. | Grouse - Earthy, gamey flavor. | Pheasant - Lean meat. Mild flavor. | Partridge - Delicate, mild. | Wood pigeon - Dark, lean, gamey.
 
-## Recipe
-* title=Pastello of Wood Pigeons
+## Affixed Parchment
+* title=Pastello Recipe
 * description=Four wood pigeons, drawn and seethed. Strip the flesh and mince with onions fried in oil. Bray cloves, pepper and a little cinnamon. Steep saffron in warm broth. Mingle all with salt, verjuice and good fat. Enclose in a crust of fine flour and bake until well coloured. For four at table.
+* drawOffsetY=-7
+* drawOffsetX=2
 
 ## Parts of Animals
 * title=Parts of Animals by Aristotle
 * image=codex.png
 * description=Dwarf-like again is the race of birds and fishes; and so in fact, as already has been said, is every animal that has blood. This is the reason why no other animal is so intelligent as man.
 
-## Offal Basket
-* description=Contains onion skins, gristle, feathers. 
+## Lidded Basket
+* title=Offal Basket
+* description=Contains onion skins, gristle, feathers.
+* imageScale=60
 
-## Cauldron
+## Broth Cauldron
 * description=A boiling pot of broth made from some remains of the meal preparation (bones, entrails) along with leeks, onions, garlic, and seasoning.
+* drawOffsetY=1
 
 ## Glove
-* title=Falconer's Glove
-* description=Made from pale, tawed goatskin leather designed to withstand the puncture of talons.
 
 ## Glove Stained
 * title=Falconer's Glove (Stained)
 * description=Made from pale, tawed goatskin leather. Yellow-stained at the cuff.
 * image=gloveYellowStained.png
+* imageScale=50
+
+## Flue
+* drawOffsetY=-6
+
+## Furia Dead
+* title=Corpse of Furia
+* description=Sadly, the King's prized falcon is dead. Her hood has been removed.
+* image=furiaDead.png
 
 # itinerary
 
@@ -241,7 +257,7 @@ RAMNNOBLLS
 : goes Entrance Vestibule
 
 0:00:00 Toro @ North Stairwell
-0:00:01 says "[yell]Cook![/]"
+0:00:01 says "[yell]Benedetto![/]"
 : Benedetto says, "What are you doing here?"
 : Toro says "Herald."
 : Benedetto says, "What are you heralding?"
@@ -251,3 +267,17 @@ RAMNNOBLLS
 : Benedetto says, "[emphasis]Two[/] more people for dinner?"
 : Toro says, "Agreement."
 : goes to Entrance Vestibule
+
+0:00:15 Benedetto takes Glove
+(need a skin later for Benedetto wearing a glove)
+: Benedetto goes to Falconry Chamber
+
+0:00:20 Benedetto takes Furia Perched in right hand
+: goes to Kitchen
+
+0:00:30 Benedetto @ Kitchen
+: thinks, "One snap will do it."
+: Furia Perched emits "[yell]SHRIEK![/]" loudly
+: Furia Perched becomes Furia Dead
+: Benedetto drops Furia Dead
+: show Falcon's Hood
