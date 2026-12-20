@@ -58,6 +58,11 @@
 ## Goat Mask
 * image=goatMask.png
 
+## Glove
+* title=Falconer's Glove
+* description=Made from pale, tawed goatskin leather designed to withstand the puncture of talons.
+* image=glove.png
+
 ## Holy Binky
 * description=A device roughly carved from wood.
 * image=holybinky.png
@@ -80,6 +85,10 @@
 * drawOffsetZ=0
 * stackOffsetX=-.3
 * stackOffsetY=-.2
+
+## Perching Stand
+* description=A wooden stand for a bird of prey to use for perching.
+* image=perchingStand.png
 
 ## Pig Mask
 * image=pigMask.png

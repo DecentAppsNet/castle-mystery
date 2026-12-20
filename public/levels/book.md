@@ -10,3 +10,4 @@
 * 03_black_brick.md
 * 04_inefficient_court.md
 * 05_fledgling_fraternity.md
+* 06_hunt_for_a_hunter.md

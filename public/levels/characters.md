@@ -44,6 +44,15 @@ age=22
 occupation=Household servant
 ethnicityBackground=Greek Sicilian
 
+## Benedetto 
+* title=Benedetto di Monreale
+* description=A man of haste and worries. Imagined criticisms ring in his head.
+* headImage=benedetto.png
+
+age=50
+occupation=cook
+ethnicityBackground=Sicilian
+
 ## Constance I
 
 * description=A middle-aged woman wearing a gown of expensive fabric.
@@ -251,6 +260,15 @@ ethnicityBackground=Calabrian Italian
 Occupation: Steward (Steward's Office P)
 Age: 52
 Ethnicity: Roman Italian
+
+## Roberto
+* title=Roberto di Monreale
+* description=Ill at ease, awkward, and lacking even the facade of confidence.
+* headImage=roberto.png
+
+Occupation: Falconer
+Age: 35
+Ethnicity: Norman Sicilian
 
 ## Salomone
 
