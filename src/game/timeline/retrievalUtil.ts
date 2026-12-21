@@ -1,8 +1,9 @@
-/* This file retrieves timeline keyframes and interpolated character positions at requested times.
+/* This file retrieves and interpolates timeline keyframes at requested times.
   If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
 import { assert } from "decent-portal";
 
+import { interpolateNumber } from "@/common/numberUtil";
 import TimelineKeyframe, { duplicateTimelineKeyframe } from "@/game/types/TimelineKeyframe";
 import { arePositionsEqual } from "@/game/types/Position";
 import { findInterpolatedCharacterPosition } from "./interpolationUtil";
@@ -70,8 +71,14 @@ function _createKeyframeAtTime(keyframes:TimelineKeyframe[], time:number):Create
     betweenKeyframe.characters[characterI].position = interpolatedPosition;
   }
 
-  // Return a keyframe with interpolated positions if it was needed.
-  return { keyframe:betweenKeyframe ?? { ...beforeKeyframe, time}, sourceKeyframeI };
+  // Reuse the copy with interpolated positions when needed; otherwise a shallow copy suffices for time and opacity.
+  const keyframe = betweenKeyframe ?? { ...beforeKeyframe };
+  keyframe.time = time;
+  if (beforeKeyframe.fadeOutAmount !== afterKeyframe.fadeOutAmount) {
+    const progress = (time - beforeKeyframe.time) / (afterKeyframe.time - beforeKeyframe.time);
+    keyframe.fadeOutAmount = interpolateNumber(beforeKeyframe.fadeOutAmount, afterKeyframe.fadeOutAmount, progress);
+  }
+  return { keyframe, sourceKeyframeI };
 }
 
 export function createKeyframeAtTime(keyframes:TimelineKeyframe[], time:number):Readonly<TimelineKeyframe> {

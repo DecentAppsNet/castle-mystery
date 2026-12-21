@@ -77,7 +77,37 @@ describe('retrievalUtil', () => {
 		});
 	});
 
-	describe('createKeyframetAtTime()', () => {
+	describe('fade sampling through both keyframe APIs', () => {
+		it.each([0, 12])('interpolates opacity and steps titles with an end position of %i', endX => {
+			const start = { ..._createKeyframe(1000, [{ x:0, y:0, z:0 }]), intertitle:'Later' };
+			const black = { ..._createKeyframe(2000, [{ x:endX, y:0, z:0 }]), fadeOutAmount:1, intertitle:'Meanwhile' };
+			const visible = _createKeyframe(3000, [{ x:endX, y:0, z:0 }]);
+			const keyframes = [start, black, visible];
+			const original = structuredClone(keyframes);
+
+			for (const [time, fadeOutAmount, intertitle, sourceKeyframeI, positionX] of [
+				[1000, 0, 'Later', 0, 0], [1250, 0.25, 'Later', 0, endX / 4],
+				[2000, 1, 'Meanwhile', 1, endX], [2500, 0.5, 'Meanwhile', 1, endX],
+				[3000, 0, null, 2, endX], [3500, 0, null, 2, endX],
+				[2500, 0.5, 'Meanwhile', 1, endX], [1750, 0.75, 'Later', 0, endX * 0.75],
+				[1000, 0, 'Later', 0, 0]
+			] as const) {
+				const sampled = createKeyframeAtTime(keyframes, time);
+				const indexed = createKeyframeAtTimeWithSourceIndex(keyframes, time);
+
+				expect(sampled).toMatchObject({ time, fadeOutAmount, intertitle });
+				expect(sampled.characters[0].position.x).toBe(positionX);
+				expect(indexed).toEqual({ keyframe:sampled, sourceKeyframeI });
+			}
+
+			const fadeOnly = createKeyframeAtTime(keyframes, 2500);
+			expect(fadeOnly.characters).toBe(black.characters);
+			expect(fadeOnly.rooms).toBe(black.rooms);
+			expect(keyframes).toEqual(original);
+		});
+	});
+
+	describe('createKeyframeAtTime()', () => {
 		it('returns a snapshot with interpolated positions for characters that moved by the requested time', () => {
 			const keyframes = [
 				_createKeyframe(1000, [{ x:0, y:0, z:0 }, { x:20, y:20, z:20 }]),
