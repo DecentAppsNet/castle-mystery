@@ -87,6 +87,15 @@ RAMNNOBLLS
 * exits=Guest Chamber (Closed)
 * obscured=true
 
+```
+..bs
+....
+....
+```
+
+* b=Bathtub
+* s=Small Rug
+
 ## Royal Reception Hall
 * exits=North Stairwell
 * obscured=true
@@ -188,55 +197,34 @@ ortc
 
 # Items
 
-## Unfinished Manuscript
-* description=OF BIRDS AND DOORS | While a largely-sized bird could possess strength to grasp a knob firmly, and by its own weight supply force sufficent for rotation, it is not in the nature of birds to behave thusly. A bird does not apply its talents to the opening and closing of doors. Or at least, this has not entered my observations.
-* image=letter.png
-
-## Unfinished Manuscript 2
-* title=Unfinished Manuscript
-* description=ANATOMY OF BIRDS OF PREY | My dissection of several birds of prey showed consistency in the breast flesh of darkened color. From goshawk, gyrfalcon, and peregrine, I observe this. I suspect a bird's musculature allowing sustained flight contributes to this. Though in some smaller birds the same coloration may also be found.
-* image=letter.png
-
-## Falconry Book
-* title=The Big Book of Falconry
-* image=codex.png
-* description=Jesses secure a falcon to its perch. A falcon may be moved on the arm, even by the untrained, provided the bird is well-manned and hooded. And of course, the bearer must be gloved. We do not recommend this practice, but it is conceivable.
-
-## Falcon's Hood
-* visible=false
-
-## Cookbook
-* title=Feasts of Fowl
-* image=codex.png
-* description=Wild Duck - Rich, dark meat. Fatty. | Grouse - Earthy, gamey flavor. | Pheasant - Lean meat. Mild flavor. | Partridge - Delicate, mild. | Wood pigeon - Dark, lean, gamey.
-
 ## Affixed Parchment
 * title=Pastello Recipe
 * description=Four wood pigeons, drawn and seethed. Strip the flesh and mince with onions fried in oil. Bray cloves, pepper and a little cinnamon. Steep saffron in warm broth. Mingle all with salt, verjuice and good fat. Enclose in a crust of fine flour and bake until well coloured. For four at table.
 * drawOffsetY=-7
 * drawOffsetX=2
 
-## Parts of Animals
-* title=Parts of Animals by Aristotle
-* image=codex.png
-* description=Dwarf-like again is the race of birds and fishes; and so in fact, as already has been said, is every animal that has blood. This is the reason why no other animal is so intelligent as man.
-
-## Lidded Basket
-* title=Offal Basket
-* description=Contains onion skins, gristle, feathers.
-* imageScale=60
+## Bathtub
+* drawOffsetY=1
 
 ## Broth Cauldron
 * description=A boiling pot of broth made from some remains of the meal preparation (bones, entrails) along with leeks, onions, garlic, and seasoning.
 * drawOffsetY=1
 
-## Glove
+## Cookbook
+* title=Feasts of Fowl
+* image=codex.png
+* description=Wild Duck - Rich, dark meat. Fatty. | Grouse - Earthy, gamey flavor. | Pheasant - Lean meat. Mild flavor. | Partridge - Delicate, mild. | Wood pigeon - Dark, lean, gamey.
 
-## Glove Stained
-* title=Falconer's Glove (Stained)
-* description=Made from pale, tawed goatskin leather. Yellow-stained at the cuff.
-* image=gloveYellowStained.png
-* imageScale=50
+## Falcon's Hood
+* visible=false
+* imageScale=30
+* stackOffsetY=2
+* stackOffsetX=1
+
+## Falconry Book
+* title=The Big Book of Falconry
+* image=codex.png
+* description=Jesses secure a falcon to its perch. A falcon may be moved on the arm, even by the untrained, provided the bird is well-manned and hooded. And of course, the bearer must be gloved. We do not recommend this practice, but it is conceivable.
 
 ## Flue
 * drawOffsetY=-6
@@ -246,15 +234,32 @@ ortc
 * description=Sadly, the King's prized falcon is dead. Her hood has been removed.
 * image=furiaDead.png
 
-# itinerary
+## Glove Stained
+* title=Falconer's Glove (Stained)
+* description=Made from pale, tawed goatskin leather. Yellow-stained at the cuff.
+* image=gloveYellowStained.png
+* imageScale=50
 
-0:00:00 King Frederick goes to Royal Reception Hall
-: goes Upper Hall
-: goes Bathing Chamber
-: goes Game Room
-: goes Pantry
-: goes Staff Quarters
-: goes Entrance Vestibule
+## Lidded Basket
+* title=Offal Basket
+* description=Contains onion skins, gristle, feathers.
+* imageScale=60
+
+## Parts of Animals
+* title=Parts of Animals by Aristotle
+* image=codex.png
+* description=Dwarf-like again is the race of birds and fishes; and so in fact, as already has been said, is every animal that has blood. This is the reason why no other animal is so intelligent as man.
+
+## Unfinished Manuscript
+* description=OF BIRDS AND DOORS | While a largely-sized bird could possess strength to grasp a knob firmly, and by its own weight supply force sufficent for rotation, it is not in the nature of birds to behave thusly. A bird does not apply its talents to the opening and closing of doors. Or at least, this has not entered my observations.
+* image=letter.png
+
+## Unfinished Manuscript 2
+* title=Unfinished Manuscript
+* description=ANATOMY OF BIRDS OF PREY | My dissection of several birds of prey showed consistency in the breast flesh of darkened color. From goshawk, gyrfalcon, and peregrine, I observe this. I suspect a bird's musculature allowing sustained flight contributes to this. Though in some smaller birds the same coloration may also be found.
+* image=letter.png
+
+# itinerary
 
 0:00:00 Toro @ North Stairwell
 0:00:01 says "[yell]Benedetto![/]"
@@ -280,4 +285,13 @@ ortc
 : Furia Perched emits "[yell]SHRIEK![/]" loudly
 : Furia Perched becomes Furia Dead
 : Benedetto drops Furia Dead
+: Glove becomes Glove Stained
 : show Falcon's Hood
+: thinks "I must point blame away from me."
+: takes Falcon's Hood
+: goes to Bathing Chamber
+
+0:00:46 Benedetto @ Bathing Chamber
+: drops Falcon's Hood on Small Rug
+: drops Glove Stained on Small Rug
+: goes to Kitchen

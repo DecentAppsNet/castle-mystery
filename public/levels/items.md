@@ -16,6 +16,10 @@
 ## Basket
 * image=basket.png
 
+## Bathtub
+* description=This glorious carved marble basin is only missing hot water.
+* image=bathtub.png
+
 ## Big Wineskin
 * image=bigWineskin.png
 * description=A massive skin filled with gallons of wine.
