@@ -5,7 +5,7 @@ import { assert, assertNonNullable } from "decent-portal";
 
 import Level from "../types/Level";
 import Timeline from "@/game/types/Timeline";
-import { isActivityRelativeTimestamp, sortActivitiesAfterStartTimeAssignment } from "../activityLoading";
+import { findLastActivityEndTime, isActivityRelativeTimestamp, sortActivitiesAfterStartTimeAssignment } from "../activityLoading";
 import { scheduleAppearsActivity } from "../activityLoading/activitySchedulers/appearsScheduler";
 import { scheduleAtActivity, validateAtActivities } from "../activityLoading/activitySchedulers/atScheduler";
 import { scheduleBecomesActivity } from "../activityLoading/activitySchedulers/becomesScheduler";
@@ -33,12 +33,11 @@ import EditableTimeline from "./types/EditableTimeline";
 import WaypointGenerationContext from "../types/WaypointGenerationContext";
 import { scheduleThinksActivity } from "../activityLoading/activitySchedulers/thinksScheduler";
 import { doesActivityConflictWithScheduled } from "./activityConflictUtil";
-import { collectFadeTransitions, resolveFadeKeyframes } from "./fadeValidationUtil";
+import { collectFadeMarkerTimes, collectFadeTransitions, resolveFadeKeyframes } from "./fadeValidationUtil";
 import { validateSpeechSourceBeforeScheduling, validateSpeechSources } from "./speechSourceValidationUtil";
 import { scheduleWalkingEffects } from "./walkingEffectSchedulingUtil";
 import { finalizePointEffects, schedulePointsActivity } from '../activityLoading/activitySchedulers/pointsScheduler';
 
-type ScheduledTimeline = Omit<Timeline, 'startTime' | 'endTime'>;
 type FadeBoundaryTimes = { readonly startTime:number; readonly endTime:number };
 type ActivityScheduler = (level:Level, waypointContext:WaypointGenerationContext, activity:Activity,
   timeline:EditableTimeline, errors:ErrorCollector, scheduledActivities:readonly Activity[]) => boolean;
@@ -89,14 +88,10 @@ function _scheduleActivity(level:Level, startTime:number, waypointContext:Waypoi
   return true;
 }
 
-function _editableTimelineToTimeline(editableTimeline:Readonly<EditableTimeline>):ScheduledTimeline {
+function _editableTimelineToTimeline(editableTimeline:Readonly<EditableTimeline>, startTime:number, endTime:number,
+    fadeMarkerTimes:readonly number[]):Timeline {
   const { keyframes, roomIdToI, characterIds, characterIdToI } = editableTimeline;
-  return { keyframes, roomIdToI, characterIds, characterIdToI };
-}
-
-function _createEmptyTimeline(level:Readonly<Level>):ScheduledTimeline {
-  const editable = createEditableTimeline(level.characters, level.rooms, 0);
-  return _editableTimelineToTimeline(editable);
+  return { keyframes, roomIdToI, characterIds, characterIdToI, startTime, endTime, fadeMarkerTimes };
 }
 
 function _addFadeBoundaryKeyframes(fadeTransitions:readonly FadeBoundaryTimes[], timeline:EditableTimeline):void {
@@ -108,8 +103,11 @@ function _addFadeBoundaryKeyframes(fadeTransitions:readonly FadeBoundaryTimes[],
 
 /** Schedules all parsed activities and returns a resolved timeline, or null on error. */
 export function scheduleActivities(level:Level, activities:Activity[], startTime:number, waypointContext:WaypointGenerationContext,
-  errors:ErrorCollector):ScheduledTimeline|null {
-  if (!activities.length) return _createEmptyTimeline(level);
+  errors:ErrorCollector):Timeline|null {
+  if (!activities.length) {
+    const editable = createEditableTimeline(level.characters, level.rooms, 0);
+    return _editableTimelineToTimeline(editable, startTime, startTime, []);
+  }
   const originalErrorCount = errors.count;
 
   const timeline:EditableTimeline = createEditableTimeline(level.characters, level.rooms, startTime);
@@ -147,5 +145,8 @@ export function scheduleActivities(level:Level, activities:Activity[], startTime
   _addFadeBoundaryKeyframes(fadeTransitions, timeline);
   resolveFadeKeyframes(timeline.keyframes, fadeTransitions);
   
-  return _editableTimelineToTimeline(timeline);
+  const endTime = findLastActivityEndTime(activities) ?? startTime;
+  assert(Number.isFinite(startTime) && Number.isFinite(endTime) && startTime <= endTime);
+  const fadeMarkerTimes = collectFadeMarkerTimes(fadeTransitions, startTime, endTime);
+  return _editableTimelineToTimeline(timeline, startTime, endTime, fadeMarkerTimes);
 }

@@ -677,6 +677,8 @@ An opening fade in holds its intertitle from the start of the timeline. A fade o
 
 The fade covers the entire scene, including the background. The intertitle is centered and fades with the scene. World popovers and pointer interactions are unavailable while any part of the fade is visible; playback, the time slider, and the book remain available.
 
+The time slider marks each scene change with a dashed line halfway from the start of the fade out to the end of the fade in. An opening fade uses the timeline start in place of the fade out; an unpaired closing fade uses the timeline end in place of the fade in. These markers are the same for every character.
+
 ### Show
 
 `show Character|Item` makes a character or item visible at that time.

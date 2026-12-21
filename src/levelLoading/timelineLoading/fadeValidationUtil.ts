@@ -45,6 +45,17 @@ export function collectFadeTransitions(activities:readonly Activity[], errors:Er
   return transitions;
 }
 
+export function collectFadeMarkerTimes(transitions:readonly FadeTransition[], startTime:number, endTime:number):number[] {
+  const markerTimes:number[] = [];
+  let outStart = startTime;
+  for (const transition of transitions) {
+    if (transition.direction === 'out') outStart = transition.startTime;
+    else markerTimes.push((outStart + transition.endTime) / 2);
+  }
+  if (transitions.at(-1)?.direction === 'out') markerTimes.push((outStart + endTime) / 2);
+  return markerTimes;
+}
+
 /** Applies validated fades after all keyframe edits, including insertion of fade boundaries. */
 export function resolveFadeKeyframes(keyframes:readonly TimelineKeyframe[], transitions:readonly FadeTransition[]):void {
   if (!transitions.length) return;

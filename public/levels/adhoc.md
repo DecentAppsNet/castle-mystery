@@ -55,5 +55,4 @@ AB
 11:00:00 Gualtiero says, "I may pass out!"
 : fade out with "What happened?"
 : Gualtiero lays
-: waits 3
-: fade in slowly with "Oh!"
+: fade in

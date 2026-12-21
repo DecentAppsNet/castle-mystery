@@ -2,7 +2,6 @@
   If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
 import Level from "./types/Level";
-import Timeline from "@/game/types/Timeline";
 import { ErrorCollector } from "./errorCollection";
 import { loadLevelSections } from "./levelFileSectionUtil";
 import { initMutableLevelAndLoadingContext } from "./generalLoading";
@@ -10,7 +9,7 @@ import { addRoomsToLevel, loadRoomsPartially } from "./roomLoading";
 import { indexUsedItemsInLevel, loadItemsPartially, resolveActivityItemDefinitions } from "./itemLoading";
 import { addCharactersToLevel, loadCharactersPartially } from "./characterLoading";
 import { loadConclusions } from "./conclusionLoading";
-import { findLastActivityEndTime, findStartTimeFromItinerary, loadActivitiesPartially } from "./activityLoading";
+import { findStartTimeFromItinerary, loadActivitiesPartially } from "./activityLoading";
 import { scheduleActivities } from "./timelineLoading";
 import { findDiscoverableCounts } from "./discoverability";
 import { loadLevelWithImportsAndSourceLineMap } from "./importing";
@@ -81,11 +80,8 @@ export function loadLevelFromText(text:string, errors:ErrorCollector):Level|null
       [...level.itemsById.values()], rooms, initiallyKnownTitleCharacterIds, initiallyObscuredRoomIds, errors);
 
   // Schedule activities into timeline data structure.
-  const scheduledTimeline = scheduleActivities(level, activities, startTime, waypointGenerationContext, errors);
-  if (!scheduledTimeline) return null;
-  const endTime = findLastActivityEndTime(activities) ?? startTime;
-  assert(Number.isFinite(startTime) && Number.isFinite(endTime) && startTime <= endTime);
-  const timeline:Timeline = { ...scheduledTimeline, startTime, endTime };
+  const timeline = scheduleActivities(level, activities, startTime, waypointGenerationContext, errors);
+  if (!timeline) return null;
   level.timeline = timeline;
   level.initialTime = _getInitialTimeValue(loadingContext.initialTime, timeline.startTime, timeline.endTime);
 

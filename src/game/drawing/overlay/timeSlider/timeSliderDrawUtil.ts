@@ -5,6 +5,7 @@ import { DISPLAY_SLIDER_TIME } from "@/developer/config";
 import { COLOR_BLACK, COLOR_SPEECH_BUBBLE_FILL } from "@/game/drawing/drawColorConstants";
 import { drawPlayPauseGlyph } from "@/game/effects/playPauseEffectUtil";
 import Rect from "@/game/types/Rect";
+import Timeline from "@/game/types/Timeline";
 import { formatMsecsAsTimestamp } from "@/levelLoading/activityLoading/timestampUtil";
 import { BOTTOM_CONTROL_STROKE_RATIO, calcBottomControlGeometry } from "./bottomControlGeometry";
 import CanvasTimeSlider from "./CanvasTimeSlider";
@@ -28,6 +29,7 @@ const BASE_FILL = '#ffffff80';
 const GROOVE_COLOR = '#3a2518';
 
 type FindEncounterHead = (characterId:string, skinId:string) => ImageBitmap|null;
+type SliderTimeline = Pick<Timeline, 'startTime'|'endTime'|'fadeMarkerTimes'>;
 const encounterLayouts = new WeakMap<CanvasMarkerModel, {
   width:number, height:number, startTime:number, endTime:number, encounters:ItineraryEncounter[]
 }>();
@@ -157,7 +159,7 @@ export function drawCanvasPlaybackButton(context:CanvasRenderingContext2D, rect:
   context.restore();
 }
 
-export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, startTime:number, endTime:number,
+export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, { startTime, endTime, fadeMarkerTimes }:SliderTimeline,
   headImage:ImageBitmap|null, nimbusImage:ImageBitmap, markers:CanvasMarkerModel,
   findEncounterHead:FindEncounterHead, slider:CanvasTimeSlider, metaTime:number):void {
   const { width, height } = context.canvas;
@@ -220,6 +222,21 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, st
   _drawMarkers(context, markers, timeToX, centerY, grooveStroke, unit, startTime, endTime);
   _drawEncounterPortraits(context, layout.encounters, timeToX, findEncounterHead,
     centerY + grooveStroke / 2, baseTop + baseHeight, unit);
+
+  if (fadeMarkerTimes.length) {
+    const fadeMarkers = new Path2D();
+    for (const markerTime of fadeMarkerTimes) {
+      const markerX = timeToX(markerTime);
+      fadeMarkers.moveTo(markerX, baseTop);
+      fadeMarkers.lineTo(markerX, baseTop + baseHeight);
+    }
+    context.save();
+    context.strokeStyle = GROOVE_COLOR;
+    context.lineWidth = .002 * unit;
+    context.setLineDash([.006 * unit, .004 * unit]);
+    context.stroke(fadeMarkers);
+    context.restore();
+  }
 
   context.save();
   context.translate(thumbX, centerY);

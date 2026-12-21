@@ -58,7 +58,7 @@ export function drawOverlay(gameState:GameState, context:CanvasRenderingContext2
     assertNonNullable(character);
     return _findHeadImage(imageSet, getHeadImageUrlForSkin(character, skinId));
   };
-  drawTimeSlider(context, gameState.time, gameState.timeline.startTime, gameState.timeline.endTime, headImage,
+  drawTimeSlider(context, gameState.time, gameState.timeline, headImage,
     nimbus.image, markers, findEncounterHead, gameState.canvasTimeSlider, metaTime);
   drawCanvasPlaybackButton(context, findControlRect(theLayout, 'playPause'), gameState.isPlaying);
   drawOverlayIcons(theLayout, imageSet, context);

@@ -14,6 +14,7 @@ function _createTimeline(positions:number[]):Timeline {
 	return {
 		startTime:1000,
 		endTime:3000,
+		fadeMarkerTimes:[],
 		characterIds:['walker'],
 		characterIdToI:{ walker:0 },
 		roomIdToI:{ left:0, right:1 },

@@ -7,6 +7,7 @@ type Timeline = Readonly<{
   characterIds:string[];
   characterIdToI:{[characterId:string]:number};
   keyframes: TimelineKeyframe[];
+  fadeMarkerTimes:readonly number[];
 }>;
 
 export function createDefaultTimeline():Timeline {
@@ -16,7 +17,8 @@ export function createDefaultTimeline():Timeline {
     roomIdToI:{},
     characterIds:[],
     characterIdToI:{},
-    keyframes:[]
+    keyframes:[],
+    fadeMarkerTimes:[]
   };
 }
 

@@ -6,10 +6,31 @@ import { ErrorCollector } from '../errorCollection';
 import { collectFadeTransitions } from '../timelineLoading/fadeValidationUtil';
 import fadeIntertitlesText from './fixtures/fade-intertitles.md?raw';
 import fadeOrderText from './fixtures/fade-order.md?raw';
+import levelTimesBaseText from './fixtures/level-times-base.md?raw';
 import sceneOrder from './fixtures/fade-scene-order.json';
 import { loadLevelForTest, loadValidLevelForTest } from './testLevelUtil';
 
 describe('ordered fades', () => {
+  it('marks opening, paired, and closing fades on a timeline with a nonzero start', () => {
+    const text = fadeOrderText.replaceAll('0:00:0', '0:00:1');
+    const { timeline } = loadValidLevelForTest(text, 'fade-order.md');
+
+    expect(timeline.startTime).toBe(10_000);
+    expect(timeline.fadeMarkerTimes).toEqual([11_500, 15_250, 17_100]);
+  });
+
+  it('has no scene markers for a level without fades', () => {
+    const { timeline } = loadValidLevelForTest(levelTimesBaseText, 'level-times-base.md');
+
+    expect(timeline.fadeMarkerTimes).toEqual([]);
+  });
+
+  it('uses the timeline end for a closing fade followed by activity in the dark', () => {
+    const { timeline } = loadValidLevelForTest(fadeIntertitlesText, 'fade-intertitles.md');
+
+    expect(timeline.fadeMarkerTimes.at(-1)).toBe(9_250);
+  });
+
   it('allows reordered opening and closing fades and walking during a fade', () => {
     const level = loadValidLevelForTest(fadeOrderText, 'fade-order.md');
     const { characterIdToI, keyframes, endTime } = level.timeline;
