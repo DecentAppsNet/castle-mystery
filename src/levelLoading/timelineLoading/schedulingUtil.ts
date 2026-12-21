@@ -33,7 +33,7 @@ import EditableTimeline from "./types/EditableTimeline";
 import WaypointGenerationContext from "../types/WaypointGenerationContext";
 import { scheduleThinksActivity } from "../activityLoading/activitySchedulers/thinksScheduler";
 import { doesActivityConflictWithScheduled } from "./activityConflictUtil";
-import { collectFadeTransitions } from "./fadeValidationUtil";
+import { collectFadeTransitions, resolveFadeKeyframes } from "./fadeValidationUtil";
 import { validateSpeechSourceBeforeScheduling, validateSpeechSources } from "./speechSourceValidationUtil";
 import { scheduleWalkingEffects } from "./walkingEffectSchedulingUtil";
 import { finalizePointEffects, schedulePointsActivity } from '../activityLoading/activitySchedulers/pointsScheduler';
@@ -145,6 +145,7 @@ export function scheduleActivities(level:Level, activities:Activity[], startTime
   scheduleWalkingEffects(timeline); // Requires positions of characters to be finalized.
   if (!finalizePointEffects(level, scheduledActivities, timeline, errors)) return null; // Requires positions, facing directions, and body orientations to be finalized.
   _addFadeBoundaryKeyframes(fadeTransitions, timeline);
+  resolveFadeKeyframes(timeline.keyframes, fadeTransitions);
   
   return _editableTimelineToTimeline(timeline);
 }

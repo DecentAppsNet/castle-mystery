@@ -673,7 +673,9 @@ A fade lasts 0.5 seconds by default, 2 seconds with `slowly`, or 0.2 seconds wit
 
 Fades are checked in timeline order, using source order for activities at the same timestamp. If the first fade is `in`, the scene starts black; otherwise it starts visible. A fade out requires a visible scene, and a fade in requires a black scene. Fades cannot overlap, but one may start exactly when another ends. Other activities continue normally during fades, and a final fade out may be left unpaired.
 
-Fade syntax, timing, and order are checked at load time; visual fades and intertitles are not drawn yet.
+An opening fade in holds its intertitle from the start of the timeline. A fade out sets its intertitle at its start, or clears it if no text is supplied. The title stays through the black interval and into the next fade in unless that fade supplies a replacement. A fade in clears the title when it ends. A final unpaired fade out holds black and its title through the timeline end.
+
+Fade syntax, timing, and order are checked at load time. Opacity and intertitles are resolved on timeline keyframes but are not drawn yet.
 
 ### Show
 

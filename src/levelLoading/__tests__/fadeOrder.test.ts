@@ -4,6 +4,7 @@ import { createKeyframeAtTime } from '@/game/timeline';
 import Activity from '../activityLoading/types/Activity';
 import { ErrorCollector } from '../errorCollection';
 import { collectFadeTransitions } from '../timelineLoading/fadeValidationUtil';
+import fadeIntertitlesText from './fixtures/fade-intertitles.md?raw';
 import fadeOrderText from './fixtures/fade-order.md?raw';
 import sceneOrder from './fixtures/fade-scene-order.json';
 import { loadLevelForTest, loadValidLevelForTest } from './testLevelUtil';
@@ -25,6 +26,40 @@ describe('ordered fades', () => {
     expect(times[0]).toBe(timeline.startTime);
     expect(times).toEqual(expect.arrayContaining([0, 1_000, 3_000, 4_000, 6_000, 6_500, 7_000, 7_200]));
     expect(new Set(times).size).toBe(times.length);
+  });
+
+  it('resolves an opening intertitle and half opacity at a movement keyframe', () => {
+    const { timeline } = loadValidLevelForTest(fadeOrderText, 'fade-order.md');
+
+    for (const [time, fadeOutAmount, intertitle] of [
+      [0, 1, 'Morning'], [1_000, 1, 'Morning'], [2_000, 0.5, 'Morning'], [3_000, 0, null]
+    ] as const) {
+      expect(timeline.keyframes.find(frame => frame.time === time)).toMatchObject({ fadeOutAmount, intertitle });
+    }
+  });
+
+  it.each([['', 'Later'], [' with "Meanwhile"', 'Meanwhile']])(
+    'holds or replaces the title according to the fade-in suffix %j', (suffix, incomingTitle) => {
+      const text = fadeIntertitlesText.replace('0:00:08 fade in', `0:00:08 fade in${suffix}`);
+      const { timeline } = loadValidLevelForTest(text, 'fade-intertitles.md');
+
+      for (const [time, fadeOutAmount, intertitle] of [
+        [0, 0, null], [1_000, 0, 'Later'], [2_000, 0.5, 'Later'],
+        [3_000, 1, 'Later'], [7_000, 1, 'Later'], [8_000, 1, incomingTitle],
+        [8_500, 0, 'The end'], [8_700, 1, 'The end'], [timeline.endTime, 1, 'The end']
+      ] as const) {
+        expect(timeline.keyframes.find(frame => frame.time === time)).toMatchObject({ fadeOutAmount, intertitle });
+      }
+    }
+  );
+
+  it('clears the intertitle at a shared endpoint before an untitled fade out', () => {
+    const text = fadeIntertitlesText.replace(': fade out quickly with "The end"', ': fade out quickly');
+    const { timeline } = loadValidLevelForTest(text, 'fade-intertitles.md');
+
+    expect(timeline.keyframes.find(frame => frame.time === 8_000)).toMatchObject({ fadeOutAmount:1, intertitle:'Later' });
+    expect(timeline.keyframes.find(frame => frame.time === 8_500)).toMatchObject({ fadeOutAmount:0, intertitle:null });
+    expect(timeline.keyframes.at(-1)).toMatchObject({ fadeOutAmount:1, intertitle:null });
   });
 
   it.each([

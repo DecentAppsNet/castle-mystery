@@ -1,6 +1,7 @@
-/* This file validates scene transitions in resolved itinerary order. */
+/* This file validates and resolves scene fades during level loading. */
 
 import { assert, assertNonNullable } from "decent-portal";
+import TimelineKeyframe from "@/game/types/TimelineKeyframe";
 import Activity from "../activityLoading/types/Activity";
 import ErrorCollector from "../errorCollection/ErrorCollector";
 
@@ -42,4 +43,34 @@ export function collectFadeTransitions(activities:readonly Activity[], errors:Er
     state = transition;
   }
   return transitions;
+}
+
+/** Applies validated fades after all keyframe edits, including insertion of fade boundaries. */
+export function resolveFadeKeyframes(keyframes:readonly TimelineKeyframe[], transitions:readonly FadeTransition[]):void {
+  if (!transitions.length) return;
+
+  const openingFade = transitions[0].direction === 'in' ? transitions[0] : null;
+  let restingOpacity = openingFade ? 1 : 0;
+  let intertitle = openingFade?.intertitle ?? null;
+  let transitionI = 0;
+  for (const keyframe of keyframes) {
+    const { time } = keyframe;
+    let transition = transitions[transitionI];
+    while (transition && transition.endTime <= time) {
+      restingOpacity = transition.direction === 'out' ? 1 : 0;
+      if (transition.direction === 'in') intertitle = null;
+      transition = transitions[++transitionI];
+    }
+
+    let opacity = restingOpacity;
+    if (transition && time >= transition.startTime) {
+      if (time === transition.startTime && (transition.direction === 'out' || transition.intertitle !== null)) {
+        intertitle = transition.intertitle;
+      }
+      const progress = (time - transition.startTime) / (transition.endTime - transition.startTime);
+      opacity = transition.direction === 'out' ? progress : 1 - progress;
+    }
+    keyframe.fadeOutAmount = opacity;
+    keyframe.intertitle = intertitle;
+  }
 }
