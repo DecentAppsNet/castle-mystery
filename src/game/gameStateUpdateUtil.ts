@@ -123,6 +123,7 @@ export function updateGameState(gameState:GameState, events:PlayerEvent[], metaT
 
   // Create the frame's final snapshot, then update world state derived from it.
   gameState.timelineSnapshot = createTimelineSnapshot(gameState, gameState.time);
+  if (gameState.timelineSnapshot.fadeOutAmount > 0) clearHoverTargets(gameState);
   const cameraZoomAmount = slider.isScrubbing ? 0 : gameState.camera.zoomAmount;
   syncCameraTargetToActiveRoom(gameState.camera, gameState.baseRooms, gameState.timelineSnapshot.activeRoom,
     cameraAspectRatio, metaTime, gameState.groundFloorY, TIME_SLIDER_BOTTOM_RATIO, cameraZoomAmount);

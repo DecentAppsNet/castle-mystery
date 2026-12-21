@@ -53,6 +53,7 @@ AB
 # itinerary
 
 11:00:00 Gualtiero says, "I may pass out!"
-: fade out
+: fade out with "What happened?"
 : Gualtiero lays
-: fade in
+: waits 3
+: fade in slowly with "Oh!"

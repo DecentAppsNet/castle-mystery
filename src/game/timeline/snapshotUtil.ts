@@ -41,9 +41,9 @@ function _findActiveContext(characters:CharacterWithEffects[], rooms:Room[], act
 }
 
 function _createSnapshot(characters:CharacterWithEffects[], rooms:Room[], activeCharacterId:string,
-    movingCharacterIds:ReadonlySet<string>):TimelineSnapshot {
+    movingCharacterIds:ReadonlySet<string>, { fadeOutAmount, intertitle }:Readonly<TimelineKeyframe>):TimelineSnapshot {
   const { activeCharacter, activeRoom } = _findActiveContext(characters, rooms, activeCharacterId);
-  return { activeCharacter, activeRoom, characters, rooms, movingCharacterIds };
+  return { activeCharacter, activeRoom, characters, rooms, movingCharacterIds, fadeOutAmount, intertitle };
 }
 
 function _findCharacterMemberWithSkins(character:CharacterKeyframe, baseCharacter:Character, memberName:string):string|null {
@@ -171,7 +171,7 @@ export function createTimelineSnapshot(gameState:GameState, time:number):Timelin
       gameState.discoveryState.revealedSkinLinkages, time, gameState.timeline, keyframe,
       gameState.characterMetaTimeEffectsByCharacterId);
   const rooms = _createSnapshotRooms(gameState.baseRooms, gameState.timeline, keyframe);
-  return _createSnapshot(characters, rooms, gameState.activeCharacterId, movingCharacterIds);
+  return _createSnapshot(characters, rooms, gameState.activeCharacterId, movingCharacterIds, keyframe);
 }
 
 // Create a snapshot for the initial time in the level. Note there is a lot of test code that uses this function as a way to check
@@ -186,7 +186,7 @@ export function createInitialTimelineSnapshot(baseCharacters:Character[], baseRo
   const characters = _createSnapshotCharacters(baseCharacters, activeCharacterId, activeSkinId, 
     skinLinkages, initialTime, timeline, keyframe, null);
   const rooms = _createSnapshotRooms(baseRooms, timeline, keyframe);
-  return _createSnapshot(characters, rooms, activeCharacterId, movingCharacterIds);
+  return _createSnapshot(characters, rooms, activeCharacterId, movingCharacterIds, keyframe);
 }
 
 export function updateTimelineSnapshotActiveContext(snapshot:TimelineSnapshot, activeCharacterId:string) {

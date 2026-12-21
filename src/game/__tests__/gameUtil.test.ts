@@ -1,14 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createGameState } from '@/game/gameUtil';
+import { getCharacterHoverRect } from '@/game/drawing/characterDrawUtil';
+import { calcScalingFactorsForRect } from '@/game/drawing/drawUtil';
+import { drawGameState } from '@/game/drawing/gameStateDrawUtil';
+import * as overlay from '@/game/drawing/overlay';
 import { ImageSet } from '@/imageLoading';
 import { pauseGameState, updateGameState } from '@/game/gameStateUpdateUtil';
 import PlayerEventType from '@/game/playerEvents/types/PlayerEventType';
 import { loadValidLevelForTest, replaceSection } from '@/levelLoading/__tests__/testLevelUtil';
 import levelTimesBaseText from '@/levelLoading/__tests__/fixtures/level-times-base.md?raw';
+import fadePlaytestText from './fixtures/fade-playtest.md?raw';
 
 describe('gameUtil', () => {
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -141,6 +147,69 @@ describe('gameUtil', () => {
       expect(gameState.time).toBe(0);
       expect(gameState.isPlaying).toBe(false);
       expect(gameState.metaTimeToGameTimeOffset).toBe(0);
+    });
+  });
+
+  describe('scene fades', () => {
+    it.each([false, true])('dismisses hover on a seek and suppresses new hover while faded (complete: %s)', isComplete => {
+      const gameState = createGameState(loadValidLevelForTest(fadePlaytestText));
+      gameState.isLevelComplete = isComplete;
+      gameState.scalingFactors = calcScalingFactorsForRect({ x:0, y:0, width:40, height:40 }, 1000, 1000);
+      const seek = (time:number) => ({ type:PlayerEventType.CHANGE_TIME, time });
+      updateGameState(gameState, [seek(4_000)], 100, 1);
+      const pat = gameState.timelineSnapshot.characters.find(character => character.id === 'pat')!;
+      const rect = getCharacterHoverRect(pat, pat.position, gameState.scalingFactors, gameState.time, gameState.imageSet);
+      const move = { type:PlayerEventType.MOUSEMOVE, x:rect.x + rect.width / 2, y:rect.y + rect.height / 2 };
+      updateGameState(gameState, [move], 200, 1);
+      expect(gameState.hoveredCharacterId).toBe('pat');
+
+      updateGameState(gameState, [seek(6_000)], 300, 1);
+      expect(gameState.timelineSnapshot.fadeOutAmount).toBeGreaterThan(0);
+      expect(gameState).toMatchObject({ hoveredCharacterId:null, hoveredItemId:null, hoveredExitKey:null, hoveredRoomId:null });
+      updateGameState(gameState, [move], 400, 1);
+      expect(gameState.hoveredCharacterId).toBeNull();
+      updateGameState(gameState, [seek(4_000)], 500, 1);
+      expect(gameState.timelineSnapshot).toMatchObject({ fadeOutAmount:0, intertitle:null });
+      expect(gameState.hoveredCharacterId).toBeNull();
+      updateGameState(gameState, [move], 600, 1);
+      expect(gameState.hoveredCharacterId).toBe('pat');
+    });
+
+    it('allows playback and scrubbing while black', () => {
+      const level = loadValidLevelForTest(fadePlaytestText);
+      const gameState = createGameState({ ...level, initialTime:7_500 });
+      updateGameState(gameState, [{ type:PlayerEventType.PLAY_PAUSE, isPlaying:true }], 100, 1);
+      updateGameState(gameState, [], 200, 1);
+      expect(gameState.isPlaying).toBe(true);
+      expect(gameState.time).toBe(7_600);
+      expect(gameState.timelineSnapshot).toMatchObject({ fadeOutAmount:1, intertitle:'Later that day' });
+
+      updateGameState(gameState, [
+        { type:PlayerEventType.MOUSEDOWN, x:0, y:0, scrubFraction:0.5 }
+      ], 300, 1, undefined, true);
+      expect(gameState.canvasTimeSlider.isScrubbing).toBe(true);
+      expect(gameState.isPlaying).toBe(false);
+      expect(gameState.time).toBe(7_500);
+      expect(gameState.timelineSnapshot.fadeOutAmount).toBe(1);
+    });
+
+    it('draws the overlay after the blackout and restores canvas state first', () => {
+      const gameState = createGameState(loadValidLevelForTest(fadePlaytestText));
+      const context = {
+        canvas:{ width:800, height:600 }, save:vi.fn(), restore:vi.fn(), resetTransform:vi.fn(),
+        fillRect:vi.fn(), fillText:vi.fn()
+      };
+      const drawOverlay = vi.spyOn(overlay, 'drawOverlay').mockImplementation(() => {});
+      vi.spyOn(overlay, 'getOverlayBottom').mockReturnValue(0);
+      const drawingState = { ...gameState, baseRooms:[], timelineSnapshot:{ ...gameState.timelineSnapshot, rooms:[] } };
+
+      drawGameState(drawingState, context as unknown as CanvasRenderingContext2D, 100);
+
+      expect(context.fillRect).toHaveBeenCalledOnce();
+      expect(context.fillText).toHaveBeenCalledWith('Morning in the hall', expect.any(Number), expect.any(Number), expect.any(Number));
+      expect(context.fillRect.mock.invocationCallOrder[0]).toBeLessThan(context.fillText.mock.invocationCallOrder[0]);
+      expect(context.restore.mock.invocationCallOrder[0]).toBeLessThan(drawOverlay.mock.invocationCallOrder[0]);
+      expect(drawOverlay).toHaveBeenCalledOnce();
     });
   });
 

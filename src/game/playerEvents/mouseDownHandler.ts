@@ -7,7 +7,7 @@ import MouseDownEvent from "./types/MouseDownEvent";
 import Position from "../types/Position";
 import CharacterWithEffects from "../types/CharacterWithEffects";
 import Room from "../types/Room";
-import { createCharacterKeyframeAtTime, createTimelineSnapshot, findRoomNavigationTarget } from "../timeline";
+import { createCharacterKeyframeAtTime, createTimelineSnapshot, findFadeOutAmountAtTime, findRoomNavigationTarget } from "../timeline";
 import { findHoveredVisibleContent, findNavigableRoomAtPosition } from "./hoverStateUtil";
 import { selectCharacter } from "./characterSelectionUtil";
 import { updateGameStateForChangeTime } from "./changeTimeHandler";
@@ -40,6 +40,7 @@ function _navigateToRoom(gameState:GameState, room:Room, event:MouseDownEvent, m
 }
 
 export function updateGameStateForMouseDown(gameState:GameState, snapshotCharacters:CharacterWithEffects[], event:MouseDownEvent, metaTime:number) {
+  if (findFadeOutAmountAtTime(gameState.timeline.keyframes, gameState.time) > 0) return;
   const characterContent = _findInteractiveCharacterContentAtPosition(gameState, snapshotCharacters, event.x, event.y);
   if (characterContent) {
     selectCharacter(gameState, snapshotCharacters, characterContent.character, metaTime);

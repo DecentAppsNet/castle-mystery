@@ -5,6 +5,7 @@ import GameState from "../types/GameState";
 import MouseMoveEvent from "./types/MouseMoveEvent";
 import Room from "../types/Room";
 import CharacterWithEffects from "../types/CharacterWithEffects";
+import { findFadeOutAmountAtTime } from "../timeline";
 import { findActiveVisibleRoom, findVisibleHoveredRoom, findHoveredVisibleContent, findExitAtPosition, findNavigableRoomAtPosition } from "./hoverStateUtil";
 
 function _recordViewedItem(gameState:GameState, item:{ id:string, title:string }) {
@@ -26,6 +27,10 @@ function _findHoverInteractionRoom(gameState:GameState, x:number, y:number):Room
 }
 
 export function updateGameStateForMouseMove(gameState:GameState, snapshotCharacters:CharacterWithEffects[], event:MouseMoveEvent) {
+  if (findFadeOutAmountAtTime(gameState.timeline.keyframes, gameState.time) > 0) {
+    clearHoverTargets(gameState);
+    return;
+  }
   const interactionRoom = _findHoverInteractionRoom(gameState, event.x, event.y);
   const hoveredContent = findHoveredVisibleContent(gameState, snapshotCharacters, event.x, event.y);
   const hoveredItem = hoveredContent?.type === 'item' ? hoveredContent.item : null;

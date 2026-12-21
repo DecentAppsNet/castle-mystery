@@ -675,7 +675,7 @@ Fades are checked in timeline order, using source order for activities at the sa
 
 An opening fade in holds its intertitle from the start of the timeline. A fade out sets its intertitle at its start, or clears it if no text is supplied. The title stays through the black interval and into the next fade in unless that fade supplies a replacement. A fade in clears the title when it ends. A final unpaired fade out holds black and its title through the timeline end.
 
-Fade syntax, timing, and order are checked at load time. Opacity and intertitles are resolved on timeline keyframes but are not drawn yet.
+The fade covers the entire scene, including the background. The intertitle is centered and fades with the scene. World popovers and pointer interactions are unavailable while any part of the fade is visible; playback, the time slider, and the book remain available.
 
 ### Show
 

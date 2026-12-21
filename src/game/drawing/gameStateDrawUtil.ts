@@ -9,6 +9,7 @@ import { isCharacterInteractive, isItemInteractive } from "../interactivityUtil"
 import { calcRoomRoofBounds } from "../roomRoofUtil";
 import { findCharactersWithEffectsInRoom, findOpenExitConnectingRooms, findRoom, findRoomAtPosition } from "../roomUtil";
 import GameState from "../types/GameState";
+import TimelineSnapshot from "../types/TimelineSnapshot";
 import RoomExit from "../types/RoomExit";
 import ScalingFactors from "../types/ScalingFactors";
 import Room from "../types/Room";
@@ -41,6 +42,25 @@ import { drawOverlay, getOverlayBottom } from "./overlay";
 const GROUND_HEIGHT_STORIES = 4;
 const GROUND_Y_OFFSET = -1.8;
 const LEVEL_EFFECT_CEILING_MARGIN_Y = 4.5;
+
+function _drawSceneFade(context:CanvasRenderingContext2D, { fadeOutAmount, intertitle }:TimelineSnapshot):void {
+  if (fadeOutAmount === 0) return;
+  const { width, height } = context.canvas;
+  context.save();
+  context.resetTransform();
+  context.globalCompositeOperation = 'source-over';
+  context.globalAlpha = fadeOutAmount;
+  context.fillStyle = COLOR_BLACK;
+  context.fillRect(0, 0, width, height);
+  if (intertitle !== null) {
+    context.fillStyle = '#fff';
+    context.font = `${Math.min(width, height) * 0.065}px im-fell-english, serif`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(intertitle, width / 2, height / 2, width * 0.85);
+  }
+  context.restore();
+}
 
 function _drawReservedRects(layoutPlanner:CanvasLayoutPlanner, context:CanvasRenderingContext2D) {
   if (!DRAW_RESERVED_RECTS) return;
@@ -346,9 +366,9 @@ export function updateScalingFactorsAsNeeded(gameState:GameState, context:Canvas
 export function drawGameState(gameState:GameState, context:CanvasRenderingContext2D, metaTime:number) {
   // Prepare shared frame state and hover eligibility.
   prepareRoomShellCache(gameState, context.canvas.width, context.canvas.height);
-  const { activeCharacter, activeRoom, characters, rooms, movingCharacterIds } = gameState.timelineSnapshot;
+  const { activeCharacter, activeRoom, characters, rooms, movingCharacterIds, fadeOutAmount } = gameState.timelineSnapshot;
   const isActiveRoomObscured = gameState.discoveryState.obscuredRoomIds.has(activeRoom.id);
-  const canShowHoverPopovers = gameState.canvasTimeSlider.state !== 'Active'
+  const canShowHoverPopovers = fadeOutAmount === 0 && gameState.canvasTimeSlider.state !== 'Active'
     && (gameState.isLevelComplete || !isActiveRoomObscured);
   const hoveredCharacterHighlightId = _findHoveredCharacterHighlightId(gameState, canShowHoverPopovers);
   const hoveredItemHighlightId = _findHoveredItemHighlightId(rooms, gameState, canShowHoverPopovers);
@@ -455,6 +475,7 @@ export function drawGameState(gameState:GameState, context:CanvasRenderingContex
     }
   }
 
+  _drawSceneFade(context, gameState.timelineSnapshot);
   drawOverlay(gameState, context, metaTime);
 
   // Draw optional developer layout diagnostics last.

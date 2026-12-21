@@ -58,6 +58,17 @@ function _areCharacterKeyframePositionsEqual(fromKeyframe:TimelineKeyframe, toKe
   return arePositionsEqual(fromKeyframe.characters[characterI].position, toKeyframe.characters[characterI].position);
 }
 
+function _sampleFadeOutAmount(before:TimelineKeyframe, after:TimelineKeyframe|null, time:number):number {
+  if (!after || before.fadeOutAmount === after.fadeOutAmount) return before.fadeOutAmount;
+  const progress = (time - before.time) / (after.time - before.time);
+  return interpolateNumber(before.fadeOutAmount, after.fadeOutAmount, progress);
+}
+
+export function findFadeOutAmountAtTime(keyframes:TimelineKeyframe[], time:number):number {
+  const { beforeKeyframe, afterKeyframe } = _findKeyframesBeforeAndAfterTime(keyframes, time);
+  return _sampleFadeOutAmount(beforeKeyframe, afterKeyframe, time);
+}
+
 function _createKeyframeAtTime(keyframes:TimelineKeyframe[], time:number):CreateKeyframeResult {
   const {beforeKeyframe, afterKeyframe, sourceKeyframeI} = _findKeyframesBeforeAndAfterTime(keyframes, time);
   if (!afterKeyframe) return { keyframe:{ ...beforeKeyframe, time }, sourceKeyframeI };
@@ -74,10 +85,7 @@ function _createKeyframeAtTime(keyframes:TimelineKeyframe[], time:number):Create
   // Reuse the copy with interpolated positions when needed; otherwise a shallow copy suffices for time and opacity.
   const keyframe = betweenKeyframe ?? { ...beforeKeyframe };
   keyframe.time = time;
-  if (beforeKeyframe.fadeOutAmount !== afterKeyframe.fadeOutAmount) {
-    const progress = (time - beforeKeyframe.time) / (afterKeyframe.time - beforeKeyframe.time);
-    keyframe.fadeOutAmount = interpolateNumber(beforeKeyframe.fadeOutAmount, afterKeyframe.fadeOutAmount, progress);
-  }
+  keyframe.fadeOutAmount = _sampleFadeOutAmount(beforeKeyframe, afterKeyframe, time);
   return { keyframe, sourceKeyframeI };
 }
 

@@ -6,7 +6,9 @@ type TimelineSnapshot = {
   activeRoom:Room,
   characters:CharacterWithEffects[],
   rooms:Room[],
-  movingCharacterIds:ReadonlySet<string>
+  movingCharacterIds:ReadonlySet<string>,
+  fadeOutAmount:number,
+  intertitle:string|null
 }
 
 export default TimelineSnapshot;

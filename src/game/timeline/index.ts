@@ -4,6 +4,7 @@ export {
   createKeyframeAtTime, 
   createKeyframeAtTimeWithSourceIndex,
   findKeyframeForTime, 
+  findFadeOutAmountAtTime,
 } from './retrievalUtil';
 export { findInterpolatedCharacterPosition } from './interpolationUtil';
 export { doesKeyframeHaveSpeechObservedByCharacter } from './speechObservationUtil';
