@@ -1,0 +1,5 @@
+[
+  { "verb": "fade", "startTime": 500, "endTime": 1000, "lineI": 0, "parts": { "direction": "in" } },
+  { "verb": "fade", "startTime": 1000, "endTime": 1500, "lineI": 1, "parts": { "direction": "out", "intertitle": "Later" } },
+  { "verb": "fade", "startTime": 1500, "endTime": 2000, "lineI": 2, "parts": { "direction": "in" } }
+]

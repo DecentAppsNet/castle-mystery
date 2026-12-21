@@ -671,7 +671,9 @@ Examples:
 
 A fade lasts 0.5 seconds by default, 2 seconds with `slowly`, or 0.2 seconds with `quickly`. A following `:` activity starts after the fade ends. Fades count toward the timeline end but do not reserve a character or change the implied character for later lines.
 
-Fade syntax and timing are supported; visual fades and intertitles are not drawn yet.
+Fades are checked in timeline order, using source order for activities at the same timestamp. If the first fade is `in`, the scene starts black; otherwise it starts visible. A fade out requires a visible scene, and a fade in requires a black scene. Fades cannot overlap, but one may start exactly when another ends. Other activities continue normally during fades, and a final fade out may be left unpaired.
+
+Fade syntax, timing, and order are checked at load time; visual fades and intertitles are not drawn yet.
 
 ### Show
 

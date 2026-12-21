@@ -33,6 +33,7 @@ import EditableTimeline from "./types/EditableTimeline";
 import WaypointGenerationContext from "../types/WaypointGenerationContext";
 import { scheduleThinksActivity } from "../activityLoading/activitySchedulers/thinksScheduler";
 import { doesActivityConflictWithScheduled } from "./activityConflictUtil";
+import { collectFadeTransitions } from "./fadeValidationUtil";
 import { validateSpeechSourceBeforeScheduling, validateSpeechSources } from "./speechSourceValidationUtil";
 import { scheduleWalkingEffects } from "./walkingEffectSchedulingUtil";
 import { finalizePointEffects, schedulePointsActivity } from '../activityLoading/activitySchedulers/pointsScheduler';
@@ -131,6 +132,7 @@ export function scheduleActivities(level:Level, activities:Activity[], startTime
   assert(toBeScheduled.length === 0);
   validateAtActivities(level, waypointContext, activities, timeline, errors); // Requires positions of characters to be finalized.
   validateSpeechSources(level, activities, timeline, errors); // Requires character placement/visibility and item placement/visibility/ownership at speech start to be finalized, including same-timestamp edits.
+  collectFadeTransitions(scheduledActivities, errors); // Requires resolved relative timestamps and fade end times.
   if (errors.count > originalErrorCount) return null; // Try to perform all validation before exiting in order to collect more errors for an author to see.
   scheduleWalkingEffects(timeline); // Requires positions of characters to be finalized.
   if (!finalizePointEffects(level, scheduledActivities, timeline, errors)) return null; // Requires positions, facing directions, and body orientations to be finalized.
