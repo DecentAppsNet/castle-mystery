@@ -661,6 +661,18 @@ Examples:
 
 If no duration is provided, `waits` defaults to 1 second. This only has an effect if the next activity line in the file has a relative timestamp (`:`). If the next activity line has an absolute timestamp (`0:00:00`), the wait activity will be ignored in favor of the timestamp.
 
+### Fade
+
+Write `fade (out|in) [slowly|quickly] [with "Text"]` after the timestamp, without a character name.
+
+Examples:
+* `0:15:03 fade out slowly with "Later that evening"`
+* `: fade in quickly`
+
+A fade lasts 0.5 seconds by default, 2 seconds with `slowly`, or 0.2 seconds with `quickly`. A following `:` activity starts after the fade ends. Fades count toward the timeline end but do not reserve a character or change the implied character for later lines.
+
+Fade syntax and timing are supported; visual fades and intertitles are not drawn yet.
+
 ### Show
 
 `show Character|Item` makes a character or item visible at that time.

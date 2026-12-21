@@ -10,11 +10,17 @@ import { assert } from "decent-portal";
 import { sortActivities } from "./activitySortingUtil";
 import LevelFileSection from "../types/LevelFileSection";
 
+function _isNoCharacterActivity(activity:Activity):boolean {
+  // Item show/hide still assert a character ID; item emits uses it to select an effect track.
+  return activity.verb === 'fade' || activity.verb === 'becomes';
+}
+
 // activities param must be in authored order.
 function _resolveImpliedSubjects(activities:Activity[], activeCharacterId:string) {
   let lastCharacterId = activeCharacterId;
   for(let i = 0; i < activities.length; ++i) {
     const activity = activities[i];
+    if (_isNoCharacterActivity(activity)) continue;
     const characterId = activity.parts.characterId;
     if (typeof characterId === 'string') {
       lastCharacterId = characterId;

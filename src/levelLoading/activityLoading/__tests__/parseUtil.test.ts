@@ -31,6 +31,32 @@ describe('parseUtil', () => {
       sharedRules = createActivityParsingRules(CHARACTER_IDS, ROOM_IDS, ITEM_IDS, SKIN_NAMES);
     });
 
+    describe('global fades', () => {
+      it('captures direction, speed and quoted text without a character', () => {
+        expect(tryParseActivity('0:00:02 fade out slowly with "Later, she says..."', sharedRules)).toMatchObject({
+          verb:'fade', startTime:2_000, parts:{ direction:'out', speed:'slowly', intertitle:'Later, she says...' }
+        });
+        expect(tryParseActivity(': fade in with "The next morning"', sharedRules)).toMatchObject({
+          verb:'fade', startTime:null, parts:{ direction:'in', intertitle:'The next morning' }
+        });
+      });
+
+      it.each([
+        'fade',
+        'fade to black',
+        'fade out instantly',
+        'fade in slowly quickly',
+        'fade out with',
+        'fade out with unquoted',
+        'fade in with "Title',
+        'fade in with "Title" quickly',
+        'fade out "Title"',
+        'samuel fade out'
+      ])('rejects %s', activity => {
+        expect(tryParseActivity(`: ${activity}`, sharedRules)).toContain('Expected format for "fade"');
+      });
+    });
+
     describe('numbered item identifiers', () => {
       it('recognizes a numbered item subject before its base prefix', () => {
         expect(tryParseActivity(': apple #1 emits "clink"', sharedRules)).toMatchObject({

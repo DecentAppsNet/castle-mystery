@@ -12,6 +12,7 @@ import { scheduleBecomesActivity } from "../activityLoading/activitySchedulers/b
 import { scheduleDropsActivity } from "../activityLoading/activitySchedulers/dropsScheduler";
 import { scheduleEmitsActivity } from "../activityLoading/activitySchedulers/emitsScheduler";
 import { scheduleFacesActivity } from "../activityLoading/activitySchedulers/facesScheduler";
+import { scheduleFadeActivity } from "../activityLoading/activitySchedulers/fadeScheduler";
 import { scheduleGivesActivity } from "../activityLoading/activitySchedulers/givesScheduler";
 import { scheduleGoesActivity } from "../activityLoading/activitySchedulers/goesScheduler";
 import { scheduleHideActivity } from "../activityLoading/activitySchedulers/hideScheduler";
@@ -47,6 +48,7 @@ const VERB_TO_ACTIVITY_SCHEDULER:Readonly<{[verb:string]:ActivityScheduler}> = {
   'drops': scheduleDropsActivity,
   'emits': scheduleEmitsActivity,
   'faces': scheduleFacesActivity,
+  'fade': scheduleFadeActivity,
   'gives': scheduleGivesActivity,
   'goes': scheduleGoesActivity,
   'hide': scheduleHideActivity,

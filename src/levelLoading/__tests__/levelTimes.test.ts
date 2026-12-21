@@ -1,10 +1,26 @@
 import { describe, expect, it } from 'vitest';
 
 import levelTimesBaseText from './fixtures/level-times-base.md?raw';
+import fadesText from './fixtures/level-times-fades.md?raw';
 import noItineraryText from './fixtures/level-times-no-itinerary.md?raw';
 import { loadLevelForTest, replaceSection } from './testLevelUtil';
 
 describe('level loading - times and labels', () => {
+  it('chains fade durations without reserving or changing the implied character', () => {
+    const { level, errors } = loadLevelForTest(fadesText, 'level-times-fades.md');
+
+    expect(errors.describeErrors()).toBe('');
+    expect(level?.timeline.startTime).toBe(1_000);
+    expect(level?.timeline.endTime).toBe(4_700);
+    const timeline = level!.timeline;
+    const actionFrame = timeline.keyframes.find(keyframe => keyframe.time === 4_200);
+    expect(actionFrame).toBeDefined();
+    expect(actionFrame!.characters[timeline.characterIdToI.alex].bodyOrientation)
+      .not.toBe(timeline.keyframes[0].characters[timeline.characterIdToI.alex].bodyOrientation);
+    expect(actionFrame!.characters[timeline.characterIdToI.sam].bodyOrientation)
+      .toBe(timeline.keyframes[0].characters[timeline.characterIdToI.sam].bodyOrientation);
+  });
+
   it('sets start time from first event of itinerary section when itinerary available', () => {
     const text = replaceSection(levelTimesBaseText, 'itinerary', ['1:02:03 Sam waits']);
     const { level, errors } = loadLevelForTest(text, 'times-inferred-start.md');

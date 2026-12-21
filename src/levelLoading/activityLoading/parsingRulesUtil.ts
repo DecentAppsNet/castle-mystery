@@ -9,6 +9,7 @@ import { createBecomesParseFormat } from "./activitySchedulers/becomesScheduler"
 import { createDropsParseFormat } from './activitySchedulers/dropsScheduler';
 import { createEmitsParseFormat } from "./activitySchedulers/emitsScheduler";
 import { createFacesParseFormat } from "./activitySchedulers/facesScheduler";
+import { createFadeParseFormat } from "./activitySchedulers/fadeScheduler";
 import { createGivesParseFormat } from "./activitySchedulers/givesScheduler";
 import { createGoesParseFormat } from "./activitySchedulers/goesScheduler";
 import { createHideParseFormat } from "./activitySchedulers/hideScheduler";
@@ -115,6 +116,7 @@ export function createActivityParsingRules(characterIds:string[], roomIds:string
     pf['drops'] = createDropsParseFormat();
     pf['emits'] = createEmitsParseFormat();
     pf['faces'] = createFacesParseFormat();
+    pf['fade'] = createFadeParseFormat();
     pf['gives'] = createGivesParseFormat();
     pf['goes'] = createGoesParseFormat();
     pf['hide'] = createHideParseFormat();
