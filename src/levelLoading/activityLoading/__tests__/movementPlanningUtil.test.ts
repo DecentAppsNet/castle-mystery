@@ -3,10 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { createDefaultCharacter } from '@/game/types/Character';
 import { FLOOR_WAYPOINT_Y_OFFSET } from '@/game/roomSpaceConstants';
 import { createDefaultRoom } from '@/game/types/Room';
+import { ErrorCollector } from '@/levelLoading/errorCollection';
 import { createEditableTimeline } from '@/levelLoading/timelineLoading/editingUtil';
+import { createDefaultMutableLevel } from '@/levelLoading/types/Level';
 import WaypointGenerationContext from '@/levelLoading/types/WaypointGenerationContext';
 import Waypoint from '@/levelLoading/types/Waypoint';
+import { scheduleGoesActivity } from '../activitySchedulers/goesScheduler';
+import { resolveRoomMovementDestination } from '../activitySchedulers/util/roomMovementDestinationUtil';
 import { scheduleCharacterMovementToRoom, scheduleCharacterMovementWithinRoom } from '../movementPlanningUtil';
+import Activity from '../types/Activity';
 
 const ROOM = { ...createDefaultRoom(), id:'room', rect:{ x:0, y:0, width:20, height:20 } };
 const OTHER_ROOM = { ...createDefaultRoom(), id:'other-room', rect:{ x:20, y:0, width:20, height:20 } };
@@ -53,6 +58,47 @@ function _expectOnlyFirstAddedKeyframeStands(timeline:ReturnType<typeof _createT
 }
 
 describe('movementPlanningUtil', () => {
+  function expectDestinationWithoutRoute(parts:Activity['parts'], expectedX:number) {
+    const context = _createContext();
+    for (const waypoint of context.waypoints) {
+      if (waypoint.roomId === OTHER_ROOM.id) waypoint.position.x += 20;
+    }
+    const origin = { x:0, y:FLOOR_Y, z:0 };
+    const character = { ...createDefaultCharacter(), id:'walker', position:origin };
+    const level = { ...createDefaultMutableLevel(), rooms:[ROOM, OTHER_ROOM], characters:[character] };
+    const activity:Activity = { verb:'goes', lineI:0, startTime:100, endTime:null,
+      parts:{ characterId:character.id, ...parts }, busyCharacterIds:[], busyItemIds:[], nextActivity:null };
+    const errors = new ErrorCollector('', []);
+    const walkTimeline = createEditableTimeline(level.characters, level.rooms, 0);
+
+    expect(scheduleGoesActivity(level, context, { ...activity }, walkTimeline, errors)).toBe(true);
+    const walkEndpoint = walkTimeline.keyframes.at(-1)?.characters[0].position;
+    expect(walkEndpoint?.x).toBe(expectedX);
+
+    for (const waypoint of context.waypoints) waypoint.adjacentWaypoints.length = 0;
+    const uneditedTimeline = createEditableTimeline(level.characters, level.rooms, 0);
+    const destination = resolveRoomMovementDestination(level.rooms, context, activity, uneditedTimeline, errors);
+
+    expect(destination?.toPosition).toEqual(walkEndpoint);
+    expect(uneditedTimeline.keyframes).toHaveLength(1);
+    expect(uneditedTimeline.pendingWalkingIntervals).toEqual([]);
+    expect(activity.endTime).toBeNull();
+    expect(errors.describeErrors()).toBe('');
+    expect(() => scheduleGoesActivity(level, context, { ...activity }, uneditedTimeline, errors)).toThrow();
+  }
+
+  it('defaults to the center of the named room without requiring a route', () => {
+    expectDestinationWithoutRoute({ roomId:OTHER_ROOM.id }, 30);
+  });
+
+  it('selects a waypoint near the requested percentage in the named room without requiring a route', () => {
+    expectDestinationWithoutRoute({ roomId:OTHER_ROOM.id, horizontalTarget:80 }, 35);
+  });
+
+  it('applies a percentage to the current room when no room is named', () => {
+    expectDestinationWithoutRoute({ horizontalTarget:90 }, 5);
+  });
+
   describe('scheduleCharacterMovementWithinRoom()', () => {
     it('keys standing only on the first added character keyframe', () => {
       const timeline = _createTimeline();

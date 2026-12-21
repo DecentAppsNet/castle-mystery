@@ -13,7 +13,7 @@ import EditableTimeline from "@/levelLoading/timelineLoading/types/EditableTimel
 import { createKeyframeAtTime } from "@/game/timeline";
 import WaypointGenerationContext from "@/levelLoading/types/WaypointGenerationContext";
 import { formatMsecsAsTimestamp } from "../timestampUtil";
-import { findRoomMovementTargetPosition } from "./util/roomMovementSchedulingUtil";
+import { findRoomMovementTargetPosition } from "./util/roomMovementDestinationUtil";
 import { calcCharacterMovementDuration } from "../movementPlanningUtil";
 import TimelineKeyframe from "@/game/types/TimelineKeyframe";
 import Room from "@/game/types/Room";
