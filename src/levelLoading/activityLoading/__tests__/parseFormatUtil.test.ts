@@ -21,15 +21,18 @@ import { createDropsParseFormat } from '../activitySchedulers/dropsScheduler';
 import { createEmitsParseFormat } from '../activitySchedulers/emitsScheduler';
 import { createFacesParseFormat } from '../activitySchedulers/facesScheduler';
 import { createGivesParseFormat } from '../activitySchedulers/givesScheduler';
+import { createGoesParseFormat } from '../activitySchedulers/goesScheduler';
 import { createHideParseFormat } from '../activitySchedulers/hideScheduler';
 import { createKneelsParseFormat } from '../activitySchedulers/kneelsScheduler';
 import { createLaysParseFormat } from '../activitySchedulers/laysScheduler';
 import { createLocksParseFormat } from '../activitySchedulers/locksScheduler';
+import { createPointsParseFormat } from '../activitySchedulers/pointsScheduler';
 import { createSaysParseFormat } from '../activitySchedulers/saysScheduler';
 import { createShowParseFormat } from '../activitySchedulers/showScheduler';
 import { createSitsParseFormat } from '../activitySchedulers/sitsScheduler';
 import { createStandsParseFormat } from '../activitySchedulers/standsScheduler';
 import { createTakesParseFormat } from '../activitySchedulers/takesScheduler';
+import { createThinksParseFormat } from '../activitySchedulers/thinksScheduler';
 import { createUnlocksParseFormat } from '../activitySchedulers/unlocksScheduler';
 import { createWaitsParseFormat } from '../activitySchedulers/waitsScheduler';
 
@@ -196,6 +199,10 @@ describe('parseFormatUtil', () => {
 				expect(describeParseFormat(createGivesParseFormat())).toBe('Timestamp [CharacterId] `gives` ItemId `to` CharacterId');
 			});
 
+			it('describes the goes activity parse format', () => {
+				expect(describeParseFormat(createGoesParseFormat())).toBe('Timestamp [CharacterId] `goes` [`to`] [RoomId] [`(` HorizontalTarget `%` `)`]');
+			});
+
 			it('describes the hide activity parse format', () => {
 				expect(describeParseFormat(createHideParseFormat())).toBe('Timestamp `hide` {CharacterId|ItemId}');
 			});
@@ -210,6 +217,13 @@ describe('parseFormatUtil', () => {
 
 			it('describes the locks activity parse format', () => {
 				expect(describeParseFormat(createLocksParseFormat())).toBe('Timestamp [CharacterId] `locks` RoomId');
+			});
+
+			it('describes the points activity parse format', () => {
+				expect(describeParseFormat(createPointsParseFormat())).toBe(
+					'Timestamp [CharacterId] `points` [`at`|`to`] '
+					+ '{{`left`|`right`|`up`|`down`|`upleft`|`upright`|`downleft`|`downright`}|CharacterId|ItemId} [`quickly`|`slowly`]'
+				);
 			});
 
 			it('describes the says activity parse format', () => {
@@ -230,6 +244,10 @@ describe('parseFormatUtil', () => {
 
 			it('describes the takes activity parse format', () => {
 				expect(describeParseFormat(createTakesParseFormat())).toBe('Timestamp [CharacterId] `takes` ItemId [{`in`|`into`} {`left hand`|`right hand`|`inventory`}]');
+			});
+
+			it('describes the thinks activity parse format', () => {
+				expect(describeParseFormat(createThinksParseFormat())).toBe('Timestamp [CharacterId] `thinks` "Text"');
 			});
 
 			it('describes the unlocks activity parse format', () => {
