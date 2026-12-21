@@ -8,7 +8,7 @@ import Position from "../types/Position";
 import CharacterWithEffects from "../types/CharacterWithEffects";
 import Room from "../types/Room";
 import { createCharacterKeyframeAtTime, createTimelineSnapshot, findRoomNavigationTarget } from "../timeline";
-import { findActiveVisibleRoom, findVisibleHoveredRoom, findHoveredRoomContent, findNavigableRoomAtPosition } from "./hoverStateUtil";
+import { findHoveredVisibleContent, findNavigableRoomAtPosition } from "./hoverStateUtil";
 import { selectCharacter } from "./characterSelectionUtil";
 import { updateGameStateForChangeTime } from "./changeTimeHandler";
 import { updateGameStateForMouseMove } from "./mouseMoveHandler";
@@ -16,13 +16,7 @@ import PlayerEventType from "./types/PlayerEventType";
 
 function _findInteractiveCharacterContentAtPosition(gameState:GameState, characters:CharacterWithEffects[], x:number, y:number):
   { type:'character', character:Character, displayPosition:Position }|null {
-  const interactionRoom = gameState.isLevelComplete
-    ? findVisibleHoveredRoom(gameState, x, y)
-    : findActiveVisibleRoom(gameState);
-  if (!interactionRoom && !gameState.isLevelComplete) {
-    if (gameState.discoveryState.obscuredRoomIds.has(gameState.timelineSnapshot.activeRoom.id)) return null;
-  }
-  const hoveredContent = interactionRoom ? findHoveredRoomContent(gameState, interactionRoom, characters, x, y) : null;
+  const hoveredContent = findHoveredVisibleContent(gameState, characters, x, y);
   return hoveredContent?.type === 'character' ? hoveredContent : null;
 }
 

@@ -30,7 +30,7 @@ export function findHoveredItem(rooms:ReadonlyArray<Room>, hoveredItemId:string|
   return null;
 }
 
-export function findHoveredRoomContent(gameState:GameState, room:Room, characters:CharacterWithEffects[], x:number, y:number) {
+function _findHoveredRoomContent(gameState:GameState, room:Room, characters:CharacterWithEffects[], x:number, y:number) {
   // Resolve the same movement-aware geometry used by room drawing.
   const charactersInRoom = findCharactersWithEffectsInRoom(room, characters);
   const displayLayout = createRoomContentDisplayLayout(room, charactersInRoom,
@@ -71,6 +71,22 @@ export function findActiveVisibleRoom(gameState:GameState):Room|null {
   const activeRoom = gameState.timelineSnapshot.activeRoom;
   if (!gameState.isLevelComplete && gameState.discoveryState.obscuredRoomIds.has(activeRoom.id)) return null;
   return activeRoom;
+}
+
+export function findHoveredVisibleContent(gameState:GameState, characters:CharacterWithEffects[], x:number, y:number) {
+  if (!gameState.isLevelComplete) {
+    const room = findActiveVisibleRoom(gameState);
+    return room ? _findHoveredRoomContent(gameState, room, characters, x, y) : null;
+  }
+
+  const { rooms } = gameState.timelineSnapshot;
+  for (let roomI = rooms.length - 1; roomI >= 0; --roomI) {
+    const room = rooms[roomI];
+    if (!gameState.discoveryState.discoveredRoomIds.has(room.id)) continue;
+    const content = _findHoveredRoomContent(gameState, room, characters, x, y);
+    if (content) return content;
+  }
+  return null;
 }
 
 export function findVisibleHoveredRoom(gameState:GameState, x:number, y:number):Room|null {

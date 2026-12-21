@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { calcScalingFactorsForRect } from '@/game/drawing/drawUtil';
-import { getItemHoverRect } from '@/game/drawing/itemDrawUtil';
+import { calcScalingFactorsForRect, canvasToGamePosition } from '@/game/drawing/drawUtil';
+import { getItemCanvasRectInRoom, getItemHoverRect } from '@/game/drawing/itemDrawUtil';
 import { createGameState } from '@/game/gameUtil';
 import levelText from '@/game/__tests__/fixtures/discovery-state.md?raw';
 import { createRoomContentDisplayLayout } from '@/game/roomContentDisplayPositionUtil';
@@ -12,10 +12,66 @@ import { createDefaultItem } from '@/game/types/Item';
 import { createDefaultRoom } from '@/game/types/Room';
 import Timeline from '@/game/types/Timeline';
 import { loadValidLevelForTest } from '@/levelLoading/__tests__/testLevelUtil';
-import { findHoveredItem, findHoveredRoomContent } from '../hoverStateUtil';
+import { findHoveredItem, findHoveredVisibleContent } from '../hoverStateUtil';
+import { updateGameStateForMouseMove } from '../mouseMoveHandler';
+import PlayerEventType from '../types/PlayerEventType';
 
 describe('hoverStateUtil', () => {
-  describe('findHoveredRoomContent()', () => {
+  describe('updateGameStateForMouseMove()', () => {
+    it('hovers a scaled item beyond the active room bounds before level completion', () => {
+      const state = createGameState(loadValidLevelForTest(levelText));
+      const room = state.timelineSnapshot.activeRoom;
+      state.scalingFactors = calcScalingFactorsForRect(room.rect, 1000, 800);
+      vi.spyOn(state.imageSet, 'findImage').mockReturnValue({
+        image:{ width:256, height:256, close() {} }, punchMaskImage:null,
+        visibleSourceRect:{ x:20, y:30, width:200, height:170 }
+      });
+      const position = { x:room.rect.x + room.rect.width / 2, y:room.rect.y + room.rect.height - 0.1, z:0.85 };
+      const item = { ...createDefaultItem(), id:'scaled-item', description:'Interactive.', position, imageScale:0.5 };
+      const targetRoom = { ...room, items:[item] };
+      const layout = createRoomContentDisplayLayout(targetRoom, []);
+      const displayPosition = layout.itemLayoutById.get(item.id)?.displayPosition;
+      expect(displayPosition).toBeDefined();
+      const rect = getItemCanvasRectInRoom(item, displayPosition!, state.scalingFactors, state.imageSet);
+      const [gameX, gameY] = canvasToGamePosition(rect.x + rect.width / 2, rect.y + rect.height / 2, state.scalingFactors);
+
+      expect(gameY).toBeGreaterThan(room.rect.y + room.rect.height);
+      const hoverState = { ...state, isLevelComplete:false, baseRooms:[targetRoom],
+        timelineSnapshot:{ ...state.timelineSnapshot, activeRoom:targetRoom, rooms:[targetRoom], characters:[] } };
+      hoverState.discoveryState.discoveredRoomIds.add(room.id);
+      updateGameStateForMouseMove(hoverState, [], { type:PlayerEventType.MOUSEMOVE, x:gameX, y:gameY });
+
+      expect(hoverState.hoveredItemId).toBe(item.id);
+    });
+
+    it('hovers a scaled item beyond its room bounds after level completion', () => {
+      const state = createGameState(loadValidLevelForTest(levelText));
+      const room = state.timelineSnapshot.activeRoom;
+      state.scalingFactors = calcScalingFactorsForRect(room.rect, 1000, 800);
+      vi.spyOn(state.imageSet, 'findImage').mockReturnValue({
+        image:{ width:256, height:256, close() {} }, punchMaskImage:null,
+        visibleSourceRect:{ x:20, y:30, width:200, height:170 }
+      });
+      const position = { x:room.rect.x + room.rect.width / 2, y:room.rect.y + room.rect.height - 0.1, z:0.85 };
+      const item = { ...createDefaultItem(), id:'scaled-item', description:'Interactive.', position, imageScale:0.5 };
+      const targetRoom = { ...room, items:[item] };
+      const layout = createRoomContentDisplayLayout(targetRoom, []);
+      const displayPosition = layout.itemLayoutById.get(item.id)?.displayPosition;
+      expect(displayPosition).toBeDefined();
+      const rect = getItemCanvasRectInRoom(item, displayPosition!, state.scalingFactors, state.imageSet);
+      const [gameX, gameY] = canvasToGamePosition(rect.x + rect.width / 2, rect.y + rect.height / 2, state.scalingFactors);
+
+      expect(gameY).toBeGreaterThan(room.rect.y + room.rect.height);
+      const hoverState = { ...state, isLevelComplete:true, baseRooms:[targetRoom],
+        timelineSnapshot:{ ...state.timelineSnapshot, activeRoom:targetRoom, rooms:[targetRoom], characters:[] } };
+      hoverState.discoveryState.discoveredRoomIds.add(room.id);
+      updateGameStateForMouseMove(hoverState, [], { type:PlayerEventType.MOUSEMOVE, x:gameX, y:gameY });
+
+      expect(hoverState.hoveredItemId).toBe(item.id);
+    });
+  });
+
+  describe('findHoveredVisibleContent()', () => {
     it('hits an interactive item behind an overlapping decorative item', () => {
       const state = createGameState(loadValidLevelForTest(levelText));
       const room = state.timelineSnapshot.activeRoom;
@@ -30,9 +86,11 @@ describe('hoverStateUtil', () => {
       const x = rect.x + rect.width / 2;
       const y = rect.y + rect.height / 4;
 
-      expect(findHoveredRoomContent(state, { ...room, items:[backItem, frontItem] }, [], x, y))
+      state.timelineSnapshot.activeRoom = { ...room, items:[backItem, frontItem] };
+      expect(findHoveredVisibleContent(state, [], x, y))
         .toMatchObject({ type:'item', item:{ id:frontItem.id } });
-      expect(findHoveredRoomContent(state, { ...room, items:[backItem, { ...frontItem, description:'' }] }, [], x, y))
+      state.timelineSnapshot.activeRoom = { ...room, items:[backItem, { ...frontItem, description:'' }] };
+      expect(findHoveredVisibleContent(state, [], x, y))
         .toMatchObject({ type:'item', item:{ id:backItem.id } });
     });
   });
