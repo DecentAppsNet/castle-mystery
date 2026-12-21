@@ -28,7 +28,7 @@ import { scheduleUnlocksActivity } from "../activityLoading/activitySchedulers/u
 import { scheduleWaitsActivity } from "../activityLoading/activitySchedulers/waitsScheduler";
 import Activity from "../activityLoading/types/Activity";
 import ErrorCollector from "../errorCollection/ErrorCollector";
-import { createEditableTimeline } from "./editingUtil";
+import { addTimeBoundary, createEditableTimeline } from "./editingUtil";
 import EditableTimeline from "./types/EditableTimeline";
 import WaypointGenerationContext from "../types/WaypointGenerationContext";
 import { scheduleThinksActivity } from "../activityLoading/activitySchedulers/thinksScheduler";
@@ -39,6 +39,7 @@ import { scheduleWalkingEffects } from "./walkingEffectSchedulingUtil";
 import { finalizePointEffects, schedulePointsActivity } from '../activityLoading/activitySchedulers/pointsScheduler';
 
 type ScheduledTimeline = Omit<Timeline, 'startTime' | 'endTime'>;
+type FadeBoundaryTimes = { readonly startTime:number; readonly endTime:number };
 type ActivityScheduler = (level:Level, waypointContext:WaypointGenerationContext, activity:Activity,
   timeline:EditableTimeline, errors:ErrorCollector, scheduledActivities:readonly Activity[]) => boolean;
 const VERB_TO_ACTIVITY_SCHEDULER:Readonly<{[verb:string]:ActivityScheduler}> = {
@@ -98,6 +99,13 @@ function _createEmptyTimeline(level:Readonly<Level>):ScheduledTimeline {
   return _editableTimelineToTimeline(editable);
 }
 
+function _addFadeBoundaryKeyframes(fadeTransitions:readonly FadeBoundaryTimes[], timeline:EditableTimeline):void {
+  for (const { startTime, endTime } of fadeTransitions) {
+    addTimeBoundary(startTime, timeline);
+    addTimeBoundary(endTime, timeline);
+  }
+}
+
 /** Schedules all parsed activities and returns a resolved timeline, or null on error. */
 export function scheduleActivities(level:Level, activities:Activity[], startTime:number, waypointContext:WaypointGenerationContext,
   errors:ErrorCollector):ScheduledTimeline|null {
@@ -132,10 +140,11 @@ export function scheduleActivities(level:Level, activities:Activity[], startTime
   assert(toBeScheduled.length === 0);
   validateAtActivities(level, waypointContext, activities, timeline, errors); // Requires positions of characters to be finalized.
   validateSpeechSources(level, activities, timeline, errors); // Requires character placement/visibility and item placement/visibility/ownership at speech start to be finalized, including same-timestamp edits.
-  collectFadeTransitions(scheduledActivities, errors); // Requires resolved relative timestamps and fade end times.
-  if (errors.count > originalErrorCount) return null; // Try to perform all validation before exiting in order to collect more errors for an author to see.
+  const fadeTransitions = collectFadeTransitions(scheduledActivities, errors); // Requires resolved relative timestamps and fade end times.
+  if (!fadeTransitions || errors.count > originalErrorCount) return null; // Try to perform all validation before exiting in order to collect more errors for an author to see.
   scheduleWalkingEffects(timeline); // Requires positions of characters to be finalized.
   if (!finalizePointEffects(level, scheduledActivities, timeline, errors)) return null; // Requires positions, facing directions, and body orientations to be finalized.
+  _addFadeBoundaryKeyframes(fadeTransitions, timeline);
   
   return _editableTimelineToTimeline(timeline);
 }

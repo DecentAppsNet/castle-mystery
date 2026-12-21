@@ -22,6 +22,7 @@ function _createMarkerModel(obscuredRoomIds:Set<string>) {
   const speech:Effect = { kind:'says', startTime:0, endTime:3_001, drawHandler:null, anatomyHandler:null };
   const frame = (time:number, activeX:number, walkerX:number, guardSkin:string):TimelineKeyframe => ({
     time,
+    fadeOutAmount:0, intertitle:null,
     characters:[activeX, walkerX, 15, 15].map((x, characterI) => ({
       ...createCharacterKeyframeForTest(), position:{ x, y:5, z:0 },
       skinId:characterI === 2 ? guardSkin : `${characterIds[characterI]}-default`,
@@ -44,6 +45,7 @@ function _getTopPortraits(groups:string[][], speech?:Effect):string[] {
   const rooms = [0, 10].map(x => ({ ...createDefaultRoom(), id:`room-${x}`, rect:{ x, y:0, width:10, height:10 }, exits:[exit] }));
   const keyframes = groups.flatMap(group => [group, []]).map((group, frameI, frames):TimelineKeyframe => ({
     time:frameI * 100,
+    fadeOutAmount:0, intertitle:null,
     characters:characterIds.map(id => ({ ...createCharacterKeyframeForTest(), skinId:id,
       position:{ x:id === 'active' || group.includes(id) ? 5 : 15, y:5, z:0 },
       effects:id === 'a' && speech && frameI < frames.length - 1 ? [speech] : [] })),
@@ -101,7 +103,7 @@ describe('itineraryMarkerUtil', () => {
         ...createCharacterKeyframeForTest(), position, skinId:characterI === 0 ? 'active-skin' : id
       }));
       const timeline = { ...createDefaultTimeline(), characterIds, characterIdToI,
-        keyframes:[{ time:0, characters, rooms:[{ items:[], exits:[] }] }] };
+        keyframes:[{ time:0, characters, rooms:[{ items:[], exits:[] }], fadeOutAmount:0, intertitle:null }] };
       const rooms = [{ ...createDefaultRoom(), id:'room', rect:{ x:0, y:0, width:10, height:10 } }];
 
       const markers = createCanvasMarkerModel(timeline, baseCharacters, 'active', 'active-skin', rooms,

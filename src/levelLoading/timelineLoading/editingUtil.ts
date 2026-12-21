@@ -17,6 +17,8 @@ import Effect from "@/game/effects/types/Effect";
 import { findCharacterKeyframeForTime } from "@/game/timeline/retrievalUtil";
 import { duplicateRoomExit } from "@/game/types/RoomExit";
 
+const DEFAULT_FADE_STATE = { fadeOutAmount:0, intertitle:null };
+
 function _findInsertAfterI(time:number, keyframes:TimelineKeyframe[]):number {
   assert(keyframes.length > 0);
   assert(keyframes[0].time <= time, 'Existing first keyframe expected to be the earliest.');
@@ -49,7 +51,7 @@ function _combineEffects(toCharacterKeyframe:Partial<CharacterKeyframe>, effects
 function _generateNextKeyframe(previousKeyframe:Readonly<TimelineKeyframe>, 
     keyframes:readonly EditableTimelineKeyframe[], keyframeI:number):TimelineKeyframe {
   const keyframe = keyframes[keyframeI];
-  const nextKeyframe = duplicateTimelineKeyframe(previousKeyframe, false);
+  const nextKeyframe = Object.assign(duplicateTimelineKeyframe(previousKeyframe, false), DEFAULT_FADE_STATE);
   nextKeyframe.time = keyframe.time;
   _removeCompletedEffects(nextKeyframe);
   for(let characterI = 0; characterI < nextKeyframe.characters.length; ++characterI) {
@@ -113,7 +115,7 @@ function _updateKeyframes(editableKeyframes:readonly EditableTimelineKeyframe[],
   const keyframes = existingKeyframes.slice(0, fromI);
   let keyframeI = fromI;
   if (keyframeI === 0) {
-    keyframes.push(editableKeyframes[0] as TimelineKeyframe);
+    keyframes.push({ ...editableKeyframes[0], ...DEFAULT_FADE_STATE } as TimelineKeyframe);
     keyframeI = 1;
   }
 
@@ -174,7 +176,7 @@ function _createFirstRoomKeyframe(room:Readonly<Room>):RoomKeyframe {
   return keyframe;
 }
 
-function _createFirstKeyframe(characters:readonly Character[], rooms:readonly Room[], time:number):TimelineKeyframe {
+function _createFirstKeyframe(characters:readonly Character[], rooms:readonly Room[], time:number) {
   const characterKeyframes = characters.map(c => _createFirstCharacterKeyframe(c));
   const roomKeyFrames = rooms.map(r => _createFirstRoomKeyframe(r));
   return { time, characters:characterKeyframes, rooms:roomKeyFrames };
@@ -251,6 +253,17 @@ function _addKeyframe(editableKeyframe:Readonly<EditableTimelineKeyframe>, timel
   timeline.keyframes = _updateKeyframes(timeline.editableKeyframes, timeline.keyframes, fromI, changedKeyframeI);
 }
 
+/** Ensures a timestamp has a keyframe without adding character or room changes. */
+export function addTimeBoundary(time:number, timeline:EditableTimeline):void {
+  if (timeline.editableKeyframes.some(keyframe => keyframe.time === time)) return;
+  const { characterCount, roomCount } = _getCharacterAndRoomCount(timeline);
+  _addKeyframe({
+    time,
+    characters:Array.from({ length:characterCount }, () => ({})),
+    rooms:Array.from({ length:roomCount }, () => ({}))
+  }, timeline);
+}
+
 /** Merges character state changes at a time and regenerates resolved keyframes. */
 export function addCharacterKeyChanges(characterKeyChanges:Readonly<Partial<CharacterKeyframe>>, 
     characterI:number, time:number, timeline:EditableTimeline) {
@@ -308,7 +321,7 @@ export function createEditableTimeline(characters:readonly Character[], rooms:re
   timeline.characterIdToI = _createCharacterIdToI(characters);
   timeline.roomIdToI = _createRoomIdToI(rooms);
   const firstKeyframe = _createFirstKeyframe(characters, rooms, startTime);
-  timeline.keyframes.push(firstKeyframe);
+  timeline.keyframes.push({ ...firstKeyframe, ...DEFAULT_FADE_STATE });
   timeline.editableKeyframes.push(firstKeyframe); // First keyframe always guaranteed to be fully resolved.
   return timeline;
 }

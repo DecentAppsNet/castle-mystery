@@ -18,6 +18,15 @@ describe('ordered fades', () => {
     expect(endTime).toBe(7_200);
   });
 
+  it('includes a single resolved keyframe at the timeline start and all fade endpoints', () => {
+    const { timeline } = loadValidLevelForTest(fadeOrderText, 'fade-order.md');
+    const times = timeline.keyframes.map(frame => frame.time);
+
+    expect(times[0]).toBe(timeline.startTime);
+    expect(times).toEqual(expect.arrayContaining([0, 1_000, 3_000, 4_000, 6_000, 6_500, 7_000, 7_200]));
+    expect(new Set(times).size).toBe(times.length);
+  });
+
   it.each([
     ['0:00:05 fade in', 'in', 'it overlaps a fade out already in progress'],
     ['0:00:01 fade out', 'out', 'it overlaps a fade in already in progress'],

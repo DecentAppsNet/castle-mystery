@@ -3,7 +3,8 @@ import { describe, it, expect } from 'vitest';
 import { createDefaultCharacter } from '@/game/types/Character';
 import { createDefaultRoom } from '@/game/types/Room';
 import { createDefaultItem } from '@/game/types/Item';
-import { addCharacterKeyChanges, addRoomKeyChanges, createEditableTimeline } from '../editingUtil';
+import { areTimelineKeyframesEqual, duplicateTimelineKeyframe } from '@/game/types/TimelineKeyframe';
+import { addCharacterKeyChanges, addRoomKeyChanges, addTimeBoundary, createEditableTimeline } from '../editingUtil';
 import { createKeyframeAtTime, createCharacterKeyframeAtTime } from '@/game/timeline';
 
 function _position(x:number, y = 0, z = 0) {
@@ -46,9 +47,11 @@ describe('timelineLoadingApi', () => {
       expect(timeline.keyframes[0]).toEqual({
         time:1234,
         characters:[],
-        rooms:[]
+        rooms:[],
+        fadeOutAmount:0,
+        intertitle:null
       });
-      expect(timeline.editableKeyframes[0]).toBe(timeline.keyframes[0]);
+      expect(timeline.editableKeyframes[0]).toEqual({ time:1234, characters:[], rooms:[] });
     });
 
     it('creates a timeline with starting character positions', () => {
@@ -97,6 +100,60 @@ describe('timelineLoadingApi', () => {
       });
       expect(snapshot.rooms[0]?.items[0]).not.toBe(crown);
       expect(snapshot.rooms[0]?.items[0]?.position).not.toBe(crown.position);
+    });
+  });
+
+  describe('fade keyframe fields', () => {
+    it('copies both fields and compares each independently', () => {
+      const timeline = createEditableTimeline([_character('alpha', 0)], [], 1000);
+      addCharacterKeyChanges({ position:_position(10) }, 0, 2000, timeline);
+      const source = { ...timeline.keyframes[0], fadeOutAmount:0.4, intertitle:'Later' };
+      timeline.keyframes[0] = source;
+      timeline.keyframes[1].fadeOutAmount = source.fadeOutAmount;
+      const copy = duplicateTimelineKeyframe(source);
+
+      expect(copy).not.toBe(source);
+      expect(copy).toEqual(source);
+      expect(areTimelineKeyframesEqual(source, copy)).toBe(true);
+      expect(areTimelineKeyframesEqual(source, { ...copy, fadeOutAmount:0 })).toBe(false);
+      expect(areTimelineKeyframesEqual(source, { ...copy, intertitle:null })).toBe(false);
+      expect(createKeyframeAtTime(timeline.keyframes, 1000)).toMatchObject({ fadeOutAmount:0.4, intertitle:'Later' });
+      expect(createKeyframeAtTime(timeline.keyframes, 1500)).toMatchObject({ fadeOutAmount:0.4, intertitle:'Later' });
+    });
+  });
+
+  describe('addTimeBoundary()', () => {
+    it('reuses coincident frames and preserves changes authored before or after a boundary', () => {
+      const timeline = createEditableTimeline([_character('alpha', 0)], [_room('hall')], 1000);
+      const items = [_item('relic', 9)];
+      addTimeBoundary(1000, timeline);
+      addCharacterKeyChanges({ isVisible:false }, 0, 2000, timeline);
+      addTimeBoundary(2000, timeline);
+      addTimeBoundary(3000, timeline);
+      addRoomKeyChanges({ items }, 0, 3000, timeline);
+      addTimeBoundary(3000, timeline);
+
+      expect(timeline.keyframes.map(frame => frame.time)).toEqual([1000, 2000, 3000]);
+      expect(timeline.editableKeyframes[1].characters[0]).toEqual({ isVisible:false });
+      expect(timeline.editableKeyframes[2].rooms[0]).toEqual({ items });
+      expect(timeline.keyframes[2].characters[0].isVisible).toBe(false);
+      expect(timeline.keyframes[2].rooms[0].items).toEqual(items);
+      expect(timeline.keyframes[2]).toMatchObject({ fadeOutAmount:0, intertitle:null });
+    });
+
+    it('preserves an uninterrupted walk across inserted boundaries', () => {
+      const timeline = createEditableTimeline([_character('alpha', 0)], [], 1000);
+      addCharacterKeyChanges({ position:_position(30) }, 0, 4000, timeline);
+      const times = [1500, 2000, 2500, 3000, 3500, 4000];
+      const samplePositions = () => times.map(time => createCharacterKeyframeAtTime(timeline.keyframes, 0, time).position);
+      const originalPositions = samplePositions();
+
+      addTimeBoundary(2000, timeline);
+      addTimeBoundary(3000, timeline);
+
+      expect(timeline.keyframes.map(frame => frame.time)).toEqual([1000, 2000, 3000, 4000]);
+      expect(timeline.editableKeyframes[1].characters[0]).toEqual({});
+      expect(samplePositions()).toEqual(originalPositions);
     });
   });
 

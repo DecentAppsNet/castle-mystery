@@ -25,7 +25,7 @@ function _roomCenter(room:Room):Position {
 }
 
 function _createKeyframe(time:number, position:Position):TimelineKeyframe {
-  return { time, characters:[{ ...createCharacterKeyframeForTest(), position }], rooms:[] };
+  return { time, characters:[{ ...createCharacterKeyframeForTest(), position }], rooms:[], fadeOutAmount:0, intertitle:null };
 }
 
 describe('roomTraversalUtil', () => {

@@ -19,6 +19,7 @@ const CHARACTERS = [
 function _createKeyframe(time:number, walkerX:number, sitterX = 15):TimelineKeyframe {
 	return {
 		time,
+		fadeOutAmount:0, intertitle:null,
 		characters:[
 			{ ...createCharacterKeyframeForTest(), skinId:'walker-default', position:{ x:walkerX, y:5, z:0 } },
 			{ ...createCharacterKeyframeForTest(), skinId:'sitter-default', position:{ x:sitterX, y:5, z:0 } }

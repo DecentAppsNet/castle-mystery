@@ -10,7 +10,7 @@ function _createFrames(kind:Effect['kind'] = 'says') {
   const observer = { ...createCharacterKeyframeForTest(), position:{ x:1, y:1, z:0 } };
   const speaker = { ...createCharacterKeyframeForTest(), position:{ x:11, y:1, z:0 },
     effects:[{ kind, startTime:0, endTime:100, drawHandler:() => null, anatomyHandler:null }] };
-  const frameA:TimelineKeyframe = { time:10, characters:[observer, speaker], rooms:[{ items:[], exits:[{
+  const frameA:TimelineKeyframe = { time:10, fadeOutAmount:0, intertitle:null, characters:[observer, speaker], rooms:[{ items:[], exits:[{
     id:'exit', x:10, y:1, room1Id:'room', room2Id:'adjacent', exitType:'door',
     lockableFromRoom1With:null, lockableFromRoom2With:null, exitStatus:'open'
   }] }, { items:[], exits:[] }] };

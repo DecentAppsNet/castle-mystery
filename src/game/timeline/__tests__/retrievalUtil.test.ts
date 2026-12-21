@@ -13,6 +13,7 @@ import {
 function _createKeyframe(time:number, positions:Array<{ x:number, y:number, z:number }>):TimelineKeyframe {
 	return {
 		time,
+		fadeOutAmount:0, intertitle:null,
 		characters:positions.map(position => ({
 			...createCharacterKeyframeForTest(),
 			position

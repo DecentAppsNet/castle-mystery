@@ -113,8 +113,8 @@ describe('hoverStateUtil', () => {
         startTime:1000, endTime:2000,
         characterIds:[character.id], characterIdToI:{ [character.id]:0 }, roomIdToI:{ [room.id]:0 },
         keyframes:[
-          { time:1000, characters, rooms:[{ items:[item], exits:[] }] },
-          { time:2000, characters, rooms:[{ items:[{ ...item, isVisible:false }], exits:[] }] }
+          { time:1000, characters, rooms:[{ items:[item], exits:[] }], fadeOutAmount:0, intertitle:null },
+          { time:2000, characters, rooms:[{ items:[{ ...item, isVisible:false }], exits:[] }], fadeOutAmount:0, intertitle:null }
         ]
       };
 
