@@ -20,7 +20,7 @@ import { scheduleKneelsActivity } from "../activityLoading/activitySchedulers/kn
 import { scheduleLaysActivity } from "../activityLoading/activitySchedulers/laysScheduler";
 import { scheduleLocksActivity } from "../activityLoading/activitySchedulers/locksScheduler";
 import { scheduleSaysActivity } from "../activityLoading/activitySchedulers/saysScheduler";
-import { scheduleSetBackgroundActivity } from "../activityLoading/activitySchedulers/setBackgroundScheduler";
+import { scheduleSetActivity } from "../activityLoading/activitySchedulers/setScheduler";
 import { scheduleShowActivity } from "../activityLoading/activitySchedulers/showScheduler";
 import { scheduleSitsActivity } from "../activityLoading/activitySchedulers/sitsScheduler";
 import { scheduleStandsActivity } from "../activityLoading/activitySchedulers/standsScheduler";
@@ -61,7 +61,7 @@ const VERB_TO_ACTIVITY_SCHEDULER:Readonly<{[verb:string]:ActivityScheduler}> = {
   'locks': scheduleLocksActivity,
   'points': schedulePointsActivity,
   'says': scheduleSaysActivity,
-  'set': scheduleSetBackgroundActivity,
+  'set': scheduleSetActivity,
   'show': scheduleShowActivity,
   'sits': scheduleSitsActivity,
   'stands': scheduleStandsActivity,
@@ -146,12 +146,13 @@ export function scheduleActivities(level:Level, activities:Activity[], startTime
   validateSpeechSources(level, activities, timeline, errors); // Requires character placement/visibility and item placement/visibility/ownership at speech start to be finalized, including same-timestamp edits.
   const sceneChanges = collectSceneChanges(scheduledActivities, errors); // Requires resolved relative timestamps and fade end times.
   if (!sceneChanges || errors.count > originalErrorCount) return null; // Try to perform all validation before exiting in order to collect more errors for an author to see.
-  const { fadeTransitions, backgroundChanges } = sceneChanges;
+  const { fadeTransitions, backgroundChanges, intertitleChanges } = sceneChanges;
   scheduleWalkingEffects(timeline); // Requires positions of characters to be finalized.
   if (!finalizePointEffects(level, scheduledActivities, timeline, errors)) return null; // Requires positions, facing directions, and body orientations to be finalized.
   _addFadeBoundaryKeyframes(fadeTransitions, timeline);
   for (const { time } of backgroundChanges) addTimeBoundary(time, timeline);
-  resolveFadeKeyframes(timeline.keyframes, fadeTransitions);
+  for (const { time } of intertitleChanges) addTimeBoundary(time, timeline);
+  resolveFadeKeyframes(timeline.keyframes, fadeTransitions, intertitleChanges);
   resolveBackgroundKeyframes(timeline.keyframes, backgroundChanges);
   
   const endTime = findLastActivityEndTime(activities) ?? startTime;

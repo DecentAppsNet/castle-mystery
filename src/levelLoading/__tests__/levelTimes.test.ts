@@ -11,9 +11,9 @@ describe('level loading - times and labels', () => {
 
     expect(errors.describeErrors()).toBe('');
     expect(level?.timeline.startTime).toBe(1_000);
-    expect(level?.timeline.endTime).toBe(4_700);
+    expect(level?.timeline.endTime).toBe(9_910);
     const timeline = level!.timeline;
-    const actionFrame = timeline.keyframes.find(keyframe => keyframe.time === 4_200);
+    const actionFrame = timeline.keyframes.find(keyframe => keyframe.time === 7_910);
     expect(actionFrame).toBeDefined();
     expect(actionFrame!.characters[timeline.characterIdToI.alex].bodyOrientation)
       .not.toBe(timeline.keyframes[0].characters[timeline.characterIdToI.alex].bodyOrientation);

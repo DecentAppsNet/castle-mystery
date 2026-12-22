@@ -39,11 +39,11 @@ H
 # Itinerary
 
 0:00:00 Sam stands
-0:00:01 fade in slowly with "Morning in the hall"
+0:00:01 fade in with "Morning in the hall"
 0:00:02 Sam goes (55%)
-0:00:05 fade out slowly with "Later that day"
+0:00:05 fade out with "Later that day"
 0:00:08 Sam sits
-0:00:09 fade in slowly
+0:00:09 fade in
 0:00:13 fade out quickly with "The end"
 0:00:15 Sam stands
 

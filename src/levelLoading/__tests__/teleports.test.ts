@@ -33,12 +33,12 @@ describe('teleport activities', () => {
     expect(findRoomAtPosition(rooms, arrival.position.x, arrival.position.y)?.id).toBe('closet');
     expect(arrival.effects).toEqual([]);
     expect(arrival.facingDirection).toBe('left');
-    expect(timeline.endTime).toBe(3_500);
+    expect(timeline.endTime).toBe(5_000);
   });
 
   it('allows a teleport at the start of an opening blackout', () => {
     const text = teleportText.replace('0:00:00 Sam goes (90%)', '0:00:00 Sam teleports Closet')
-      .replace('0:00:01 fade out slowly', '0:00:01 fade in slowly')
+      .replace('0:00:01 fade out', '0:00:01 fade in slowly')
       .replace(TELEPORT_LINE, '').replace(': fade in', '');
     const { rooms, timeline } = loadValidLevelForTest(text, FILENAME);
     const position = _samAt(timeline, 0).position;

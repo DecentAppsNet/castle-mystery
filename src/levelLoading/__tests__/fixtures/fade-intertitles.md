@@ -31,6 +31,6 @@ H
 0:00:07 Sam sits
 0:00:08 fade in
 : fade out quickly with "The end"
-0:00:10 Sam stands
+0:00:12 Sam stands
 
 # conclusions

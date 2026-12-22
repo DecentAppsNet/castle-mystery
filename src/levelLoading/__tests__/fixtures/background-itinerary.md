@@ -30,7 +30,7 @@ HH
 # Itinerary
 
 0:00:00 Sam goes (90%)
-0:00:01 fade out slowly
+0:00:01 fade out
 : set background "Superseded.png"
 : set background to "  New Hall.PNG  "
 0:00:04 Sam faces left

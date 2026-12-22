@@ -17,7 +17,59 @@ function _expectErrorAtLine(text:string, activityLine:string, message:string) {
   expect(errors.describeErrors()).toContain(`${FILENAME}:${lineNo}:0: ${message}`);
 }
 
-describe('set background activities', () => {
+describe('set activities', () => {
+  it('accepts a zero-duration title change without any fades', () => {
+    const text = levelText.replace('0:00:00 Sam goes (90%)', '0:00:00 Sam faces right')
+      .replace('0:00:01 fade out', '0:00:01 set intertitle "Later"')
+      .replace(TELEPORT_LINE, '').replace(': faces left', '').replace(': fade in', '');
+    const { timeline } = loadValidLevelForTest(text, FILENAME);
+
+    expect(timeline.endTime).toBe(1_000);
+    expect(createKeyframeAtTime(timeline.keyframes, 999.5).intertitle).toBeNull();
+    expect(createKeyframeAtTime(timeline.keyframes, 1_000)).toMatchObject({ intertitle:'Later', fadeOutAmount:0 });
+  });
+
+  it('changes the title during a fade without changing its opacity or duration', () => {
+    const text = levelText.replace(TELEPORT_LINE, '0:00:02 set intertitle to "And more hours passed"')
+      .replace(': fade in', '0:00:03 fade in');
+    const { timeline } = loadValidLevelForTest(text, FILENAME);
+
+    expect(createKeyframeAtTime(timeline.keyframes, 1_999.5).intertitle).toBeNull();
+    expect(createKeyframeAtTime(timeline.keyframes, 2_000)).toMatchObject({
+      intertitle:'And more hours passed', fadeOutAmount:0.5
+    });
+    expect(createKeyframeAtTime(timeline.keyframes, 4_000).intertitle).toBe('And more hours passed');
+    expect(createKeyframeAtTime(timeline.keyframes, 5_000).intertitle).toBeNull();
+  });
+
+  it.each([[':', 4_710], ['0:00:03', 3_000]])('schedules a %s scene change after the ramp', (timestamp, changeTime) => {
+    const text = levelText.replace('0:00:01 fade out', '0:00:01 fade out with "Some Hours Later..."')
+      .replace(TELEPORT_LINE, `${timestamp} set background to "nightSky.png"`);
+    const { timeline } = loadValidLevelForTest(text, FILENAME);
+    const { keyframes } = timeline;
+
+    expect(createKeyframeAtTime(keyframes, 2_000)).toMatchObject({ fadeOutAmount:0.5, intertitle:'Some Hours Later...' });
+    expect(createKeyframeAtTime(keyframes, 3_000).fadeOutAmount).toBe(1);
+    expect(createKeyframeAtTime(keyframes, changeTime - 0.5).backgroundImageUrl).toBeNull();
+    expect(createKeyframeAtTime(keyframes, changeTime)).toMatchObject({ fadeOutAmount:1, backgroundImageUrl:'/assets/backgrounds/nightSky.png' });
+    expect(createKeyframeAtTime(keyframes, changeTime + 1_000)).toMatchObject({ fadeOutAmount:0.5, intertitle:'Some Hours Later...' });
+    expect(timeline.endTime).toBe(changeTime + 2_000);
+    expect(createKeyframeAtTime(keyframes, timeline.endTime).intertitle).toBeNull();
+  });
+
+  it('lets an explicit intertitle and wait control an untitled fade', () => {
+    const text = levelText.replace('0:00:01 fade out', '0:00:01 set intertitle to "I do it my way!"')
+      .replace(TELEPORT_LINE, ': fade out').replace(': faces left', ': Sam waits 1');
+    const { timeline } = loadValidLevelForTest(text, FILENAME);
+    const { keyframes } = timeline;
+
+    expect(createKeyframeAtTime(keyframes, 2_000)).toMatchObject({ fadeOutAmount:0.5, intertitle:'I do it my way!' });
+    expect(createKeyframeAtTime(keyframes, 3_500)).toMatchObject({ fadeOutAmount:1, intertitle:'I do it my way!' });
+    expect(createKeyframeAtTime(keyframes, 5_000)).toMatchObject({ fadeOutAmount:0.5, intertitle:'I do it my way!' });
+    expect(timeline.endTime).toBe(6_000);
+    expect(createKeyframeAtTime(keyframes, timeline.endTime).intertitle).toBeNull();
+  });
+
   it('steps the last ordered URL at each boundary while retaining superseded asset references', () => {
     const { timeline, activityBackgroundImageUrls, backgroundImageUrl } = loadValidLevelForTest(backgroundItinerary, FILENAME);
     const first = '/assets/backgrounds/New Hall.PNG';
@@ -40,21 +92,21 @@ describe('set background activities', () => {
     const samI = timeline.characterIdToI.sam;
 
     expect(createCharacterKeyframeAtTime(timeline.keyframes, samI, 3_000).facingDirection).toBe('left');
-    expect(timeline.endTime).toBe(3_500);
+    expect(timeline.endTime).toBe(5_000);
   });
 
   it('accepts the form without to during an opening blackout', () => {
     const text = levelText.replace('0:00:00 Sam goes (90%)', '0:00:00 set background "New Hall.PNG"')
-      .replace('0:00:01 fade out slowly', '0:00:01 fade in slowly')
+      .replace('0:00:01 fade out', '0:00:01 fade in slowly')
       .replace(TELEPORT_LINE, '').replace(': faces left', '').replace(': fade in', '');
 
     expect(loadValidLevelForTest(text, FILENAME).timeline.keyframes[0].fadeOutAmount).toBe(1);
   });
 
-  it('rejects settings other than background', () => {
+  it('rejects unsupported settings', () => {
     const line = ': set music "Theme.ogg"';
 
-    _expectErrorAtLine(levelText.replace(TELEPORT_LINE, line), line, 'Expected "background"');
+    _expectErrorAtLine(levelText.replace(TELEPORT_LINE, line), line, 'Expected "intertitle" or "background"');
   });
 
   it('requires a quoted filename', () => {

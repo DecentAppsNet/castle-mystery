@@ -14,9 +14,11 @@ type FadeTransition = {
 
 type SceneState = 'visible'|'black'|FadeTransition;
 type BackgroundChange = { readonly time:number; readonly url:string };
+type IntertitleChange = { readonly time:number; readonly text:string|null };
 type SceneChanges = {
   readonly fadeTransitions:readonly FadeTransition[];
   readonly backgroundChanges:readonly BackgroundChange[];
+  readonly intertitleChanges:readonly IntertitleChange[];
 };
 
 /** Derives and validates load-only transitions in resolved time and source order. */
@@ -27,12 +29,20 @@ export function collectSceneChanges(activities:readonly Activity[], errors:Error
   let state:SceneState = firstFade?.parts.direction === 'in' ? 'black' : 'visible';
   const fadeTransitions:FadeTransition[] = [];
   const backgroundChanges:BackgroundChange[] = [];
+  const intertitleChanges:IntertitleChange[] = [];
 
   for (const activity of orderedSceneActivities) {
-    const { startTime, endTime } = activity;
+    const { startTime } = activity;
     assertNonNullable(startTime);
     if (typeof state !== 'string' && state.endTime <= startTime) {
+      if (state.direction === 'in') intertitleChanges.push({ time:state.endTime, text:null });
       state = state.direction === 'out' ? 'black' : 'visible';
+    }
+    if (activity.verb === 'set' && activity.parts.settingName === 'intertitle') {
+      const { settingText } = activity.parts;
+      assert(typeof settingText === 'string');
+      intertitleChanges.push({ time:startTime, text:settingText });
+      continue;
     }
     // At a shared timestamp, source order decides whether fade-in has already started.
     if (activity.verb !== 'fade') {
@@ -48,9 +58,9 @@ export function collectSceneChanges(activities:readonly Activity[], errors:Error
       }
       continue;
     }
-    const { direction, intertitle } = activity.parts;
+    const { direction, intertitle, fadeEndTime } = activity.parts;
     assert(direction === 'in' || direction === 'out');
-    assertNonNullable(endTime);
+    assert(typeof fadeEndTime === 'number');
     const reason = typeof state !== 'string' ? `it overlaps a fade ${state.direction} already in progress`
       : direction === 'out' && state === 'black' ? 'the scene is already black'
       : direction === 'in' && state === 'visible' ? 'the scene is already visible' : null;
@@ -59,11 +69,19 @@ export function collectSceneChanges(activities:readonly Activity[], errors:Error
       return null;
     }
 
-    const transition:FadeTransition = { direction, startTime, endTime, intertitle:typeof intertitle === 'string' ? intertitle : null };
+    const transition:FadeTransition = {
+      direction, startTime, endTime:fadeEndTime, intertitle:typeof intertitle === 'string' ? intertitle : null
+    };
     fadeTransitions.push(transition);
+    if (transition.intertitle !== null) {
+      intertitleChanges.push({ time:startTime, text:transition.intertitle });
+    }
     state = transition;
   }
-  return { fadeTransitions, backgroundChanges };
+  if (typeof state !== 'string' && state.direction === 'in') {
+    intertitleChanges.push({ time:state.endTime, text:null });
+  }
+  return { fadeTransitions, backgroundChanges, intertitleChanges };
 }
 
 export function resolveBackgroundKeyframes(keyframes:readonly TimelineKeyframe[], changes:readonly BackgroundChange[]):void {
@@ -90,27 +108,28 @@ export function collectFadeMarkerTimes(transitions:readonly FadeTransition[], st
 }
 
 /** Applies validated fades after all keyframe edits, including insertion of fade boundaries. */
-export function resolveFadeKeyframes(keyframes:readonly TimelineKeyframe[], transitions:readonly FadeTransition[]):void {
-  if (!transitions.length) return;
+export function resolveFadeKeyframes(keyframes:readonly TimelineKeyframe[], transitions:readonly FadeTransition[],
+    intertitleChanges:readonly IntertitleChange[]):void {
+  if (!transitions.length && !intertitleChanges.length) return;
 
-  const openingFade = transitions[0].direction === 'in' ? transitions[0] : null;
+  const openingFade = transitions[0]?.direction === 'in' ? transitions[0] : null;
   let restingOpacity = openingFade ? 1 : 0;
   let intertitle = openingFade?.intertitle ?? null;
+  let intertitleI = 0;
   let transitionI = 0;
   for (const keyframe of keyframes) {
     const { time } = keyframe;
     let transition = transitions[transitionI];
     while (transition && transition.endTime <= time) {
       restingOpacity = transition.direction === 'out' ? 1 : 0;
-      if (transition.direction === 'in') intertitle = null;
       transition = transitions[++transitionI];
+    }
+    while (intertitleI < intertitleChanges.length && intertitleChanges[intertitleI].time <= time) {
+      intertitle = intertitleChanges[intertitleI++].text;
     }
 
     let opacity = restingOpacity;
     if (transition && time >= transition.startTime) {
-      if (time === transition.startTime && (transition.direction === 'out' || transition.intertitle !== null)) {
-        intertitle = transition.intertitle;
-      }
       const progress = (time - transition.startTime) / (transition.endTime - transition.startTime);
       opacity = transition.direction === 'out' ? progress : 1 - progress;
     }

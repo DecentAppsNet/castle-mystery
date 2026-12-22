@@ -295,3 +295,11 @@ ortc
 : drops Falcon's Hood on Small Rug
 : drops Glove Stained on Small Rug
 : goes to Kitchen
+: thinks, "And now to prepare a meal for six!"
+
+0:01:00 fade out with "Some Hours Later..."
+: set background to "nightSky.png"
+: fade in
+
+0:01:05 Benedetto @ Kitchen
+: thinks "With luck, it will suffice."

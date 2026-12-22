@@ -46,8 +46,8 @@ HHC
 0:00:01 fade in with "Morning"
 0:00:02 goes (90%)
 0:00:03 fade out slowly with "Later that day"
-: faces left
-0:00:06 teleports to Closet
+0:00:07 faces left
+0:00:08 teleports to Closet
 : set background to "nightSky.png"
 : fade in
-0:00:08 fade out with "The end"
+0:00:11 fade out with "The end"

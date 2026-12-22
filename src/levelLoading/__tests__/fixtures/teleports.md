@@ -42,7 +42,7 @@ HHC
 # Itinerary
 
 0:00:00 Sam goes (90%)
-0:00:01 fade out slowly
+0:00:01 fade out
 : teleports to Closet
 : faces left
 : fade in

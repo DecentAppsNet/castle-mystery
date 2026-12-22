@@ -528,9 +528,11 @@ Examples:
 * `0:15:03 fade out slowly with "Later that evening"`
 * `: fade in quickly`
 
-A fade lasts 0.5 seconds by default, 2 seconds with `slowly`, or 0.2 seconds with `quickly`. Use `:` on the next line to wait for the fade to finish. Other activities can continue during a fade, and the fade doesn't change which character an omitted name refers to.
+A fade takes 2 seconds by default, 4 seconds with `slowly`, or 0.2 seconds with `quickly`. Other activities can continue during a fade, and the fade doesn't change which character an omitted name refers to.
 
-Start with `fade in` to open on black, or end with `fade out` to close on black. Don't overlap fades. Use `with "Text"` to add a title. A title added on fade-out carries into the next fade-in unless you supply a new one.
+Start with `fade in` to open on black, or end with `fade out` to close on black. Don't overlap fades. A title carries into the next fade-in unless you supply a new one.
+
+Use `fade out with "Text"` to pause on black long enough to read the title. A following `:` waits for both the fade and the pause; an absolute timestamp can still start a scene change as soon as the screen is black. To control the pause yourself, use `set intertitle` before a plain `fade out`, then choose when to `fade in`.
 
 ### Teleports
 
@@ -555,6 +557,10 @@ Example combining a teleport and background change:
 * `: fade in`
 
 Neither the teleport nor the background change takes time. To set the starting background, use `background=daySky.png` in General.
+
+### Set Intertitle
+
+Write `set intertitle [to] "Text"` without a character name, for example `: set intertitle to "And more hours passed"`. You can change the title at any time without delaying the next activity. The title is only visible when the scene is faded out or fading.
 
 ### Show
 
