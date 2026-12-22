@@ -51,6 +51,7 @@ function _drawBackgroundImageToCanvas(backgroundImage:ImageBitmap, context:Canva
   const drawWidth = backgroundImage.width * (drawHeight / backgroundImage.height);
   const centerX = (context.canvas.width - drawWidth) / 2;
 
+  context.clearRect(0, 0, context.canvas.width, context.canvas.height);
   for (let drawX = centerX; drawX < context.canvas.width; drawX += drawWidth) {
     context.drawImage(backgroundImage, drawX, 0, drawWidth, drawHeight);
   }
@@ -59,13 +60,9 @@ function _drawBackgroundImageToCanvas(backgroundImage:ImageBitmap, context:Canva
   }
 }
 
-function _clearCanvas(gameState:GameState|null, context:CanvasRenderingContext2D) {
-  if (!gameState?.backgroundImageUrl) {
-    _fillCanvasBlack(context);
-    return;
-  }
-
-  const backgroundImage = gameState.imageSet.findImage(gameState.backgroundImageUrl)?.image ?? null;
+function _drawBackground(gameState:GameState, context:CanvasRenderingContext2D) {
+  const backgroundUrl = gameState.timelineSnapshot.backgroundImageUrl ?? gameState.backgroundImageUrl;
+  const backgroundImage = backgroundUrl ? gameState.imageSet.findImage(backgroundUrl)?.image : null;
   if (!backgroundImage) {
     _fillCanvasBlack(context);
     return;
@@ -90,9 +87,9 @@ export function updateAndDraw(gameState:GameState|null, context:CanvasRenderingC
 
   const metaTime = findMetaTimeNow();
   initializeDiscoveryCounterAnimations(gameState);
-  _clearCanvas(gameState, context);
 
   updateGameState(gameState, popPlayerEvents(), metaTime, calcCanvasAspectRatio(context), onStateChanged, isSliderHovered);
+  _drawBackground(gameState, context);
   const activeVisibleRoom = _findActiveVisibleRoom(gameState);
   context.canvas.style.cursor = activeVisibleRoom && gameState.hoveredCharacterId && gameState.hoveredCharacterId !== gameState.activeCharacterId
     ? "pointer"
