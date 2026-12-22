@@ -43,9 +43,9 @@ function _findActiveContext(characters:CharacterWithEffects[], rooms:Room[], act
 }
 
 function _createSnapshot(characters:CharacterWithEffects[], rooms:Room[], activeCharacterId:string,
-    movingCharacterIds:ReadonlySet<string>, { fadeOutAmount, intertitle }:Readonly<TimelineKeyframe>):TimelineSnapshot {
+    movingCharacterIds:ReadonlySet<string>, { fadeOutAmount, intertitle, backgroundImageUrl }:Readonly<TimelineKeyframe>):TimelineSnapshot {
   const { activeCharacter, activeRoom } = _findActiveContext(characters, rooms, activeCharacterId);
-  return { activeCharacter, activeRoom, characters, rooms, movingCharacterIds, fadeOutAmount, intertitle };
+  return { activeCharacter, activeRoom, characters, rooms, movingCharacterIds, fadeOutAmount, intertitle, backgroundImageUrl };
 }
 
 function _findCharacterMemberWithSkins(character:CharacterKeyframe, baseCharacter:Character, memberName:string):string|null {

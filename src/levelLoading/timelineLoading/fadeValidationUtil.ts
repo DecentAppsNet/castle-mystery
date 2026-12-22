@@ -1,4 +1,4 @@
-/* This file validates and resolves scene fades during level loading. */
+/* This file validates and resolves scene changes during level loading. */
 
 import { assert, assertNonNullable } from "decent-portal";
 import TimelineKeyframe from "@/game/types/TimelineKeyframe";
@@ -13,14 +13,20 @@ type FadeTransition = {
 };
 
 type SceneState = 'visible'|'black'|FadeTransition;
+type BackgroundChange = { readonly time:number; readonly url:string };
+type SceneChanges = {
+  readonly fadeTransitions:readonly FadeTransition[];
+  readonly backgroundChanges:readonly BackgroundChange[];
+};
 
 /** Derives and validates load-only transitions in resolved time and source order. */
-export function collectFadeTransitions(activities:readonly Activity[], errors:ErrorCollector):readonly FadeTransition[]|null {
+export function collectSceneChanges(activities:readonly Activity[], errors:ErrorCollector):SceneChanges|null {
   const orderedSceneActivities = activities.filter(({ verb }) => verb === 'fade' || verb === 'teleports' || verb === 'set')
     .sort((left, right) => left.startTime! - right.startTime! || left.lineI - right.lineI);
   const firstFade = orderedSceneActivities.find(activity => activity.verb === 'fade');
   let state:SceneState = firstFade?.parts.direction === 'in' ? 'black' : 'visible';
-  const transitions:FadeTransition[] = [];
+  const fadeTransitions:FadeTransition[] = [];
+  const backgroundChanges:BackgroundChange[] = [];
 
   for (const activity of orderedSceneActivities) {
     const { startTime, endTime } = activity;
@@ -34,6 +40,11 @@ export function collectFadeTransitions(activities:readonly Activity[], errors:Er
         const operation = activity.verb === 'teleports' ? 'teleport' : 'set background';
         errors.addAtLine(`Can't ${operation} unless the scene is fully black.`, activity.lineI);
         return null;
+      }
+      if (activity.verb === 'set') {
+        const url = activity.parts.backgroundImageUrl;
+        assert(typeof url === 'string');
+        backgroundChanges.push({ time:startTime, url });
       }
       continue;
     }
@@ -49,10 +60,22 @@ export function collectFadeTransitions(activities:readonly Activity[], errors:Er
     }
 
     const transition:FadeTransition = { direction, startTime, endTime, intertitle:typeof intertitle === 'string' ? intertitle : null };
-    transitions.push(transition);
+    fadeTransitions.push(transition);
     state = transition;
   }
-  return transitions;
+  return { fadeTransitions, backgroundChanges };
+}
+
+export function resolveBackgroundKeyframes(keyframes:readonly TimelineKeyframe[], changes:readonly BackgroundChange[]):void {
+  if (!changes.length) return;
+  let changeI = 0;
+  let backgroundImageUrl:string|null = null;
+  for (const keyframe of keyframes) {
+    while (changeI < changes.length && changes[changeI].time <= keyframe.time) {
+      backgroundImageUrl = changes[changeI++].url;
+    }
+    keyframe.backgroundImageUrl = backgroundImageUrl;
+  }
 }
 
 export function collectFadeMarkerTimes(transitions:readonly FadeTransition[], startTime:number, endTime:number):number[] {

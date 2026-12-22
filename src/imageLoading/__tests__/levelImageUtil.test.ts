@@ -90,6 +90,31 @@ describe('levelImageUtil', () => {
   });
 
   describe('updateImageSetForLevel()', () => {
+    it('preloads every itinerary background and fetches shared URLs only once', async () => {
+      const imageSet = new ImageSet();
+      const level = createDefaultMutableLevel();
+      const initialUrl = '/assets/backgrounds/initial.png';
+      const changedUrl = '/assets/backgrounds/changed.png';
+      level.backgroundImageUrl = initialUrl;
+      level.activityBackgroundImageUrls = [initialUrl, changedUrl, changedUrl];
+
+      await updateImageSetForLevel(level, imageSet);
+
+      expect(imageSet.findImage(initialUrl)).not.toBeNull();
+      expect(imageSet.findImage(changedUrl)).not.toBeNull();
+      const primaryRequests = vi.mocked(fetch).mock.calls.map(([url]) => String(url)).filter(url => !url.endsWith('.punch.png'));
+      expect(primaryRequests).toEqual([`/castle-mystery${initialUrl}`, `/castle-mystery${changedUrl}`]);
+    });
+
+    it('reports a missing itinerary background as a required asset failure', async () => {
+      const level = createDefaultMutableLevel();
+      const missingUrl = '/assets/backgrounds/missing.png';
+      level.activityBackgroundImageUrls = [missingUrl];
+      vi.mocked(fetch).mockResolvedValue(new Response(null, { status:404 }));
+
+      await expect(updateImageSetForLevel(level, new ImageSet())).rejects.toThrow(missingUrl);
+    });
+
     it('preserves registered asset identity without repeating image or mask I/O', async () => {
       const imageSet = new ImageSet();
       const preexistingAsset = await imageSet.loadImage('/assets/ui/preexisting.png', true);

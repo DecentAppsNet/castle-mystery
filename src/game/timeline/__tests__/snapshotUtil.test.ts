@@ -19,7 +19,7 @@ const CHARACTERS = [
 function _createKeyframe(time:number, walkerX:number, sitterX = 15):TimelineKeyframe {
 	return {
 		time,
-		fadeOutAmount:0, intertitle:null,
+		fadeOutAmount:0, intertitle:null, backgroundImageUrl:null,
 		characters:[
 			{ ...createCharacterKeyframeForTest(), skinId:'walker-default', position:{ x:walkerX, y:5, z:0 } },
 			{ ...createCharacterKeyframeForTest(), skinId:'sitter-default', position:{ x:sitterX, y:5, z:0 } }
@@ -45,6 +45,14 @@ function _createSnapshot(keyframes:TimelineKeyframe[], time:number) {
 }
 
 describe('snapshotUtil', () => {
+	it('samples the background override at the requested time', () => {
+		const url = '/assets/backgrounds/changed.png';
+		const keyframes = [_createKeyframe(1000, 2), { ..._createKeyframe(2000, 8), backgroundImageUrl:url }];
+
+		expect(_createSnapshot(keyframes, 2000).backgroundImageUrl).toBe(url);
+		expect(_createSnapshot(keyframes, 1999.5).backgroundImageUrl).toBeNull();
+	});
+
 	it('shares the base body definition in a current-frame character', () => {
 		const snapshot = _createSnapshot([_createKeyframe(1000, 2), _createKeyframe(2000, 8)], 1500);
 

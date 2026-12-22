@@ -89,7 +89,8 @@ describe('timelineLoadingApi', () => {
         characters:[],
         rooms:[],
         fadeOutAmount:0,
-        intertitle:null
+        intertitle:null,
+        backgroundImageUrl:null
       });
       expect(timeline.editableKeyframes[0]).toEqual({ time:1234, characters:[], rooms:[] });
     });
@@ -160,6 +161,18 @@ describe('timelineLoadingApi', () => {
       expect(createKeyframeAtTime(timeline.keyframes, 1000)).toMatchObject({ fadeOutAmount:0.4, intertitle:'Later' });
       expect(createKeyframeAtTime(timeline.keyframes, 1500)).toMatchObject({ fadeOutAmount:0.4, intertitle:'Later' });
     });
+  });
+
+  it('preserves the background override in copies and distinguishes it in frame equality', () => {
+    const timeline = createEditableTimeline([_character('alpha', 0)], [], 1000);
+    addCharacterKeyChanges({ position:_position(10) }, 0, 2000, timeline);
+    const url = '/assets/backgrounds/changed.png';
+    const [source] = timeline.keyframes;
+    source.backgroundImageUrl = url;
+
+    expect(duplicateTimelineKeyframe(source).backgroundImageUrl).toBe(url);
+    expect(areTimelineKeyframesEqual(source, { ...source, backgroundImageUrl:null })).toBe(false);
+    expect(createKeyframeAtTime(timeline.keyframes, 1500).backgroundImageUrl).toBe(url);
   });
 
   describe('addTimeBoundary()', () => {

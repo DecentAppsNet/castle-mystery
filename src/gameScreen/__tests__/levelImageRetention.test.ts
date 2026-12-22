@@ -143,6 +143,34 @@ describe('level image retention', () => {
     expect(fetch).toHaveBeenCalledWith(`/castle-mystery${firstLevel.backgroundImageUrl}`);
   });
 
+  it('releases outgoing itinerary backgrounds but retains backgrounds shared with the next level', async () => {
+    const imageSet = await createImageSet();
+    const baseLevel = loadValidLevelForTest(defaultText);
+    const outgoingUrl = '/assets/backgrounds/outgoing.png';
+    const sharedUrl = '/assets/backgrounds/shared.png';
+    const firstLevel = { ...baseLevel, activityBackgroundImageUrls:[outgoingUrl, sharedUrl] };
+    const nextLevel = { ...baseLevel, backgroundImageUrl:sharedUrl };
+
+    await updateImageSetForLevel(firstLevel, imageSet);
+    const outgoingAsset = imageSet.findImage(outgoingUrl);
+    const sharedAsset = imageSet.findImage(sharedUrl);
+    expect(outgoingAsset).not.toBeNull();
+    expect(sharedAsset).not.toBeNull();
+    acceptPreparedLevelState(await prepareLevelState(firstLevel, imageSet, 'first.md'), new Set());
+    expect(imageSet.findImage(outgoingUrl)).toBe(outgoingAsset);
+    expect(imageSet.findImage(sharedUrl)).toBe(sharedAsset);
+    vi.mocked(fetch).mockClear();
+
+    await updateImageSetForLevel(nextLevel, imageSet);
+    acceptPreparedLevelState(await prepareLevelState(nextLevel, imageSet, 'next.md'), new Set());
+
+    expect(fetch).not.toHaveBeenCalled();
+    expect(imageSet.findImage(outgoingUrl)).toBeNull();
+    expect(outgoingAsset?.image.close).toHaveBeenCalledTimes(1);
+    expect(imageSet.findImage(sharedUrl)).toBe(sharedAsset);
+    expect(sharedAsset?.image.close).not.toHaveBeenCalled();
+  });
+
   it('does not prune outgoing assets when game-state preparation fails', async () => {
     const imageSet = await createImageSet();
     const outgoingAsset = await imageSet.loadImage('/assets/backgrounds/outgoing.png');

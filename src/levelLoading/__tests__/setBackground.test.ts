@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { createCharacterKeyframeAtTime } from '@/game/timeline';
+import { createCharacterKeyframeAtTime, createKeyframeAtTime } from '@/game/timeline';
+import backgroundItinerary from './fixtures/background-itinerary.md?raw';
 import levelText from './fixtures/teleports.md?raw';
 import { loadLevelForTest, loadValidLevelForTest } from './testLevelUtil';
 
@@ -17,6 +18,22 @@ function _expectErrorAtLine(text:string, activityLine:string, message:string) {
 }
 
 describe('set background activities', () => {
+  it('steps the last ordered URL at each boundary while retaining superseded asset references', () => {
+    const { timeline, activityBackgroundImageUrls, backgroundImageUrl } = loadValidLevelForTest(backgroundItinerary, FILENAME);
+    const first = '/assets/backgrounds/New Hall.PNG';
+    const second = '/assets/backgrounds/Courtyard.png';
+    const { keyframes } = timeline;
+
+    expect(backgroundImageUrl).toBe('/assets/backgrounds/Initial.png');
+    expect(activityBackgroundImageUrls).toEqual(['/assets/backgrounds/Superseded.png', first, second]);
+    expect(keyframes.find(frame => frame.time === 4_000)?.backgroundImageUrl).toBe(first);
+    expect(keyframes.find(frame => frame.time === 5_000)?.backgroundImageUrl).toBe(second);
+    expect(createKeyframeAtTime(keyframes, 6_250).backgroundImageUrl).toBe(second);
+    expect(createKeyframeAtTime(keyframes, 4_999.5).backgroundImageUrl).toBe(first);
+    expect(createKeyframeAtTime(keyframes, 3_000).backgroundImageUrl).toBe(first);
+    expect(createKeyframeAtTime(keyframes, 2_999.5).backgroundImageUrl).toBeNull();
+  });
+
   it('allows a change at fade-out completion without advancing time or changing the implied character', () => {
     const text = levelText.replace(TELEPORT_LINE, ': set background to "  New Hall.PNG  "');
     const { timeline } = loadValidLevelForTest(text, FILENAME);

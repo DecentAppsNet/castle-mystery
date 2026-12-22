@@ -697,7 +697,7 @@ Use `set background "Filename.png"` or `set background to "Filename.png"`. The q
 
 This global activity does not change the implied character or advance time. It is allowed only while the scene is fully black, including an opening blackout. At a shared timestamp, it must appear before a fade in in source order.
 
-The loader currently validates the activity, but the renderer still uses the initial background.
+Each referenced image is preloaded with the level, even if another change at the same timestamp supersedes it. The renderer still uses the initial background.
 
 ### Show
 

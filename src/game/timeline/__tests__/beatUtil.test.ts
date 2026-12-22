@@ -20,7 +20,7 @@ function _createTimeline(positions:number[]):Timeline {
 		roomIdToI:{ left:0, right:1 },
 		keyframes:positions.map((positionX, positionI) => ({
 			time:(positionI + 1) * 1000,
-			fadeOutAmount:0, intertitle:null,
+			fadeOutAmount:0, intertitle:null, backgroundImageUrl:null,
 			characters:[{ ...createCharacterKeyframeForTest(), position:{ x:positionX, y:5, z:0 } }],
 			rooms:[{ items:[], exits:[] }, { items:[], exits:[] }]
 		}))

@@ -18,7 +18,7 @@ import Effect from "@/game/effects/types/Effect";
 import { findCharacterKeyframeForTime } from "@/game/timeline/retrievalUtil";
 import { duplicateRoomExit } from "@/game/types/RoomExit";
 
-const DEFAULT_FADE_STATE = { fadeOutAmount:0, intertitle:null };
+const DEFAULT_SCENE_STATE = { fadeOutAmount:0, intertitle:null, backgroundImageUrl:null };
 
 function _findInsertAfterI(time:number, keyframes:TimelineKeyframe[]):number {
   assert(keyframes.length > 0);
@@ -52,7 +52,7 @@ function _combineEffects(toCharacterKeyframe:Partial<CharacterKeyframe>, effects
 function _generateNextKeyframe(previousKeyframe:Readonly<TimelineKeyframe>, 
     keyframes:readonly EditableTimelineKeyframe[], keyframeI:number, resolved:readonly TimelineKeyframe[]):TimelineKeyframe {
   const keyframe = keyframes[keyframeI];
-  const nextKeyframe = Object.assign(duplicateTimelineKeyframe(previousKeyframe, false), DEFAULT_FADE_STATE);
+  const nextKeyframe = Object.assign(duplicateTimelineKeyframe(previousKeyframe, false), DEFAULT_SCENE_STATE);
   nextKeyframe.time = keyframe.time;
   _removeCompletedEffects(nextKeyframe);
   for(let characterI = 0; characterI < nextKeyframe.characters.length; ++characterI) {
@@ -119,7 +119,7 @@ function _updateKeyframes(editableKeyframes:readonly EditableTimelineKeyframe[],
   carryPositionJumps(existingKeyframes, keyframes);
   let keyframeI = fromI;
   if (keyframeI === 0) {
-    keyframes.push({ ...editableKeyframes[0], ...DEFAULT_FADE_STATE } as TimelineKeyframe);
+    keyframes.push({ ...editableKeyframes[0], ...DEFAULT_SCENE_STATE } as TimelineKeyframe);
     keyframeI = 1;
   }
 
@@ -341,7 +341,7 @@ export function createEditableTimeline(characters:readonly Character[], rooms:re
   timeline.characterIdToI = _createCharacterIdToI(characters);
   timeline.roomIdToI = _createRoomIdToI(rooms);
   const firstKeyframe = _createFirstKeyframe(characters, rooms, startTime);
-  timeline.keyframes.push({ ...firstKeyframe, ...DEFAULT_FADE_STATE });
+  timeline.keyframes.push({ ...firstKeyframe, ...DEFAULT_SCENE_STATE });
   timeline.editableKeyframes.push(firstKeyframe); // First keyframe always guaranteed to be fully resolved.
   return timeline;
 }

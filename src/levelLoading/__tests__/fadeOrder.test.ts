@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createKeyframeAtTime } from '@/game/timeline';
 import Activity from '../activityLoading/types/Activity';
 import { ErrorCollector } from '../errorCollection';
-import { collectFadeTransitions } from '../timelineLoading/fadeValidationUtil';
+import { collectSceneChanges } from '../timelineLoading/fadeValidationUtil';
 import fadeIntertitlesText from './fixtures/fade-intertitles.md?raw';
 import fadeOrderText from './fixtures/fade-order.md?raw';
 import levelTimesBaseText from './fixtures/level-times-base.md?raw';
@@ -104,7 +104,7 @@ describe('ordered fades', () => {
       return { ...entry, parts, busyCharacterIds:[], busyItemIds:[], nextActivity:null };
     }).reverse();
     const errors = new ErrorCollector('', []);
-    const transitions = collectFadeTransitions(activities, errors);
+    const transitions = collectSceneChanges(activities, errors)?.fadeTransitions;
 
     expect(errors.describeErrors()).toBe('');
     expect(transitions?.map(({ direction, startTime, endTime, intertitle }) => [direction, startTime, endTime, intertitle]))

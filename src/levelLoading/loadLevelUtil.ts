@@ -80,9 +80,11 @@ export function loadLevelFromText(text:string, errors:ErrorCollector):Level|null
       [...level.itemsById.values()], rooms, initiallyKnownTitleCharacterIds, initiallyObscuredRoomIds, errors);
 
   // Schedule activities into timeline data structure.
-  const timeline = scheduleActivities(level, activities, startTime, waypointGenerationContext, errors);
-  if (!timeline) return null;
+  const scheduled = scheduleActivities(level, activities, startTime, waypointGenerationContext, errors);
+  if (!scheduled) return null;
+  const { timeline, activityBackgroundImageUrls } = scheduled;
   level.timeline = timeline;
+  level.activityBackgroundImageUrls = activityBackgroundImageUrls;
   level.initialTime = _getInitialTimeValue(loadingContext.initialTime, timeline.startTime, timeline.endTime);
 
   // Set counts of discoverable room, items, and characters.

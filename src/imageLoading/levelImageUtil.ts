@@ -60,6 +60,7 @@ function _createPermanentImageUrls():ReadonlySet<string> {
 function _findLevelImageUrls(level:Level):string[] {
   const imageUrls = new Set<string>();
   if (level.backgroundImageUrl) imageUrls.add(level.backgroundImageUrl);
+  level.activityBackgroundImageUrls.forEach(imageUrl => imageUrls.add(imageUrl));
   level.rooms.forEach(room => {
     room.backWallTexture && findTextureImageUrls(room.backWallTexture).forEach(imageUrl => imageUrls.add(imageUrl));
     room.floorTexture && findTextureImageUrls(room.floorTexture).forEach(imageUrl => imageUrls.add(imageUrl));

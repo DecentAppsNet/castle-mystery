@@ -8,7 +8,8 @@ type TimelineSnapshot = {
   rooms:Room[],
   movingCharacterIds:ReadonlySet<string>,
   fadeOutAmount:number,
-  intertitle:string|null
+  intertitle:string|null,
+  backgroundImageUrl:string|null
 }
 
 export default TimelineSnapshot;

@@ -35,12 +35,13 @@ import EditableTimeline from "./types/EditableTimeline";
 import WaypointGenerationContext from "../types/WaypointGenerationContext";
 import { scheduleThinksActivity } from "../activityLoading/activitySchedulers/thinksScheduler";
 import { doesActivityConflictWithScheduled } from "./activityConflictUtil";
-import { collectFadeMarkerTimes, collectFadeTransitions, resolveFadeKeyframes } from "./fadeValidationUtil";
+import { collectFadeMarkerTimes, collectSceneChanges, resolveBackgroundKeyframes, resolveFadeKeyframes } from "./fadeValidationUtil";
 import { validateSpeechSourceBeforeScheduling, validateSpeechSources } from "./speechSourceValidationUtil";
 import { scheduleWalkingEffects } from "./walkingEffectSchedulingUtil";
 import { finalizePointEffects, schedulePointsActivity } from '../activityLoading/activitySchedulers/pointsScheduler';
 
 type FadeBoundaryTimes = { readonly startTime:number; readonly endTime:number };
+type ScheduledLevelActivities = { timeline:Timeline; activityBackgroundImageUrls:readonly string[] };
 type ActivityScheduler = (level:Level, waypointContext:WaypointGenerationContext, activity:Activity,
   timeline:EditableTimeline, errors:ErrorCollector, scheduledActivities:readonly Activity[]) => boolean;
 const VERB_TO_ACTIVITY_SCHEDULER:Readonly<{[verb:string]:ActivityScheduler}> = {
@@ -105,12 +106,13 @@ function _addFadeBoundaryKeyframes(fadeTransitions:readonly FadeBoundaryTimes[],
   }
 }
 
-/** Schedules all parsed activities and returns a resolved timeline, or null on error. */
+/** Schedules activities into a resolved timeline and collects asset references. */
 export function scheduleActivities(level:Level, activities:Activity[], startTime:number, waypointContext:WaypointGenerationContext,
-  errors:ErrorCollector):Timeline|null {
+  errors:ErrorCollector):ScheduledLevelActivities|null {
   if (!activities.length) {
     const editable = createEditableTimeline(level.characters, level.rooms, 0);
-    return _editableTimelineToTimeline(editable, startTime, startTime, []);
+    const timeline = _editableTimelineToTimeline(editable, startTime, startTime, []);
+    return { timeline, activityBackgroundImageUrls:[] };
   }
   const originalErrorCount = errors.count;
 
@@ -142,15 +144,21 @@ export function scheduleActivities(level:Level, activities:Activity[], startTime
   assert(toBeScheduled.length === 0);
   validateAtActivities(level, waypointContext, activities, timeline, errors); // Requires positions of characters to be finalized.
   validateSpeechSources(level, activities, timeline, errors); // Requires character placement/visibility and item placement/visibility/ownership at speech start to be finalized, including same-timestamp edits.
-  const fadeTransitions = collectFadeTransitions(scheduledActivities, errors); // Requires resolved relative timestamps and fade end times.
-  if (!fadeTransitions || errors.count > originalErrorCount) return null; // Try to perform all validation before exiting in order to collect more errors for an author to see.
+  const sceneChanges = collectSceneChanges(scheduledActivities, errors); // Requires resolved relative timestamps and fade end times.
+  if (!sceneChanges || errors.count > originalErrorCount) return null; // Try to perform all validation before exiting in order to collect more errors for an author to see.
+  const { fadeTransitions, backgroundChanges } = sceneChanges;
   scheduleWalkingEffects(timeline); // Requires positions of characters to be finalized.
   if (!finalizePointEffects(level, scheduledActivities, timeline, errors)) return null; // Requires positions, facing directions, and body orientations to be finalized.
   _addFadeBoundaryKeyframes(fadeTransitions, timeline);
+  for (const { time } of backgroundChanges) addTimeBoundary(time, timeline);
   resolveFadeKeyframes(timeline.keyframes, fadeTransitions);
+  resolveBackgroundKeyframes(timeline.keyframes, backgroundChanges);
   
   const endTime = findLastActivityEndTime(activities) ?? startTime;
   assert(Number.isFinite(startTime) && Number.isFinite(endTime) && startTime <= endTime);
   const fadeMarkerTimes = collectFadeMarkerTimes(fadeTransitions, startTime, endTime);
-  return _editableTimelineToTimeline(timeline, startTime, endTime, fadeMarkerTimes);
+  return {
+    timeline:_editableTimelineToTimeline(timeline, startTime, endTime, fadeMarkerTimes),
+    activityBackgroundImageUrls:backgroundChanges.map(({ url }) => url)
+  };
 }

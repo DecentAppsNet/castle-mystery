@@ -12,7 +12,7 @@ import { generateRoomEntryEvents } from '../roomEntranceUtil';
 function _createKeyframe(time:number, positions:Position[]):TimelineKeyframe {
   return {
     time,
-    fadeOutAmount:0, intertitle:null,
+    fadeOutAmount:0, intertitle:null, backgroundImageUrl:null,
     characters:positions.map(position => ({ ...createCharacterKeyframeForTest(), position })),
     rooms:[]
   };
