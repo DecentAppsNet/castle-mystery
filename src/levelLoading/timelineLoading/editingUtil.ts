@@ -6,12 +6,13 @@ import { assert, assertNonNullable } from "decent-portal";
 import TimelineKeyframe, { areTimelineKeyframesEqual, duplicateTimelineKeyframe } from "@/game/types/TimelineKeyframe";
 import EditableTimelineKeyframe from "./types/EditableTimelineKeyframe";
 import CharacterKeyframe, { CHARACTER_KEYFRAME_KEYS } from "@/game/types/CharacterKeyframe";
-import { findInterpolatedCharacterPosition } from "@/game/timeline";
+import { carryPositionJumps, createCharacterKeyframeAtTime, findInterpolatedCharacterPosition,
+  isCharacterPositionJump, recordCharacterPositionJump } from "@/game/timeline";
 import RoomKeyframe, { ROOM_KEYFRAME_KEYS } from "@/game/types/RoomKeyframe";
 import Character from "@/game/types/Character";
 import Room from "@/game/types/Room";
 import Item, { duplicateItem } from "@/game/types/Item";
-import { duplicatePosition } from "@/game/types/Position";
+import Position, { duplicatePosition } from "@/game/types/Position";
 import EditableTimeline, { createDefaultEditableTimeline } from "./types/EditableTimeline";
 import Effect from "@/game/effects/types/Effect";
 import { findCharacterKeyframeForTime } from "@/game/timeline/retrievalUtil";
@@ -49,7 +50,7 @@ function _combineEffects(toCharacterKeyframe:Partial<CharacterKeyframe>, effects
 }
 
 function _generateNextKeyframe(previousKeyframe:Readonly<TimelineKeyframe>, 
-    keyframes:readonly EditableTimelineKeyframe[], keyframeI:number):TimelineKeyframe {
+    keyframes:readonly EditableTimelineKeyframe[], keyframeI:number, resolved:readonly TimelineKeyframe[]):TimelineKeyframe {
   const keyframe = keyframes[keyframeI];
   const nextKeyframe = Object.assign(duplicateTimelineKeyframe(previousKeyframe, false), DEFAULT_FADE_STATE);
   nextKeyframe.time = keyframe.time;
@@ -71,6 +72,8 @@ function _generateNextKeyframe(previousKeyframe:Readonly<TimelineKeyframe>,
 
       const endPositionKeyframe = _findNextKeyframeWithDefinedCharacterPosition(keyframes, keyframeI+1, characterI);
       if (!endPositionKeyframe) return; // No movement between positions for this character.
+      // Unrelated keyframes between the anchor and the jump must inherit the held position.
+      if (isCharacterPositionJump(resolved, characterI, endPositionKeyframe.time)) return;
       const interpolatedPosition = findInterpolatedCharacterPosition(previousKeyframe, 
         endPositionKeyframe, keyframe.time, characterI);
       (nextKeyframe.characters[characterI] as any)[key] = interpolatedPosition;
@@ -113,6 +116,7 @@ function _updateKeyframes(editableKeyframes:readonly EditableTimelineKeyframe[],
 
   // Retain the unchanged resolved prefix and replay from the earliest edited frame.
   const keyframes = existingKeyframes.slice(0, fromI);
+  carryPositionJumps(existingKeyframes, keyframes);
   let keyframeI = fromI;
   if (keyframeI === 0) {
     keyframes.push({ ...editableKeyframes[0], ...DEFAULT_FADE_STATE } as TimelineKeyframe);
@@ -121,13 +125,15 @@ function _updateKeyframes(editableKeyframes:readonly EditableTimelineKeyframe[],
 
   // A new frame shifts the following aligned resolved frames by one index.
   for (; keyframeI < editableKeyframes.length; ++keyframeI) {
-    const nextKeyframe = _generateNextKeyframe(keyframes.at(-1)!, editableKeyframes, keyframeI);
+    const nextKeyframe = _generateNextKeyframe(keyframes.at(-1)!, editableKeyframes, keyframeI, keyframes);
     keyframes.push(nextKeyframe);
     const existingKeyframeI = insertedKeyframeI !== null && keyframeI >= insertedKeyframeI ? keyframeI - 1 : keyframeI;
     const existingKeyframe = existingKeyframes[existingKeyframeI];
     if (insertedKeyframeI !== null && keyframeI >= insertedKeyframeI && existingKeyframe
         && areTimelineKeyframesEqual(nextKeyframe, existingKeyframe)) {
-      return [...keyframes, ...existingKeyframes.slice(existingKeyframeI + 1)];
+      const reusedKeyframes = [...keyframes, ...existingKeyframes.slice(existingKeyframeI + 1)];
+      carryPositionJumps(keyframes, reusedKeyframes);
+      return reusedKeyframes;
     }
   }
   return keyframes;
@@ -278,6 +284,20 @@ export function addCharacterKeyChanges(characterKeyChanges:Readonly<Partial<Char
     const keyframe = _createEditableKeyframeFromCharacterKeyframe(characterKeyChanges, characterI, time, characterCount, roomCount);
     _addKeyframe(keyframe, timeline);
   }
+}
+
+/** Anchors the incoming position before writing an instantaneous destination. */
+export function addCharacterPositionJump(position:Position, characterI:number, time:number, timeline:EditableTimeline):void {
+  const anchorTime = Math.max(timeline.keyframes[0].time, time - 1);
+  const hasAnchor = timeline.editableKeyframes.some(frame => frame.time >= anchorTime && frame.time < time
+    && frame.characters[characterI].position !== undefined);
+  if (anchorTime < time && !hasAnchor) {
+    // Sample before replacing the endpoint, or an incoming walk would aim at the new destination.
+    const { position:anchor } = createCharacterKeyframeAtTime(timeline.keyframes, characterI, anchorTime);
+    addCharacterKeyChanges({ position:anchor }, characterI, anchorTime, timeline);
+  }
+  recordCharacterPositionJump(timeline.keyframes, characterI, time);
+  addCharacterKeyChanges({ position }, characterI, time, timeline);
 }
 
 /** Adds a character effect and keyframe boundaries for its active interval. */

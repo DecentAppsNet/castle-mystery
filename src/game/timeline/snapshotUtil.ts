@@ -17,6 +17,7 @@ import { areSkinIdsLinked, createRevealedSkinLinkages } from "../skinLinkageUtil
 import Effect from "../effects/types/Effect";
 import { arePositionsEqual } from "../types/Position";
 import { getHeadImageUrlForSkin, replaceHeadImage } from "../characterBody";
+import { isCharacterPositionJump } from "./positionJumpUtil";
 
 function _findMovingCharacterIds(timeline:Timeline, sourceKeyframeI:number):ReadonlySet<string> {
   if (sourceKeyframeI === 0) return new Set();
@@ -26,7 +27,8 @@ function _findMovingCharacterIds(timeline:Timeline, sourceKeyframeI:number):Read
   assert(sourceKeyframe.characters.length === followingKeyframe.characters.length
     && sourceKeyframe.characters.length === timeline.characterIds.length);
   return new Set(timeline.characterIds.filter((_, characterI) =>
-    !arePositionsEqual(sourceKeyframe.characters[characterI].position, followingKeyframe.characters[characterI].position)));
+    !arePositionsEqual(sourceKeyframe.characters[characterI].position, followingKeyframe.characters[characterI].position)
+    && !isCharacterPositionJump(timeline.keyframes, characterI, followingKeyframe.time)));
 }
 
 function _findActiveContext(characters:CharacterWithEffects[], rooms:Room[], activeCharacterId:string):{

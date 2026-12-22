@@ -9,3 +9,4 @@ export {
 export { findInterpolatedCharacterPosition } from './interpolationUtil';
 export { doesKeyframeHaveSpeechObservedByCharacter } from './speechObservationUtil';
 export { findRoomNavigationTarget } from './roomNavigationUtil';
+export { carryPositionJumps, isCharacterPositionJump, recordCharacterPositionJump } from './positionJumpUtil';

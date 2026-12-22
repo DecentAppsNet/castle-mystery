@@ -8,6 +8,7 @@ import TimelineKeyframe, { duplicateTimelineKeyframe } from "@/game/types/Timeli
 import { arePositionsEqual } from "@/game/types/Position";
 import { findInterpolatedCharacterPosition } from "./interpolationUtil";
 import CharacterKeyframe, { duplicateCharacterKeyframe } from "@/game/types/CharacterKeyframe";
+import { isCharacterPositionJump } from "./positionJumpUtil";
 
 type FindKeyframePredicate = (keyFrame:TimelineKeyframe) => boolean;
 
@@ -76,6 +77,8 @@ function _createKeyframeAtTime(keyframes:TimelineKeyframe[], time:number):Create
   // Look for characters between the two keyframes that need an interpolated position.
   let betweenKeyframe:TimelineKeyframe|null = null;
   for(let characterI = 0; characterI < beforeKeyframe.characters.length; ++characterI) {
+    // Exact-time samples use the arrival frame directly; only the incoming segment is held.
+    if (isCharacterPositionJump(keyframes, characterI, afterKeyframe.time)) continue;
     if (_areCharacterKeyframePositionsEqual(beforeKeyframe, afterKeyframe, characterI)) continue;
     if (!betweenKeyframe) betweenKeyframe = duplicateTimelineKeyframe(beforeKeyframe);
     const interpolatedPosition = findInterpolatedCharacterPosition(beforeKeyframe, afterKeyframe, time, characterI);
@@ -101,6 +104,7 @@ export function createCharacterKeyframeAtTime(keyframes:TimelineKeyframe[], char
     time:number):Readonly<CharacterKeyframe> {
   const {beforeKeyframe, afterKeyframe} = _findKeyframesBeforeAndAfterTime(keyframes, time);
   if (!afterKeyframe) return beforeKeyframe.characters[characterI];
+  if (isCharacterPositionJump(keyframes, characterI, afterKeyframe.time)) return beforeKeyframe.characters[characterI];
   if (_areCharacterKeyframePositionsEqual(beforeKeyframe, afterKeyframe, characterI)) return beforeKeyframe.characters[characterI];
   const interpolatedPosition = findInterpolatedCharacterPosition(beforeKeyframe, afterKeyframe, time, characterI);
   const betweenCharacterKeyframe = duplicateCharacterKeyframe(beforeKeyframe.characters[characterI], false);

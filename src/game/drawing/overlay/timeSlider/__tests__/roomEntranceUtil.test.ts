@@ -6,6 +6,7 @@ import Position from '@/game/types/Position';
 import { createDefaultRoom } from '@/game/types/Room';
 import RoomExit from '@/game/types/RoomExit';
 import TimelineKeyframe from '@/game/types/TimelineKeyframe';
+import { recordCharacterPositionJump } from '@/game/timeline';
 import { generateRoomEntryEvents } from '../roomEntranceUtil';
 
 function _createKeyframe(time:number, positions:Position[]):TimelineKeyframe {
@@ -36,6 +37,15 @@ const _position = (x:number, y = 5, z = 0):Position => ({ x, y, z });
 
 describe('roomEntranceUtil', () => {
   describe('generateRoomEntryEvents()', () => {
+    it('records a direct arrival when the destination has no connecting route', () => {
+      const keyframes = [_createKeyframe(999, [_position(5)]), _createKeyframe(1000, [_position(25)])];
+      recordCharacterPositionJump(keyframes, 0, 1000);
+
+      expect(generateRoomEntryEvents(keyframes, [ROOMS[0], ROOMS[2]])[0]).toEqual([
+        { roomId:'west', time:999 }, { roomId:'east', time:1000 }
+      ]);
+    });
+
     it('includes each character initial room at the first keyframe time', () => {
       const keyframes = [_createKeyframe(100, [_position(5), _position(25)])];
 

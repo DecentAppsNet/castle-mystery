@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createCharacterKeyframeAtTime, findRoomNavigationTarget } from '@/game/timeline';
+import { createCharacterKeyframeAtTime, findRoomNavigationTarget, recordCharacterPositionJump } from '@/game/timeline';
 import { findRoomAtPosition } from '@/game/roomUtil';
 import { loadValidLevelForTest } from '@/levelLoading/__tests__/testLevelUtil';
 import roomTraversalText from '@/game/__tests__/fixtures/room-traversal.md?raw';
@@ -46,6 +46,14 @@ function _createResolverScenario(visits:CharacterRoomVisits[]) {
 
 describe('roomNavigationUtil', () => {
   describe('single-character destinations', () => {
+    it('finds the jump destination at arrival without inferring an intermediate room visit', () => {
+      const { timeline, rooms } = _createScenario([{ time:999, roomId:'west' }, { time:1000, roomId:'east' }]);
+      recordCharacterPositionJump(timeline.keyframes, 0, 1000);
+
+      expect(findRoomNavigationTarget(timeline, rooms, 'sam', 'east', 999.5, new Set())).toEqual({ characterId:'sam', time:1000 });
+      expect(findRoomNavigationTarget(timeline, rooms, 'sam', 'center', 999.5, new Set())).toBeNull();
+    });
+
     it('returns null when the character never visits the target room', () => {
       const { timeline, rooms } = _createScenario([{ time:1000, roomId:'west' }, { time:3000, roomId:'west' }]);
 

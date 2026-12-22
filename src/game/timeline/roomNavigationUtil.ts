@@ -7,6 +7,7 @@ import Timeline from "../types/Timeline";
 import { findRoomAtPosition } from "../roomUtil";
 import { findRoomCrossings } from "../roomTraversalUtil";
 import { createCharacterKeyframeAtTime } from "./retrievalUtil";
+import { isCharacterPositionJump } from "./positionJumpUtil";
 
 type RoomNavigationTarget = Readonly<{ characterId:string, time:number }>;
 
@@ -47,7 +48,8 @@ function _findCharacterRoomTime(timeline:Timeline, rooms:Room[], characterI:numb
       closestTime = _chooseCloserTime(time, closestTime, keyframe.time);
     }
     const followingKeyframe = timeline.keyframes[keyframeI + 1];
-    if (!followingKeyframe) continue;
+    // The arrival keyframe is already a candidate; the jump does not visit rooms in between.
+    if (!followingKeyframe || isCharacterPositionJump(timeline.keyframes, characterI, followingKeyframe.time)) continue;
     const crossings = findRoomCrossings(keyframe.characters[characterI].position,
       followingKeyframe.characters[characterI].position, keyframe.time, followingKeyframe.time, rooms);
 

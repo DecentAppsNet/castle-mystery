@@ -3,6 +3,7 @@
 
 import { findRoomIdAtPosition } from "@/game/roomUtil";
 import { findRoomCrossings } from "@/game/roomTraversalUtil";
+import { isCharacterPositionJump } from "@/game/timeline";
 import Room from "@/game/types/Room";
 import TimelineKeyframe from "@/game/types/TimelineKeyframe";
 import { assertNonNullable } from "decent-portal";
@@ -24,8 +25,15 @@ function _generateRoomEntryEventsForCharacter(keyframes:TimelineKeyframe[], char
     const characterKeyframe = keyframe.characters[characterI];
     const { position } = characterKeyframe;
     const { time } = keyframe;
-    const crossings = findRoomCrossings(lastPosition, position, lastTime, time, rooms);
-    events.push(...crossings.map(({ roomId, entryTime }) => ({ roomId, time:entryTime })));
+    if (isCharacterPositionJump(keyframes, characterI, time)) {
+      // A jump may cross disconnected rooms or empty space; only its destination counts.
+      const arrivalRoomId = findRoomIdAtPosition(rooms, position.x, position.y);
+      assertNonNullable(arrivalRoomId);
+      if (events.at(-1)?.roomId !== arrivalRoomId) events.push({ roomId:arrivalRoomId, time });
+    } else {
+      const crossings = findRoomCrossings(lastPosition, position, lastTime, time, rooms);
+      events.push(...crossings.map(({ roomId, entryTime }) => ({ roomId, time:entryTime })));
+    }
 
     lastPosition = position;
     lastTime = time;

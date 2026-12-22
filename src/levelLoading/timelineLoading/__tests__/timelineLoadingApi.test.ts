@@ -4,7 +4,7 @@ import { createDefaultCharacter } from '@/game/types/Character';
 import { createDefaultRoom } from '@/game/types/Room';
 import { createDefaultItem } from '@/game/types/Item';
 import { areTimelineKeyframesEqual, duplicateTimelineKeyframe } from '@/game/types/TimelineKeyframe';
-import { addCharacterKeyChanges, addRoomKeyChanges, addTimeBoundary, createEditableTimeline } from '../editingUtil';
+import { addCharacterKeyChanges, addCharacterPositionJump, addRoomKeyChanges, addTimeBoundary, createEditableTimeline } from '../editingUtil';
 import { createKeyframeAtTime, createCharacterKeyframeAtTime } from '@/game/timeline';
 
 function _position(x:number, y = 0, z = 0) {
@@ -36,6 +36,46 @@ function _room(id:string, items = [_item('crown', 1)]) {
 }
 
 describe('timelineLoadingApi', () => {
+  it('merges simultaneous stationary-character jumps into one anchor and one arrival frame', () => {
+    const timeline = createEditableTimeline([_character('first', 2), _character('second', 4)], [], 0);
+    addCharacterPositionJump(_position(20), 0, 10, timeline);
+    addCharacterPositionJump(_position(40), 1, 10, timeline);
+
+    expect(timeline.keyframes.map(frame => frame.time)).toEqual([0, 9, 10]);
+    expect(createKeyframeAtTime(timeline.keyframes, 9.5).characters.map(character => character.position.x)).toEqual([2, 4]);
+    expect(createKeyframeAtTime(timeline.keyframes, 10).characters.map(character => character.position.x)).toEqual([20, 40]);
+  });
+
+  it('uses an authored position closer to the jump instead of inserting an earlier anchor', () => {
+    const timeline = createEditableTimeline([_character('walker', 0)], [], 0);
+    addCharacterKeyChanges({ position:_position(5) }, 0, 9.5, timeline);
+    addCharacterPositionJump(_position(20), 0, 10, timeline);
+
+    expect(timeline.keyframes.map(frame => frame.time)).toEqual([0, 9.5, 10]);
+    expect(createCharacterKeyframeAtTime(timeline.keyframes, 0, 9.75).position.x).toBe(5);
+  });
+
+  it('writes a jump at timeline start without creating a pre-start anchor', () => {
+    const timeline = createEditableTimeline([_character('walker', 0)], [], 100);
+    addCharacterPositionJump(_position(20), 0, 100, timeline);
+
+    expect(timeline.keyframes.map(frame => frame.time)).toEqual([100]);
+    expect(createCharacterKeyframeAtTime(timeline.keyframes, 0, 100).position.x).toBe(20);
+  });
+
+  it('preserves an incoming walk up to the anchor and holds across unrelated fractional keyframes', () => {
+    const timeline = createEditableTimeline([_character('walker', 0), _character('other', 0)], [], 0);
+    addCharacterKeyChanges({ position:_position(10) }, 0, 10, timeline);
+    addCharacterKeyChanges({ position:_position(10) }, 1, 10, timeline);
+    addCharacterPositionJump(_position(100), 0, 10, timeline);
+    addTimeBoundary(9.5, timeline);
+
+    expect(createCharacterKeyframeAtTime(timeline.keyframes, 0, 8.5).position.x).toBe(8.5);
+    expect(createCharacterKeyframeAtTime(timeline.keyframes, 0, 9.25).position.x).toBe(9);
+    expect(createKeyframeAtTime(timeline.keyframes, 9.75).characters.map(character => character.position.x)).toEqual([9, 9.75]);
+    expect(createKeyframeAtTime(timeline.keyframes, 10).characters.map(character => character.position.x)).toEqual([100, 10]);
+  });
+
   describe('createEditableTimeline()', () => {
     it('creates a minimal timeline', () => {
       const timeline = createEditableTimeline([], [], 1234);
