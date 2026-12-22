@@ -1,6 +1,7 @@
 /* This file draws the timeline overlay in canvas coordinates.
    If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
+import { hatchRect } from "@/common/drawing/hatchUtil";
 import { DISPLAY_SLIDER_TIME } from "@/developer/config";
 import { COLOR_BLACK, COLOR_SPEECH_BUBBLE_FILL } from "@/game/drawing/drawColorConstants";
 import { drawPlayPauseGlyph } from "@/game/effects/playPauseEffectUtil";
@@ -27,6 +28,9 @@ const SPEECH_BORDER_CHR = .002;
 const SPEECH_CORNER_RADIUS_CHR = .01;
 const BASE_FILL = '#ffffff80';
 const GROOVE_COLOR = '#3a2518';
+const SCENE_HATCH_STYLE = {
+  lineStyles:[{ angle:Math.PI / 4, spacing:.008, lineWeightStart:.0007, lineWeightEnd:.0007, color:GROOVE_COLOR }]
+};
 
 type FindEncounterHead = (characterId:string, skinId:string) => ImageBitmap|null;
 type SliderTimeline = Pick<Timeline, 'startTime'|'endTime'|'fadeMarkerTimes'>;
@@ -219,24 +223,14 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, { 
 
   context.fillStyle = GROOVE_COLOR;
   context.fill(endDots);
+  for (let markerI = 0; markerI < fadeMarkerTimes.length; markerI += 2) {
+    const left = timeToX(fadeMarkerTimes[markerI]);
+    const right = timeToX(fadeMarkerTimes[markerI + 1] ?? endTime);
+    hatchRect({ x:left, y:baseTop, width:right - left, height:baseHeight }, SCENE_HATCH_STYLE, context);
+  }
   _drawMarkers(context, markers, timeToX, centerY, grooveStroke, unit, startTime, endTime);
   _drawEncounterPortraits(context, layout.encounters, timeToX, findEncounterHead,
     centerY + grooveStroke / 2, baseTop + baseHeight, unit);
-
-  if (fadeMarkerTimes.length) {
-    const fadeMarkers = new Path2D();
-    for (const markerTime of fadeMarkerTimes) {
-      const markerX = timeToX(markerTime);
-      fadeMarkers.moveTo(markerX, baseTop);
-      fadeMarkers.lineTo(markerX, baseTop + baseHeight);
-    }
-    context.save();
-    context.strokeStyle = GROOVE_COLOR;
-    context.lineWidth = .002 * unit;
-    context.setLineDash([.006 * unit, .004 * unit]);
-    context.stroke(fadeMarkers);
-    context.restore();
-  }
 
   context.save();
   context.translate(thumbX, centerY);

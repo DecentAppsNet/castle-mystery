@@ -6,7 +6,7 @@ This README will be minimal and developer focused for the time being.
 
 Potentially useful code that was deleted, but can be resurrected from past Git commits.
 
-- `a685b1722ca1123d864f5e82a27657e16153f102`: Rectangle-clipped, layered hatch drawing with configurable angles, spacing, tapered line widths, and colors.
+- `624d005f9968306203559ac090e8773c2281c888`: Oblique-projection cuboid (brick) rendering with painter order.
 
 ## Licensing
 
