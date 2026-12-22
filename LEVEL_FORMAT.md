@@ -697,6 +697,14 @@ Use `set background "Filename.png"` or `set background to "Filename.png"`. The q
 
 This global activity does not change the implied character or advance time. It is allowed only while the scene is fully black, including an opening blackout. At a shared timestamp, it must appear before a fade in in source order.
 
+Example combining a teleport and background change:
+* `0:15:03 fade out with "Later that evening"`
+* `: John teleports to Study`
+* `: set background to "nightSky.png"`
+* `: fade in`
+
+The teleport and background change both happen when the fade out ends. The fade in starts at that same time, after both changes, so the first visible frame shows the new scene.
+
 Each referenced image is preloaded with the level, even if another change at the same timestamp supersedes it. The background changes at the activity's timestamp and holds until the next change. Seeking earlier restores the background for that time, including the General background (or black if none is set) before the first change.
 
 ### Show
