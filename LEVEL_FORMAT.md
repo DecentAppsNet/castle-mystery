@@ -1,19 +1,10 @@
+# Preamble for Agents - Will Be Deleted Later
+
+For agents editing this file - there is an anti-pattern of adding technical specification to this file that is really hard to get you to stop doing. This is a file meant to give instruction to level authors, who should be assumed to be non-technical people that don't care about the inner workings of the game. Think of this as a "How To" document for people that want to write level files. And consider that being exhaustive in describing the implications of different commands is actually discouraging to readers. So be concise. Don't worry about specifying things that are easily observable by the author - for example, that a "fade out" command will be depicted in the time slider as a hatched area. The author can simply observe that - it's nothing that is needed for authoring.
+
 # Overview
 
-The level format is still changing as we build the engine, but enough things have settled that it makes sense to document the format. Both for someone authoring a level or an AI writing code.
-
-The level file has these sections:
-* general - top-level section for settings applicable to the level.
-* map - describes the coarse room layout of the level as a tile grid, plus a legend mapping map letters to room names.
-* rooms - gives per-room details such as room-local grids, exits, character placement, and item placement.
-* characters - declares characters and their descriptive metadata, including which items they begin with.
-* items - declares items and their display metadata.
-* itinerary - authors time-based character activities such as movement, speech, thoughts, item interactions, and door changes.
-* conclusions - declares the conclusion prompts and answers used by the mystery-solving UI.
-
-## Intended Audience for this Guide
-
-This guide is for level authors and doesn't assume technical knowledge.
+Use this guide to write a level file: lay out the rooms, place people and objects, script what happens, and write the questions the player will solve.
 
 # "General" Section
 
@@ -26,15 +17,9 @@ The `general` section contains top-level name/value settings for the level.
 * `startTime` (optional) - the earliest time that the level uses when describing when events occur. Default: derived from `time` or the itinerary when possible, otherwise `0:00`.
 * `time` (optional) - the time shown on the slider when the player first begins the level. Default: `startTime`.
 * `endTime` (optional) - the latest time that the level uses when describing when events occur. Default: derived from the itinerary when possible, otherwise the resolved `startTime`.
-* `groundFloorRoom` (optional) - identifies which room should define the level's ground-floor Y baseline. Accepts either room id or room title text. Default: the bottom edge of the full room bounds.
+* `groundFloorRoom` (optional) - name the room that should sit at ground level. By default, the bottom of the map is ground level.
+* `background` (optional) - the starting background image, for example `daySky.png`. Put the image in `public/assets/backgrounds/` and use just its filename.
 * `winSynopsis` (optional) - the text shown when the player completes the level. Default: `You completed the level.`
-
-In practice, an author can think of these three fields as answering three questions:
-* When does my story start? Use `startTime`.
-* Where should the player begin on the slider? Use `time`.
-* When does my story end? Use `endTime`.
-
-`groundFloorRoom` is mainly useful for multi-level maps where vertical room placement matters. If provided, it must match an existing room (by id or title), otherwise level loading fails.
 
 If a level crosses midnight, write the times with 24+ hours. For example, `startTime=19:30` and `endTime=31:00` means the level starts in the evening and ends the next morning.
 
@@ -99,32 +84,13 @@ Each room subsection can contain:
 * `exits` (optional) - rooms directly connected to this one, separated by `|`. Default: no exits.
 * `obscured` (optional) - whether the room begins hidden from the player. Default: `false`.
 
-In the room grid:
-* the fenced grid always has exactly 3 rows: back row, middle row, and front row
-* the row count is fixed at 3, and the column count depends on the room width from the `map` section
-* each map tile of room width contributes 4 columns to the room grid, so a 1-tile-wide room uses 4 columns, a 2-tile-wide room uses 8 columns, and so on
-* `.` means empty walkable space
-* `#` is ignored and behaves like empty walkable space
-* any other letter must appear in the room legend
+Write three rows, from back to front, with four columns for each map tile across the room. Use `.` for empty space (`#` also counts as empty). Define every other letter in the room legend.
 
-The 3 rows are interpreted like this:
-* back row - the furthest row from the player
-* middle row - the middle depth row
-* front row - the closest row to the player
-
-For authored placement, the column chooses horizontal position. The row chooses front-to-back depth. Characters and items do not use the row as a literal walking `y` target inside the room.
-
-In the room legend:
-* a known character name places that character in the room
-* a known item name places that item in the room
-* multiple known item names separated by `|` stack those items on one tile
-* a stacked entry may end with one known character name, such as `Chair|Cushion|Hero`, which will result in the character being stacked on top of the items visually.
-* a stacked entry may include at most one character, and if present it must be the final `|`-separated entry
-* any other legend entry is an error
+A legend entry names a character or item. To stack items in one spot, separate them with `|`. You can put one character at the end of the stack, as in `Chair|Cushion|Hero`.
 
 Example for a 1-tile-wide room:
 
-```md
+````md
 ## Guard Room
 
 ```
@@ -135,51 +101,15 @@ K...
 
 * G=Guard
 * K=Purple Key
-```
-
-In that example:
-* the first line is the back row
-* the second line is the middle row
-* the third line is the front row
-* `Guard` begins in the middle row
-* `Purple Key` begins in the front row
+````
 
 ## Door Modifiers
 
 In `exits`, a plain room name such as `Kitchen` creates an open doorway.
 
-Adding modifiers in parentheses changes what kind of connection it is:
-* `closed` or `open` creates a door
-* `locked`, `unlocked`, `lockable`, or `unlockable` creates a lockable door
-* `lockable with Item Name` or `unlockable with Item Name` creates a lockable door that requires that item to operate from this side
+Use `Study (open)` or `Study (closed)` to add a door. Use `locked` or `unlocked` for a door with a lock, and add `lockable` (or `unlockable`) on each side where characters may operate it. For example, `Study (locked, lockable with Iron Key)` starts locked and requires the character to carry `Iron Key` to operate it from this side. Define the key in `items`.
 
-The supported modifiers are:
-* `open` - the door starts open
-* `closed` - the door starts closed
-* `locked` - the lockable door starts locked
-* `unlocked` - the lockable door starts unlocked
-* `lockable` - the door can be locked or unlocked from this side
-* `unlockable` - also marks the door as lockable from this side (interchangable with "lockable")
-* `lockable with Item Name` - the door can be locked or unlocked from this side, but only by a character currently carrying the named item
-* `unlockable with Item Name` - same as `lockable with Item Name`; `unlockable` and `lockable` are interchangeable here too
-
-Modifiers from both sides are merged. That lets you control whether a lockable door can be operated from one side or both:
-* put `lockable` or `unlockable` on one side only to make it operable from that side only
-* put `lockable` or `unlockable` on both sides to make it operable from both sides
-* add `with Item Name` on a side to require that item when operating the door from that side
-
-The item named in `lockable with ...` or `unlockable with ...` must match an item defined in the `items` section. It can be written using either the item id form or the item title.
-
-Examples:
-* `Study` means an open doorway
-* `Study (closed)` means a non-lockable closed door
-* `Study (lockable, locked)` means a lockable door that starts locked and can be operated from this side
-* `Study (lockable with Iron Key, locked)` means a lockable door that starts locked and requires `Iron Key` to operate from this side
-* `Bedroom (locked, unlockable)` on one side and `Bedroom (locked)` on the other means the same locked door, operable from only the first side
-* `Bedroom (locked, unlockable with Iron Key)` on one side and `Bedroom (locked)` on the other means the same locked door, operable only from the first side and only with `Iron Key`
-* `Bedroom (lockable, locked)` on one side and `Bedroom (locked, unlockable)` on the other means a locked door operable from both sides
-
-If both sides mention the same connection, they should describe the same door. Conflicting states such as `locked, open` cause a load error.
+If you list the same door in both rooms, give it the same starting state on both sides.
 
 ## Example
 
@@ -263,29 +193,19 @@ Characters support two configurations: the existing vector body with optional he
 
 The five remaining properties are `torsoHeadConnection`, `torsoFarArmConnection`, `torsoNearArmConnection`, `torsoLeftLegConnection`, and `torsoRightLegConnection`. Each connection locates the corresponding child pivot within the torso image.
 
-Image values must be filenames only, such as `duchessTest_farArm.png`, without directories, URLs, query strings, or fragments. Place the files in `public/assets/bodies/`; stored runtime URLs use `/assets/bodies/`. The old arm names are not aliases. See the complete [Duchess example](public/levels/characters.md) and the [Krita exporter](kritaPlugin/README.md).
+See the [Duchess example](public/levels/characters.md) for a complete body, or use the [Krita exporter](kritaPlugin/README.md). Put artwork in `public/assets/bodies/` and write filenames without paths. Prepare the parts in a standing, right-facing pose, with the far arm behind the torso.
 
-Dimensions use `width,height`; pivots and connections use `x,y`. Every pair must contain exactly two nonempty finite numbers. Dimensions must be strictly positive. Coordinates may be negative or outside the image rectangle. Origins are image top-left corners; positive X is rightward and positive Y is downward. For example, `* farArmDimensions=193,158` and `* torsoFarArmConnection=360,149`.
+Write dimensions as positive `width,height` pairs. Write pivots and connections as `x,y` pairs measured from the top left of the relevant image, rightward and downward. Use `nearHandConnection` or `farHandConnection` to adjust where a held item sits, measuring from the top left of that arm image, for example `* nearHandConnection=63,176`.
 
-Optional `nearHandConnection` and `farHandConnection` properties locate held-item attachment points relative to the top-left of the corresponding arm source image, not its pivot. For example, `* nearHandConnection=63,176` and `* farHandConnection=40,165`. These are not part of the 23 required raster properties. Each omitted property independently uses `[arm.width * 0.75, arm.height]` in source pixels. A supplied value must contain exactly two finite numbers; blank values and empty coordinates are errors for complete raster anatomy. Zero, negative, and out-of-image coordinates are allowed. The connections scale with anatomy but do not affect its measured height. Vector bodies, including those with raster heads or incomplete raster geometry, ignore both properties and retain their fixed code-defined hand points.
-
-If any required property is missing or blank, the entire body uses the unchanged default vector geometry, with only the optional base head artwork applied. Partial numeric geometry is ignored, including malformed pairs; partial limb images are not used. Supplied nonblank image filenames are still validated. A complete set with malformed numeric geometry fails level loading rather than falling back. Omitting the base head image also selects the default-body configuration.
-
-Author every image and coordinate in the standing, right-facing rest pose. The loader assembles the full image rectangles, including transparent padding, and applies one uniform scale to their union's height. The current target is `DEFAULT_BODY_HEIGHT = MAP_TILE_SIZE * 0.4` in game units. Dimensions, pivots, connections, and hand points all use that same scale; there is no independent part/axis scaling or alpha-bound measurement. Other poses are not height-clamped.
-
-Left-facing reflects the whole raster pose without exchanging arm assets: the far arm stays behind the torso and the near arm stays in front. Leg names remain anatomical. Gameplay hand ownership stays character-relative: right-facing maps the far arm to the left hand and the near arm to the right hand; left-facing reverses that mapping. Raster hand anchors use the optional authored connections or their per-arm defaults described above. The vector fallback retains its existing attachments and hand behavior.
-
-For both raster and vector bodies, the center of the held item's visible bounds attaches to the hand, excluding transparent padding. Artwork follows arm rotation, posture, facing reflection, and current-frame animation; original bitmap width still determines 256-pixel column sizing, while visible bounds determine aspect ratio. Before/after-body layering is preserved. Emission bubbles sit above the transformed visible image bounds. Hand takes/drops meet the room image center at handoff; gives retain the recipient's body-center target. Visible bounds are calculated once at image load. No per-item translation/rotation properties or fixed/inherited rotation modes are provided.
-
-Raster heads paint and measure against their exact part rectangle. Vector-body heads retain aspect-preserving, width-driven fitting; without artwork they retain the circular head. A configured body or skin image that cannot be fetched or decoded causes a useful application loading error naming the failed URL, even for an unused skin. Omitted artwork is not a load failure. Optional punch masks and unrelated assets keep their existing failure policies.
+For a custom head on the standard body, supply only `headImage`. An incomplete set of body parts also uses the standard body.
 
 ## Initial Appearance
 
 Define custom skins with level-three headings inside a character subsection. A skin may override `headImage` and `description`; omitted skin values fall back to the character's base values.
 
-Skin head images use the same filename-only body bucket. They replace only the head artwork, retaining the base dimensions, pivot, and connections. Full-raster skins stretch into the base head rectangle, so different image proportions can distort or misalign. Skins cannot define body geometry or replace other parts. An initial skin does not supply a missing base `headImage` for full-raster completeness.
+Put skin images in the same folder as the base head. For a full illustrated body, match the proportions of the base head image.
 
-`appearsAs` references the skin heading name, ignoring case and surrounding whitespace, not a complete skin ID. Omission or explicit `appearsAs=default` selects the base appearance. `default` is reserved and cannot be a custom skin heading. Empty, unknown, complete-ID, or other-character-only references fail loading with an authoring error located at the `appearsAs` line.
+Set `appearsAs` to a skin heading under that character. Omit it or use `appearsAs=default` to start with the base appearance. Don't name a custom skin `default`.
 
 ```md
 ## Sam
@@ -340,24 +260,9 @@ This section defines the item, but it does not place the item anywhere. Item pla
 
 ## Numbered Instances
 
-Define an item once, such as `## Chair`, then refer to `Chair #1` and `Chair #2` wherever item references are supported: room legends (including `|`-separated stacks), character `items`, `leftHand`, and `rightHand` values, and itinerary item subjects or targets. Each complete ID names one concrete object. `Chair`, `Chair #1`, and `Chair #2` are three distinct objects; repeating `Chair #1` refers to that same object, not another copy.
+Define `## Chair` once, then use `Chair #1` and `Chair #2` to place two matching chairs. Use one space before `#` and one number at the end. Use the same numbered name in the itinerary to refer to that chair later. Give each separate object its own name or number rather than placing the same object twice.
 
-The automatic numbered form has these rules:
-* The suffix is one separating space, `#`, and one or more ASCII digits at the end of the name, such as `Chair #20`.
-* Zero and leading zeros are allowed and preserved: `Chair #0`, `Chair #01`, and `Chair #1` name different objects.
-* Numbers do not need to be consecutive and have no numeric limit. Referencing `Chair #20` does not create `Chair #1` through `Chair #19`.
-* Existing name matching ignores case and surrounding whitespace. No new whitespace normalization is added; do not insert extra spaces before `#`.
-* Only one suffix can be generated, and its base must be explicitly defined. `Chair #2 #3` is not generated from either `Chair` or an explicit `Chair #2` definition.
-
-Imports are combined before item references are resolved. An exact definition for the complete ID always wins, even for names outside the automatic form. Otherwise, a numbered reference inherits all authored properties from its unsuffixed definition: title, description, image, image scale, visibility, draw offsets, and stack offsets. Placement remains independent. With `## Chair` and no `title`, every generated chair is displayed as `Chair`; with `title=Wooden Seat`, every generated chair is displayed as `Wooden Seat`, without the numbered suffix.
-
-An explicitly authored `## Chair #2` is a complete replacement definition, not a partial property override on `Chair`. Its own normal defaults apply: without `title`, it displays as `Chair #2`, and omitted properties do not inherit from `Chair`.
-
-Generating a definition does not place an object. Place it in a room or give it to a character normally. Existing activity availability rules still apply; for example, an unplaced item cannot be a pointing target, while a `becomes` replacement target may begin unplaced. Numbered references do not generate characters or rooms, and numbered names inside speech or descriptions remain ordinary text.
-
-Each numbered object retains its own discovery identity and counts separately under the usual discovery rules, even when several objects share a displayed title. An unused base definition does not become discoverable merely because it supplied numbered instances.
-
-An item ID may have only one initial room placement. Reusing the same ID across rooms, in multiple cells of one room, or more than once in a stack is a loading error identifying both placements. Use distinct numbered IDs for separate objects. Repeated itinerary references and later take/drop/give transfers remain valid; inventory and hand ownership rules are unchanged. Repeating a room's map tile to make a larger room is also still valid.
+Numbered copies use the base item's properties and display title. To give `Chair #2` its own properties, write `## Chair #2` and define it in full; it won't inherit omitted settings from `Chair`.
 
 ## Example
 
@@ -417,27 +322,7 @@ There are two kinds of timestamps:
 
 Relative timestamps are useful when you want one action to wait for the previous one without calculating the exact time yourself.
 
-Absolute-timestamp lines do not have to be written in time order. The loader reorders them correctly by time when the level loads.
-
-This is useful when you want to group together a set of activities that happen at the same moment but involve different characters. In practice, that often makes the itinerary easier to read and edit.
-
-## File Order And Time Order
-
-Absolute timestamps are reordered by time when the level loads, so these two lines can appear in either order in the file:
-* `0:00:10 Butler says "Someone was here."`
-* `0:00:20 Lady Marlowe @ Study`
-
-Relative `:` timestamps are different. They follow the immediately previous authored activity in the file, even if that previous line belongs to a different character.
-
-That means file order is still important when you use `:`. A common pattern is to group a short multi-character exchange together in the file and use `:` to make each line follow the one above it.
-
-Implied characters also follow file order. For example:
-* `0:00:03 Steve @ Bakery`
-* `0:00:05 faces right`
-* `0:00:07 says "Boy, does it smell delicious in here!"`
-* `0:00:06 Baker faces left`
-
-In that example, the `:05` and `:07` lines both still refer to Steve, because Steve was the most recently referenced character earlier in the file at those lines. The later `Baker` line does not retroactively change the earlier implied character.
+You can write absolute timestamps out of order. An omitted name and a relative `:` still follow the order of lines in the file. A `:` can follow another character's activity, which is useful when writing a conversation.
 
 ## Activities
 
@@ -478,11 +363,7 @@ The character is busy while walking, and a following relative activity begins wh
 
 ### @
 
-`@ Room` is the legacy room-positioning activity. You can also target a floor waypoint by percentage with `@ Room (50%)`.
-
-`@ (50%)` (without a room name) means "move within the current room" to the closest floor waypoint near that horizontal percentage.
-
-`Room (50%)` means: look at the room's floor waypoints, ignore any that are currently claimed by other characters if possible, and choose the one whose `x` position is closest to 50% of the room width. Any whole number from `0` through `100` is allowed.
+Use `@ Room` or `@ Room (50%)` to specify where a character should be. Use a whole percentage from `0` to `100` to choose a spot across the room. Omit the room to use the current room, as in `@ (50%)`.
 
 Examples:
 * `0:15:03 John @ Library`
@@ -490,9 +371,7 @@ Examples:
 * `0:15:03 John @ Library (50%)`
 * `0:15:03 John @ Library (100%)`
 
-Unlike `goes`, an absolute `@` timestamp means when the character must arrive. The loader back-plans movement so the character reaches the destination by that time. This temporary distinction remains while existing `@` uses are migrated under a later plan.
-
-With a relative timestamp `:`, `@` movement starts as soon as the previous authored activity has finished.
+With `goes`, an absolute timestamp is when the character starts walking. With `@`, it's when they should arrive. A relative `:` starts either activity after the preceding line finishes.
 
 ### Says
 
@@ -520,11 +399,7 @@ Examples:
 * `0:15:03 John emits "Help!" loudly`
 * `: emits "Ahem"`
 
-An explicit item subject is the source of the emission; `loudly` does not change it to the implied character. Without an explicit subject, the source is the implied character resolved by the usual itinerary rules.
-
-At the emission's start time, a character source must be visible and placed in a room. An item source must be visible and either on a room floor or held in a character's hand. Inventory and unplaced items are not valid sources. Invalid sources produce a level-loading error and no emission.
-
-When its source is currently presented, an emission bubble appears attached above that character, floor item, or held item. Otherwise, a loud emission appears near the top center of the active room. Its tip indicates the source room's approximate cardinal or diagonal direction; an obscured source in the active room has no tip. A non-loud emission without an attached source appears only when the source is audible through an open exit to an adjacent room.
+The source must be visible and in a room when the sound starts. An item can emit from the floor or from a character's hand, but not from inventory.
 
 ### Text Animations
 
@@ -630,25 +505,9 @@ Examples:
 
 `at` and `to` are optional. The usual omitted-character and relative-timestamp rules apply.
 
-Choose a direction: `left`, `right`, `up`, `down`, `upleft`, `upright`, `downleft`, or `downright`. These mean directions on the room view, regardless of which way the character faces. Diagonals are halfway between their neighboring directions. These words, along with `points`, `quickly`, and `slowly`, cannot be character or item IDs.
+Choose `left`, `right`, `up`, `down`, `upleft`, `upright`, `downleft`, or `downright`. Or name a visible person or object in the same room when the gesture starts. An object in inventory can't be a target. Don't use the direction or speed words as character or item names.
 
-Alternatively, name a visible character or item in the same room when the gesture starts:
-* A character target aims toward their head.
-* An item in the room aims toward its center, including draw offsets and stacking.
-* An item held in someone's hand aims toward the holder's body center, not the item itself.
-* Items in inventory cannot be targeted. Unavailable targets and targets exactly at the pointing shoulder are reported as level errors.
-
-The character aims at where the target is when pointing starts. They do not follow later movement. Aiming ignores front-to-back depth and does not compensate for bent arms or the apparent angle of custom artwork.
-
-| Speed | Raising | Holding | Lowering | Total |
-| --- | --- | --- | --- | --- |
-| `quickly` | 0.1 s | 0.3 s | 0.1 s | 0.5 s |
-| Omitted | 0.2 s | 0.6 s | 0.2 s | 1 s |
-| `slowly` | 0.4 s | 1.2 s | 0.4 s | 2 s |
-
-The pointing character is busy for the entire gesture, including lowering their arm. A following `:` activity starts after that. The target character or item remains free for other activities.
-
-A pointing character may already be holding an item. That item remains centered on its hand and follows the animated arm's movement and orientation. This is separate from pointing at somebody else's held item.
+Pointing takes 1 second by default, 0.5 seconds with `quickly`, or 2 seconds with `slowly`. The pointing character is busy until the gesture ends.
 
 ### Waits
 
@@ -669,19 +528,13 @@ Examples:
 * `0:15:03 fade out slowly with "Later that evening"`
 * `: fade in quickly`
 
-A fade lasts 0.5 seconds by default, 2 seconds with `slowly`, or 0.2 seconds with `quickly`. A following `:` activity starts after the fade ends. Fades count toward the timeline end but do not reserve a character or change the implied character for later lines.
+A fade lasts 0.5 seconds by default, 2 seconds with `slowly`, or 0.2 seconds with `quickly`. Use `:` on the next line to wait for the fade to finish. Other activities can continue during a fade, and the fade doesn't change which character an omitted name refers to.
 
-Fades are checked in timeline order, using source order for activities at the same timestamp. If the first fade is `in`, the scene starts black; otherwise it starts visible. A fade out requires a visible scene, and a fade in requires a black scene. Fades cannot overlap, but one may start exactly when another ends. Other activities continue normally during fades, and a final fade out may be left unpaired.
-
-An opening fade in holds its intertitle from the start of the timeline. A fade out sets its intertitle at its start, or clears it if no text is supplied. The title stays through the black interval and into the next fade in unless that fade supplies a replacement. A fade in clears the title when it ends. A final unpaired fade out holds black and its title through the timeline end.
-
-The fade covers the entire scene, including the background. The intertitle is centered and fades with the scene. World popovers and pointer interactions are unavailable while any part of the fade is visible; playback, the time slider, and the book remain available.
-
-The time slider marks each scene change with a dashed line halfway from the start of the fade out to the end of the fade in. An opening fade uses the timeline start in place of the fade out; an unpaired closing fade uses the timeline end in place of the fade in. These markers are the same for every character.
+Start with `fade in` to open on black, or end with `fade out` to close on black. Don't overlap fades. Use `with "Text"` to add a title. A title added on fade-out carries into the next fade-in unless you supply a new one.
 
 ### Teleports
 
-Write `[CharacterId] teleports [to] [RoomId] [(HorizontalTarget%)]` after the timestamp. Destinations use the same room and horizontal target rules as `goes`, but the character arrives instantly and no route is required. A horizontal target without a room uses the character's current room.
+Use `teleports` with the same destinations as `goes` to move a character instantly, even to a room with no connecting door. Teleport only while the scene is fully black and the character isn't busy.
 
 Example:
 * `0:15:03 fade out`
@@ -689,13 +542,11 @@ Example:
 * `: faces left`
 * `: fade in`
 
-A teleport is allowed only while the scene is fully black, including an opening blackout. At the same timestamp, it must appear before a fade in in source order. It takes no time, so the next `:` activity starts at the arrival time. The character cannot teleport in the middle of another activity that makes them busy.
+Put the teleport before any `fade in` at the same time.
 
 ### Set Background
 
-Use `set background "Filename.png"` or `set background to "Filename.png"`. The quoted value is a filename, not a path or URL, and follows the same filename rules as the initial `background` in General.
-
-This global activity does not change the implied character or advance time. It is allowed only while the scene is fully black, including an opening blackout. At a shared timestamp, it must appear before a fade in in source order.
+Write `set background "Filename.png"` or `set background to "Filename.png"`, without a character name. Use a quoted filename without a path. Change the background only while the scene is fully black, before any `fade in` at the same time.
 
 Example combining a teleport and background change:
 * `0:15:03 fade out with "Later that evening"`
@@ -703,9 +554,7 @@ Example combining a teleport and background change:
 * `: set background to "nightSky.png"`
 * `: fade in`
 
-The teleport and background change both happen when the fade out ends. The fade in starts at that same time, after both changes, so the first visible frame shows the new scene.
-
-Each referenced image is preloaded with the level, even if another change at the same timestamp supersedes it. The background changes at the activity's timestamp and holds until the next change. Seeking earlier restores the background for that time, including the General background (or black if none is set) before the first change.
+Neither the teleport nor the background change takes time. To set the starting background, use `background=daySky.png` in General.
 
 ### Show
 
@@ -800,9 +649,7 @@ Inside a `conclusion=` line, you can also use:
 * `(imageFileName.png)` for an image
 * `---` for a visual separator between parts
 
-Image references are authored as filenames, not paths. The engine resolves them against the supported asset folders at load time.
-
-This is most useful for identity-style conclusions.
+Use filenames without paths.
 
 ## Secret Identities
 
