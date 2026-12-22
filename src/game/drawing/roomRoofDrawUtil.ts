@@ -2,21 +2,15 @@
   If this module grows beyond 500 lines of code, read the "Refactoring Large Modules" section in CONTRIBUTING.md before making changes. */
 
 import { COLOR_DARK_GRAY } from "./drawColorConstants";
-import { gameToCanvasPosition } from "./drawUtil";
-import { calcPanelOffset } from "./roomPanelProjectionUtil";
+import { projectRoomPointWithDepth } from "./roomPanelProjectionUtil";
 import { calcRoofPeakHeight, findRoofTiles, ROOF_APEX_Z } from "../roomRoofUtil";
 import Room from "../types/Room";
 import ScalingFactors from "../types/ScalingFactors";
 
 const COLOR_ROOF_LEFT_FILL = "#9f8569";
 const COLOR_ROOF_FRONT_FILL = "#b59a7a";
+const COLOR_ROOF_RIGHT_FILL = "#a98e70";
 const ROOF_INNER_LINE_WIDTH_RATIO = 0.5;
-
-function _projectRoomPointWithDepth(x:number, y:number, z:number, scalingFactors:ScalingFactors):[number, number] {
-  const [canvasX, canvasY] = gameToCanvasPosition(x, y, scalingFactors);
-  const [offsetX, offsetY] = calcPanelOffset(scalingFactors);
-  return [canvasX + offsetX * z, canvasY + offsetY * z];
-}
 
 function _drawRoofFace(points:Array<[number, number]>, fillStyle:string, context:CanvasRenderingContext2D) {
   context.fillStyle = fillStyle;
@@ -42,18 +36,22 @@ function _drawRoofTile(leftX:number, topY:number, width:number, scalingFactors:S
   const rightX = leftX + width;
   const midX = leftX + width / 2;
   const peakY = topY - calcRoofPeakHeight(width);
-  const apex = _projectRoomPointWithDepth(midX, peakY, ROOF_APEX_Z, scalingFactors);
-  const backLeft = _projectRoomPointWithDepth(leftX, topY, 0, scalingFactors);
-  const frontLeft = _projectRoomPointWithDepth(leftX, topY, 1, scalingFactors);
-  const frontRight = _projectRoomPointWithDepth(rightX, topY, 1, scalingFactors);
+  const apex = projectRoomPointWithDepth(midX, peakY, ROOF_APEX_Z, scalingFactors);
+  const backLeft = projectRoomPointWithDepth(leftX, topY, 0, scalingFactors);
+  const frontLeft = projectRoomPointWithDepth(leftX, topY, 1, scalingFactors);
+  const frontRight = projectRoomPointWithDepth(rightX, topY, 1, scalingFactors);
+  const backRight = projectRoomPointWithDepth(rightX, topY, 0, scalingFactors);
 
   _drawRoofFace([backLeft, apex, frontLeft], COLOR_ROOF_LEFT_FILL, context);
   _drawRoofFace([frontLeft, apex, frontRight], COLOR_ROOF_FRONT_FILL, context);
+  _drawRoofFace([apex, backRight, frontRight], COLOR_ROOF_RIGHT_FILL, context);
 
   _strokeRoofEdge(backLeft, apex, scalingFactors.roomLineWidth, context);
   _strokeRoofEdge(backLeft, frontLeft, scalingFactors.roomLineWidth, context);
   _strokeRoofEdge(frontLeft, apex, scalingFactors.roomLineWidth * ROOF_INNER_LINE_WIDTH_RATIO, context);
-  _strokeRoofEdge(apex, frontRight, scalingFactors.roomLineWidth, context);
+  _strokeRoofEdge(apex, frontRight, scalingFactors.roomLineWidth * ROOF_INNER_LINE_WIDTH_RATIO, context);
+  _strokeRoofEdge(apex, backRight, scalingFactors.roomLineWidth, context);
+  _strokeRoofEdge(backRight, frontRight, scalingFactors.roomLineWidth, context);
   _strokeRoofEdge(frontLeft, frontRight, scalingFactors.roomLineWidth, context);
 }
 
