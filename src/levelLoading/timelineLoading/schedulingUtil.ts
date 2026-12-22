@@ -20,6 +20,7 @@ import { scheduleKneelsActivity } from "../activityLoading/activitySchedulers/kn
 import { scheduleLaysActivity } from "../activityLoading/activitySchedulers/laysScheduler";
 import { scheduleLocksActivity } from "../activityLoading/activitySchedulers/locksScheduler";
 import { scheduleSaysActivity } from "../activityLoading/activitySchedulers/saysScheduler";
+import { scheduleSetBackgroundActivity } from "../activityLoading/activitySchedulers/setBackgroundScheduler";
 import { scheduleShowActivity } from "../activityLoading/activitySchedulers/showScheduler";
 import { scheduleSitsActivity } from "../activityLoading/activitySchedulers/sitsScheduler";
 import { scheduleStandsActivity } from "../activityLoading/activitySchedulers/standsScheduler";
@@ -59,6 +60,7 @@ const VERB_TO_ACTIVITY_SCHEDULER:Readonly<{[verb:string]:ActivityScheduler}> = {
   'locks': scheduleLocksActivity,
   'points': schedulePointsActivity,
   'says': scheduleSaysActivity,
+  'set': scheduleSetBackgroundActivity,
   'show': scheduleShowActivity,
   'sits': scheduleSitsActivity,
   'stands': scheduleStandsActivity,

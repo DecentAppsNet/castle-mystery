@@ -17,6 +17,7 @@ import { createKneelsParseFormat } from "./activitySchedulers/kneelsScheduler";
 import { createLaysParseFormat } from "./activitySchedulers/laysScheduler";
 import { createLocksParseFormat } from "./activitySchedulers/locksScheduler";
 import { createSaysParseFormat } from "./activitySchedulers/saysScheduler";
+import { createSetBackgroundParseFormat } from "./activitySchedulers/setBackgroundScheduler";
 import { createShowParseFormat } from "./activitySchedulers/showScheduler";
 import { createSitsParseFormat } from "./activitySchedulers/sitsScheduler";
 import { createStandsParseFormat } from "./activitySchedulers/standsScheduler";
@@ -127,6 +128,7 @@ export function createActivityParsingRules(characterIds:string[], roomIds:string
     pf['locks'] = createLocksParseFormat();
     pf['points'] = createPointsParseFormat();
     pf['says'] = createSaysParseFormat();
+    pf['set'] = createSetBackgroundParseFormat();
     pf['show'] = createShowParseFormat();
     pf['sits'] = createSitsParseFormat();
     pf['stands'] = createStandsParseFormat();

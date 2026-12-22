@@ -12,7 +12,7 @@ import LevelFileSection from "../types/LevelFileSection";
 
 function _isNoCharacterActivity(activity:Activity):boolean {
   // Item show/hide still assert a character ID; item emits uses it to select an effect track.
-  return activity.verb === 'fade' || activity.verb === 'becomes';
+  return activity.verb === 'fade' || activity.verb === 'becomes' || activity.verb === 'set';
 }
 
 // activities param must be in authored order.

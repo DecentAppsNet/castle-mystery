@@ -691,6 +691,14 @@ Example:
 
 A teleport is allowed only while the scene is fully black, including an opening blackout. At the same timestamp, it must appear before a fade in in source order. It takes no time, so the next `:` activity starts at the arrival time. The character cannot teleport in the middle of another activity that makes them busy.
 
+### Set Background
+
+Use `set background "Filename.png"` or `set background to "Filename.png"`. The quoted value is a filename, not a path or URL, and follows the same filename rules as the initial `background` in General.
+
+This global activity does not change the implied character or advance time. It is allowed only while the scene is fully black, including an opening blackout. At a shared timestamp, it must appear before a fade in in source order.
+
+The loader currently validates the activity, but the renderer still uses the initial background.
+
 ### Show
 
 `show Character|Item` makes a character or item visible at that time.

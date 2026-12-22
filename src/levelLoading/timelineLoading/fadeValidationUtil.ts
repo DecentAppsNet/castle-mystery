@@ -16,7 +16,7 @@ type SceneState = 'visible'|'black'|FadeTransition;
 
 /** Derives and validates load-only transitions in resolved time and source order. */
 export function collectFadeTransitions(activities:readonly Activity[], errors:ErrorCollector):readonly FadeTransition[]|null {
-  const orderedSceneActivities = activities.filter(activity => activity.verb === 'fade' || activity.verb === 'teleports')
+  const orderedSceneActivities = activities.filter(({ verb }) => verb === 'fade' || verb === 'teleports' || verb === 'set')
     .sort((left, right) => left.startTime! - right.startTime! || left.lineI - right.lineI);
   const firstFade = orderedSceneActivities.find(activity => activity.verb === 'fade');
   let state:SceneState = firstFade?.parts.direction === 'in' ? 'black' : 'visible';
@@ -29,9 +29,10 @@ export function collectFadeTransitions(activities:readonly Activity[], errors:Er
       state = state.direction === 'out' ? 'black' : 'visible';
     }
     // At a shared timestamp, source order decides whether fade-in has already started.
-    if (activity.verb === 'teleports') {
+    if (activity.verb !== 'fade') {
       if (state !== 'black') {
-        errors.addAtLine("Can't teleport unless the scene is fully black.", activity.lineI);
+        const operation = activity.verb === 'teleports' ? 'teleport' : 'set background';
+        errors.addAtLine(`Can't ${operation} unless the scene is fully black.`, activity.lineI);
         return null;
       }
       continue;

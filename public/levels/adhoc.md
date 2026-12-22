@@ -53,6 +53,7 @@ AB
 # itinerary
 
 11:00:00 Gualtiero says, "I may pass out!"
-: fade out with "What happened?"
+: fade out
 : Gualtiero teleports to Room
+: set background to "nightSky.png"
 : fade in

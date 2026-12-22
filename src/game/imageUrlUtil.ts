@@ -15,8 +15,8 @@ export function isCandidateUrls(assetUrl:string|CandidateUrls):assetUrl is Candi
   return Array.isArray(assetUrl);
 }
 
-export function getBackgroundImageAssetUrl(backgroundImageFilename:string):string {
-  validateFilename(backgroundImageFilename, 'general background');
+export function getBackgroundImageAssetUrl(backgroundImageFilename:string, fieldName = 'general background'):string {
+  validateFilename(backgroundImageFilename, fieldName);
   return `${BACKGROUND_IMAGE_ASSET_BASE_URL}${backgroundImageFilename}`;
 }
 
