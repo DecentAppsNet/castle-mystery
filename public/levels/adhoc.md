@@ -54,5 +54,5 @@ AB
 
 11:00:00 Gualtiero says, "I may pass out!"
 : fade out with "What happened?"
-: Gualtiero lays
+: Gualtiero teleports to Room
 : fade in

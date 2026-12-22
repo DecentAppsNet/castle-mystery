@@ -15,7 +15,19 @@ import { ErrorCollector } from "@/levelLoading/errorCollection";
 import EditableTimeline from "@/levelLoading/timelineLoading/types/EditableTimeline";
 import { findRoom, findRoomAtPosition } from "@/game/roomUtil";
 import { createKeyframeAtTime } from "@/game/timeline";
+import { createParseFormat, makeIdentifier, makeLiteral, makeNumber, makeSequence, makeVerb } from "../../parseFormatUtil";
+import ParseFormat from "../../types/ParseFormat";
 import { findBestIncludedFloorWaypointToPosition, findNearestFloorWaypointToPosition, findWaypointsForRoom, isExitWaypoint, isWaypointOnMiddleRow } from "@/levelLoading/activityLoading/waypointFindingUtil";
+
+export function createRoomMovementParseFormat(verb:'goes'|'teleports'):ParseFormat {
+  const characterId = makeIdentifier('characterId', 'CharacterId', true);
+  const to = makeLiteral('to', true);
+  const roomId = makeIdentifier('roomId', 'RoomId', true);
+  const horizontalTarget = makeSequence([
+    makeLiteral('('), makeNumber('horizontalTarget'), makeLiteral('%'), makeLiteral(')')
+  ], true);
+  return createParseFormat(makeSequence([characterId, makeVerb(verb), to, roomId, horizontalTarget]));
+}
 
 function _findClaimedWaypoints(waypoints:Waypoint[], snapshot:TimelineKeyframe,
     ignoredCharacterI:number|null):Waypoint[] {

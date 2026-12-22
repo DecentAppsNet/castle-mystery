@@ -16,16 +16,25 @@ type SceneState = 'visible'|'black'|FadeTransition;
 
 /** Derives and validates load-only transitions in resolved time and source order. */
 export function collectFadeTransitions(activities:readonly Activity[], errors:ErrorCollector):readonly FadeTransition[]|null {
-  const orderedFades = activities.filter(activity => activity.verb === 'fade')
+  const orderedSceneActivities = activities.filter(activity => activity.verb === 'fade' || activity.verb === 'teleports')
     .sort((left, right) => left.startTime! - right.startTime! || left.lineI - right.lineI);
-  let state:SceneState = orderedFades[0]?.parts.direction === 'in' ? 'black' : 'visible';
+  const firstFade = orderedSceneActivities.find(activity => activity.verb === 'fade');
+  let state:SceneState = firstFade?.parts.direction === 'in' ? 'black' : 'visible';
   const transitions:FadeTransition[] = [];
 
-  for (const activity of orderedFades) {
+  for (const activity of orderedSceneActivities) {
     const { startTime, endTime } = activity;
     assertNonNullable(startTime);
     if (typeof state !== 'string' && state.endTime <= startTime) {
       state = state.direction === 'out' ? 'black' : 'visible';
+    }
+    // At a shared timestamp, source order decides whether fade-in has already started.
+    if (activity.verb === 'teleports') {
+      if (state !== 'black') {
+        errors.addAtLine("Can't teleport unless the scene is fully black.", activity.lineI);
+        return null;
+      }
+      continue;
     }
     const { direction, intertitle } = activity.parts;
     assert(direction === 'in' || direction === 'out');

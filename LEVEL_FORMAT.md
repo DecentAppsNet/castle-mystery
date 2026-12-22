@@ -679,6 +679,18 @@ The fade covers the entire scene, including the background. The intertitle is ce
 
 The time slider marks each scene change with a dashed line halfway from the start of the fade out to the end of the fade in. An opening fade uses the timeline start in place of the fade out; an unpaired closing fade uses the timeline end in place of the fade in. These markers are the same for every character.
 
+### Teleports
+
+Write `[CharacterId] teleports [to] [RoomId] [(HorizontalTarget%)]` after the timestamp. Destinations use the same room and horizontal target rules as `goes`, but the character arrives instantly and no route is required. A horizontal target without a room uses the character's current room.
+
+Example:
+* `0:15:03 fade out`
+* `: John teleports to Study (80%)`
+* `: faces left`
+* `: fade in`
+
+A teleport is allowed only while the scene is fully black, including an opening blackout. At the same timestamp, it must appear before a fade in in source order. It takes no time, so the next `:` activity starts at the arrival time. The character cannot teleport in the middle of another activity that makes them busy.
+
 ### Show
 
 `show Character|Item` makes a character or item visible at that time.

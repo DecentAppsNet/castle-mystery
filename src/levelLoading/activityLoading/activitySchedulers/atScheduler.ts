@@ -36,14 +36,15 @@ type MovementOrigin = {
 
 type ValidMovementOrigin = Exclude<MovementOrigin, { invalidAtActivity:Activity }>;
 
-function _findLatestSameCharacterGoesOrAtActivityBeforeAssertion(assertion:Activity,
-    activities:readonly Activity[]):Activity|null {
+function _findLatestPlacementActivityBeforeAssertion(assertion:Activity,
+  activities:readonly Activity[], includeTeleports = false):Activity|null {
   const { characterId } = assertion.parts as PartsShape;
   let latestActivity:Activity|null = null;
 
   // "Before" means an earlier resolved time, then earlier source order when times match.
   for(const candidateActivity of activities) {
-    if (candidateActivity.verb !== '@' && candidateActivity.verb !== 'goes') continue;
+    const { verb } = candidateActivity;
+    if (verb !== '@' && verb !== 'goes' && !(includeTeleports && verb === 'teleports')) continue;
     if (candidateActivity.parts.characterId !== characterId) continue;
     assertNonNullable(candidateActivity.startTime);
     const isBeforeAssertion = candidateActivity.startTime < assertion.startTime!
@@ -74,7 +75,7 @@ function _findOriginForMovementToRoom(level:Level, waypointContext:WaypointGener
 
   // Find activity that indicates the previous room the character was instructed to
   // be in according to the itinerary.
-  const originActivity = _findLatestSameCharacterGoesOrAtActivityBeforeAssertion(assertion, activities);
+  const originActivity = _findLatestPlacementActivityBeforeAssertion(assertion, activities);
 
   // If there is no origin activity, it just means character will be starting from their first placed position in the level.
   const originSnapshot = originActivity === null
@@ -121,6 +122,14 @@ function _createPlacementCorrectionGuidance(level:Level, waypointContext:Waypoin
   if ('invalidAtActivity' in movementOrigin) {
     const timestamp = formatMsecsAsTimestamp(movementOrigin.invalidAtActivity.startTime!);
     return `The previous @ activity at ${timestamp} is invalid, so no recommended correction has been made.`;
+  }
+
+  // A teleport changes the suggested fix, not the waypoint used to match the @ target.
+  const previousPlacement = _findLatestPlacementActivityBeforeAssertion(assertion, activities, true);
+  if (previousPlacement?.verb === 'teleports') {
+    assertNonNullable(previousPlacement.startTime);
+    const timestamp = formatMsecsAsTimestamp(previousPlacement.startTime);
+    return `The previous teleport at ${timestamp} could be changed to specify a matching destination.`;
   }
   const { originRoom, originPosition } = movementOrigin;
 

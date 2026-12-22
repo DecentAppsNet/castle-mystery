@@ -7,22 +7,14 @@ import Level from "@/levelLoading/types/Level";
 import { ErrorCollector } from "@/levelLoading/errorCollection";
 import EditableTimeline from "@/levelLoading/timelineLoading/types/EditableTimeline";
 import WaypointGenerationContext from "@/levelLoading/types/WaypointGenerationContext";
-import { createParseFormat, makeIdentifier, makeLiteral, makeNumber, makeSequence, makeVerb } from "../parseFormatUtil";
 import Activity from "../types/Activity";
 import ParseFormat from "../types/ParseFormat";
 import { scheduleCharacterMovementToRoom } from "../movementPlanningUtil";
-import { resolveRoomMovementDestination } from "./util/roomMovementDestinationUtil";
+import { createRoomMovementParseFormat, resolveRoomMovementDestination } from "./util/roomMovementDestinationUtil";
 
 /** Creates the accepted syntax for start-time room movement activities. */
 export function createGoesParseFormat():ParseFormat {
-  const characterId = makeIdentifier('characterId', 'CharacterId', true);
-  const goes = makeVerb('goes');
-  const to = makeLiteral('to', true);
-  const roomId = makeIdentifier('roomId', 'RoomId', true);
-  const horizontalTarget = makeSequence([
-    makeLiteral('('), makeNumber('horizontalTarget'), makeLiteral('%'), makeLiteral(')')
-  ], true);
-  return createParseFormat(makeSequence([characterId, goes, to, roomId, horizontalTarget]));
+  return createRoomMovementParseFormat('goes');
 }
 
 /** Schedules start-time room-directed movement into an editable timeline. */

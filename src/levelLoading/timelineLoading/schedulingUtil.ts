@@ -24,6 +24,7 @@ import { scheduleShowActivity } from "../activityLoading/activitySchedulers/show
 import { scheduleSitsActivity } from "../activityLoading/activitySchedulers/sitsScheduler";
 import { scheduleStandsActivity } from "../activityLoading/activitySchedulers/standsScheduler";
 import { scheduleTakesActivity } from "../activityLoading/activitySchedulers/takesScheduler";
+import { scheduleTeleportsActivity } from "../activityLoading/activitySchedulers/teleportsScheduler";
 import { scheduleUnlocksActivity } from "../activityLoading/activitySchedulers/unlocksScheduler";
 import { scheduleWaitsActivity } from "../activityLoading/activitySchedulers/waitsScheduler";
 import Activity from "../activityLoading/types/Activity";
@@ -61,6 +62,7 @@ const VERB_TO_ACTIVITY_SCHEDULER:Readonly<{[verb:string]:ActivityScheduler}> = {
   'show': scheduleShowActivity,
   'sits': scheduleSitsActivity,
   'stands': scheduleStandsActivity,
+  'teleports': scheduleTeleportsActivity,
   'thinks': scheduleThinksActivity,
   'unlocks': scheduleUnlocksActivity,
   'waits': scheduleWaitsActivity
