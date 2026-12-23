@@ -24,6 +24,7 @@ const TEXT_PAD_Y = .006;
 const TAB_COLUMN_WIDTH_PERCENT = 25;
 const ILLUMINATION_WIDTH_PERCENT_OF_PAGE_HEIGHT = 20;
 const ILLUMINATION_HEIGHT_PERCENT_OF_PAGE_HEIGHT = 20;
+const PAGE_PERCENT_EPSILON = 1e-10;
 
 const colorNameToHex:Record<ColorName, string> = {
   'black': '#392b20',
@@ -110,28 +111,39 @@ class PageWriter {
     return this._pageRect.width * (1 - this._cursorPoint[0] / 100);
   }
 
-  private _writeWord(word:string, isUnderlined:boolean = false) {
-    if (word === '') return;
-    const width = this._context.measureText(word).width;
+  private _lineFits(bottomYPercent:number):boolean {
+    return this._cursorPoint[1] + this.getLineHeight() <= bottomYPercent + PAGE_PERCENT_EPSILON;
+  }
+
+  private _writeWord(word:string, isUnderlined:boolean, bottomYPercent:number, uppercase:boolean):number {
+    if (word === '' || !this._lineFits(bottomYPercent)) return 0;
+    const displayWord = uppercase ? word.toLocaleUpperCase() : word;
+    const width = this._context.measureText(displayWord).width;
     if (this._cursorPoint[0] > this._getLineStartXPercent() && width > this._getRemainingWidth()) this.addLineBreak();
+    if (!this._lineFits(bottomYPercent)) return 0;
     if (width <= this._getRemainingWidth()) {
-      this._writeChunk(word, isUnderlined);
-      return;
+      this._writeChunk(displayWord, isUnderlined);
+      return word.length;
     }
 
-    // Break oversized words within each line's available width beside the obstacle.
+    // Break oversized words beside obstacles, tracking source length separately from rendered casing.
     let chunk = '';
+    let consumed = 0;
     for (const character of word) {
-      if (chunk !== '' && this._context.measureText(chunk + character).width > this._getRemainingWidth()) {
+      const displayCharacter = uppercase ? character.toLocaleUpperCase() : character;
+      if (chunk !== '' && this._context.measureText(chunk + displayCharacter).width > this._getRemainingWidth()) {
         this._writeChunk(chunk, isUnderlined);
         this.addLineBreak();
         chunk = '';
       }
-      while (chunk === '' && this._textFlowObstacleEnd &&
-          this._context.measureText(character).width > this._getRemainingWidth()) this.addLineBreak();
-      chunk += character;
+      while (chunk === '' && this._textFlowObstacleEnd && this._lineFits(bottomYPercent) &&
+          this._context.measureText(displayCharacter).width > this._getRemainingWidth()) this.addLineBreak();
+      if (!this._lineFits(bottomYPercent)) return consumed;
+      chunk += displayCharacter;
+      consumed += character.length;
     }
     this._writeChunk(chunk, isUnderlined);
+    return consumed;
   }
 
   private _placeTextFlowObstacle(width:number, height:number):Rect {
@@ -181,30 +193,20 @@ class PageWriter {
     return Math.min(nextTabColumn * TAB_COLUMN_WIDTH_PERCENT, 100);
   }
 
-  // Draws text at current X,Y position of cursor with word-wrapping. One or more calls can be made to append portions of text.
-  // Advances cursor to next position for outputting more text continuing from the last character of this text.
-  // Detached text draws without wrapping, line breaks, or cursor advancement.
-  addText(text:string, colorName:ColorName = 'black', isUnderlined:boolean = false, inline:boolean = true) {
-    this._context.save();
-    this._context.fillStyle = colorNameToHex[colorName];
-    this._context.font = `${this._getTextFontSizePixels()}px im-fell-english, serif`;
-    this._context.textAlign = 'left';
-    this._context.textBaseline = 'top';
-
-    if (!inline) {
-      this._writeChunk(text, isUnderlined, false);
-      this._context.restore();
-      return;
-    }
-
+  private _writeInlineText(text:string, isUnderlined:boolean, bottomYPercent:number, uppercase:boolean):string {
     // Measure complete words before placing them, keeping whitespace and explicit line breaks.
     let word = '';
+    let offset = 0;
     for (const character of text) {
+      offset += character.length;
       if (character !== ' ' && character !== '\t' && character !== '\n' && character !== '\r') {
         word += character;
         continue;
       }
-      this._writeWord(word, isUnderlined);
+      const consumed = this._writeWord(word, isUnderlined, bottomYPercent, uppercase);
+      if (consumed < word.length || !this._lineFits(bottomYPercent)) {
+        return text.slice(offset - character.length - word.length + consumed);
+      }
       word = '';
       if (character === '\n') {
         this.addLineBreak();
@@ -219,8 +221,27 @@ class PageWriter {
         }
       }
     }
-    this._writeWord(word, isUnderlined);
+    const consumed = this._writeWord(word, isUnderlined, bottomYPercent, uppercase);
+    return text.slice(text.length - word.length + consumed);
+  }
+
+  private _addText(text:string, colorName:ColorName, isUnderlined:boolean, inline:boolean,
+    bottomYPercent:number, uppercase:boolean = false):string {
+    this._context.save();
+    this._context.fillStyle = colorNameToHex[colorName];
+    this._context.font = `${this._getTextFontSizePixels()}px im-fell-english, serif`;
+    this._context.textAlign = 'left';
+    this._context.textBaseline = 'top';
+    if (!inline) this._writeChunk(text, isUnderlined, false);
+    const remainder = inline ? this._writeInlineText(text, isUnderlined, bottomYPercent, uppercase) : '';
     this._context.restore();
+    return remainder;
+  }
+
+  // Appends inline text until the bottom bound and returns the unconsumed source suffix. Detached text ignores the bound and cursor stays put.
+  addText(text:string, colorName:ColorName = 'black', isUnderlined:boolean = false, inline:boolean = true,
+    bottomYPercent:number = Infinity):string {
+    return this._addText(text, colorName, isUnderlined, inline, bottomYPercent);
   }
 
   addTallyMarks(count:number, colorName:ColorName = 'red', pageNo:number) {
@@ -264,13 +285,18 @@ class PageWriter {
     return { x, y, width, height:lineHeight, metrics };
   }
 
-  addIlluminatedText(text:string, colorName:ColorName = 'black') {
-    if (!text.length) return;
+  addIlluminatedText(text:string, colorName:ColorName = 'black', bottomYPercent:number = Infinity):string {
+    if (!text.length) return '';
+    const startsNewLine = this._cursorPoint[0] > this._getLineStartXPercent();
+    const startY = Math.max(this._cursorPoint[1] + (startsNewLine ? this.getLineHeight() : 0),
+      this._textFlowObstacleEnd?.[1] ?? 0);
+    const openingHeight = Math.max(this.getLineHeight(), ILLUMINATION_HEIGHT_PERCENT_OF_PAGE_HEIGHT);
+    if (startY + openingHeight > bottomYPercent + PAGE_PERCENT_EPSILON) return text;
     const { firstLetter, firstWord, theRest } = getIlluminatedTextSections(text);
     this.addIllumination(firstLetter);
     this._cursorPoint = [this._cursorPoint[0] - 2, this._cursorPoint[1]]; // Nudge first word slightly to left to visually connect it to illumination.
-    this.addText(firstWord, 'red');
-    this.addText(theRest, colorName);
+    const remainingWord = this._addText(firstWord, 'red', false, true, bottomYPercent, true);
+    return remainingWord ? remainingWord + theRest : this.addText(theRest, colorName, false, true, bottomYPercent);
   }
 
   // Advances cursor to start of next line, based on current font height. If already at the start of an empty line, this will

@@ -42,7 +42,7 @@ export function getIlluminatedTextSections(text:string):{firstLetter:string, fir
   if (text.length === 1) return { firstLetter, firstWord, theRest };
   let endOfFirstWordI = text.indexOf(' ');
   if (endOfFirstWordI === -1) endOfFirstWordI = text.length;
-  firstWord = text.substring(1, endOfFirstWordI).toLocaleUpperCase();
+  firstWord = text.substring(1, endOfFirstWordI);
   if (endOfFirstWordI !== text.length) theRest = text.substring(endOfFirstWordI);
   return { firstLetter, firstWord, theRest };
 }

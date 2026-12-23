@@ -17,12 +17,12 @@ describe('pageWriterUtil', () => {
     it('isolates a single letter', () => {
       expect(getIlluminatedTextSections('a')).toEqual({ firstLetter:'a', firstWord:'', theRest:'' });
     });
-    it('uppercases the remainder of a word without following text', () => {
-      expect(getIlluminatedTextSections('castle')).toEqual({ firstLetter:'c', firstWord:'ASTLE', theRest:'' });
+    it('preserves the original casing of the first word', () => {
+      expect(getIlluminatedTextSections('castle')).toEqual({ firstLetter:'c', firstWord:'astle', theRest:'' });
     });
     it('preserves whitespace and casing after the first word', () => {
       expect(getIlluminatedTextSections('castle  Mystery')).toEqual({
-        firstLetter:'c', firstWord:'ASTLE', theRest:'  Mystery'
+        firstLetter:'c', firstWord:'astle', theRest:'  Mystery'
       });
     });
   });
