@@ -31,14 +31,43 @@ function _decodeBlank(page:SavedBookPage|undefined, chapterNo:number):BookPage|n
   return { kind:'blank', chapterNo, headingText:page.headingText };
 }
 
+function _decodeSupplementalGroups(savedPages:readonly SavedBookPage[], pages:BookPage[]):number|null {
+  let pageI = pages.length;
+  while (pageI < savedPages.length) {
+    // Both supplemental and playable chapters can start with a chapter-zero blank.
+    const opener = savedPages[pageI + 1];
+    if (opener?.kind !== 'chapterStart' || opener.chapterNo !== 0 || opener.levelUrl !== null) break;
+    const openingBlank = _decodeBlank(savedPages[pageI], 0);
+    if (!openingBlank) return null;
+    pages.push(openingBlank, { kind:'chapterStart', chapterNo:0, levelUrl:null, headingText:opener.headingText,
+      title:opener.title, description:opener.description });
+    pageI += 2;
+
+    // Keep saved text divisions and consume odd-page padding before looking for another opener.
+    let prose = savedPages[pageI];
+    while (prose?.kind === 'prose') {
+      if (prose.chapterNo !== 0) return null;
+      pages.push({ kind:'prose', chapterNo:0, headingText:prose.headingText, proseText:prose.proseText });
+      prose = savedPages[++pageI];
+    }
+    if (pageI % 2 !== 0) {
+      const padding = _decodeBlank(savedPages[pageI++], 0);
+      if (!padding) return null;
+      pages.push(padding);
+    }
+  }
+  return pageI;
+}
+
 export function decodeBookPages(savedPages:readonly SavedBookPage[]):BookPage[]|null {
   const coverBlank = _decodeBlank(savedPages[0], 0);
   const cover = savedPages[1];
   if (!coverBlank || cover?.kind !== 'bookStart' || cover.chapterNo !== 0) return null;
   const pages:BookPage[] = [coverBlank, { kind:'bookStart', chapterNo:0, headingText:cover.headingText,
     title:cover.title, subtitle:cover.subtitle, author:cover.author }];
+  let pageI = _decodeSupplementalGroups(savedPages, pages);
+  if (pageI === null) return null;
   const chapterUrls = new Set<string>();
-  let pageI = 2;
 
   for (let chapterNo = 1; pageI < savedPages.length; chapterNo++) {
     const openingBlank = _decodeBlank(savedPages[pageI++], chapterNo - 1);
