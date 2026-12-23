@@ -53,6 +53,12 @@ describe('bookSaveCodec', () => {
     expect(decodeBookSaveState({ ...bookSnapshot, pageNo:0 })).toBeNull();
   });
 
+  it('rejects a null URL on a numbered chapter opener', () => {
+    const pages = bookSnapshot.pages.map(page => page.kind === 'chapterStart' && page.chapterNo === 1
+      ? { ...page, levelUrl:null } : page);
+    expect(decodeBookSaveState({ ...bookSnapshot, pages })).toBeNull();
+  });
+
   it('rejects a note with no owner page', () => {
     const pieceStack = [...bookSnapshot.pieceStack];
     pieceStack[0] = { ...pieceStack[0], pageI:bookSnapshot.pages.length };

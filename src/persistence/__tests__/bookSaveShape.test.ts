@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import BookSaveState, { isValidBookSaveState } from '../types/BookSaveState';
+import { isValidSavedBookPage } from '../types/SavedBookPage';
 import { isValidSavedBookPiece } from '../types/SavedBookPiece';
 import { isValidSavedClozePart } from '../types/SavedClozePart';
 import fixtureText from './fixtures/bookSaveState.json?raw';
@@ -25,6 +26,20 @@ describe('book save shape', () => {
 
   it('requires variant-specific page fields', () => {
     expect(isValidBookSaveState({ ...save, pages:[{ ...save.pages[1], subtitle:undefined }] })).toBe(false);
+  });
+
+  it('accepts a null chapter opener URL but rejects missing and non-string URLs', () => {
+    const opener = { kind:'chapterStart', chapterNo:0, headingText:'', title:'Foreword', description:'' };
+    expect(isValidSavedBookPage({ ...opener, levelUrl:null })).toBe(true);
+    expect(isValidSavedBookPage(opener)).toBe(false);
+    expect(isValidSavedBookPage({ ...opener, levelUrl:42 })).toBe(false);
+  });
+
+  it('requires string prose text', () => {
+    const page = { kind:'prose', chapterNo:0, headingText:'Foreword' };
+    expect(isValidSavedBookPage({ ...page, proseText:'*Literal*' })).toBe(true);
+    expect(isValidSavedBookPage(page)).toBe(false);
+    expect(isValidSavedBookPage({ ...page, proseText:null })).toBe(false);
   });
 
   it('allows extra fields without interpreting cross-record references', () => {

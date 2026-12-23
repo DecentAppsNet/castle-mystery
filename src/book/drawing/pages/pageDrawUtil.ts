@@ -74,6 +74,10 @@ export function drawPage(page:BookPage, metaTime:number, pageNo:number, targetRe
   switch(page.kind) {
     case 'bookStart': drawBookStartPage(page, pageWriter); break;
     case 'chapterStart': drawChapterStartPage(page, pageWriter); break;
+    case 'prose':
+      pageWriter.setFontSize('m');
+      pageWriter.addText(page.proseText);
+      break;
     case 'conclusion': 
       if (_isLockedConclusionPage(page)) {
         drawLockedConclusionPage(metaTime, innerPageRect, isLeftPageNo(pageNo), pageWriter, context);

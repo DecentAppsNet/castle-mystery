@@ -16,6 +16,7 @@ function _encodePage(page:BookPage):SavedBookPage {
     case 'tally': return { ...base, kind };
     case 'bookStart': return { ...base, kind, title:page.title, subtitle:page.subtitle, author:page.author };
     case 'chapterStart': return { ...base, kind, levelUrl:page.levelUrl, title:page.title, description:page.description };
+    case 'prose': return { ...base, kind, proseText:page.proseText };
     case 'conclusion': return { ...base, kind, levelUrl:page.levelUrl, conclusion:encodeBookConclusion(page.conclusion) };
     case 'chapterEnd': return { ...base, kind, levelUrl:page.levelUrl, winSynopsis:page.winSynopsis };
   }
@@ -44,7 +45,7 @@ export function decodeBookPages(savedPages:readonly SavedBookPage[]):BookPage[]|
     const start = savedPages[pageI++];
     if (!openingBlank || start?.kind !== 'chapterStart' || start.chapterNo !== chapterNo) return null;
     const { levelUrl } = start;
-    if (chapterUrls.has(levelUrl)) return null;
+    if (levelUrl === null || chapterUrls.has(levelUrl)) return null;
     chapterUrls.add(levelUrl);
     pages.push(openingBlank, { kind:'chapterStart', chapterNo, levelUrl, headingText:start.headingText,
       title:start.title, description:start.description });

@@ -7,13 +7,15 @@ import PageWriter from "./PageWriter";
 import { toNumeral } from "@/common/romanNumeralUtil";
 
 export function drawChapterStartPage(page:ChapterStartPage, pw:PageWriter) {
-  const aboveDividerTextHeight = pw.getLineHeight('l') + pw.getTextLineHeight(page.title, 'l');
+  const hasChapterNumber = page.chapterNo !== 0;
+  const chapterNumberHeight = hasChapterNumber ? pw.getLineHeight('l') : 0;
+  const aboveDividerTextHeight = chapterNumberHeight + pw.getTextLineHeight(page.title, 'l');
   const dividerHeight = pw.getLineHeight('m');
 
   pw.jump(0, 50 - aboveDividerTextHeight - (dividerHeight / 2));
 
   pw.setFontSize('l');
-  pw.addTextLine(`Chapter ${toNumeral(page.chapterNo)}`);
+  if (hasChapterNumber) pw.addTextLine(`Chapter ${toNumeral(page.chapterNo)}`);
   pw.addTextLine(page.title);
   pw.setFontSize('m');
   pw.addDivider('rule');

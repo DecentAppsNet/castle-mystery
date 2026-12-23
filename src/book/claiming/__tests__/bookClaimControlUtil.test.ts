@@ -66,6 +66,17 @@ describe('bookClaimControlUtil', () => {
     expect(controls.controls.find(control => control.id === 'visitChapter')?.isVisible).toBe(false);
   });
 
+  it('offers no visit action on a supplemental opener', () => {
+    const { bookState, controls } = _createFixture();
+    bookState.pages = [
+      { kind:'blank', chapterNo:0, headingText:'' },
+      { kind:'chapterStart', chapterNo:0, levelUrl:null, headingText:'', title:'Foreword', description:'' }
+    ];
+    bookState.levelUrls = ['first.md'];
+    updateBookClaimControls(bookState, 'first.md');
+    expect(controls.controls.some(control => control.id === 'visitChapter' && control.isVisible)).toBe(false);
+  });
+
   it('shows exactly four controls when visitChapter and nextChapter are both available in single-page view', () => {
     const { bookState, controls } = _createFixture(true, 2);
     bookState.pages[1] = { kind:'chapterEnd', chapterNo:2, levelUrl:'second.md', headingText:'', winSynopsis:'', conclusions:[] };
