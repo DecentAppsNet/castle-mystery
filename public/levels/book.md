@@ -17,7 +17,7 @@
 
 ## Foreword
 
-It falls to me, as translator of the original manuscript of *Frederick and the Freemasons*, to offer certain elucidations upon this work. I must explain how I, a Prometheus of the present age, brought the fire of the Holy Roman Emperor's life to you, an indolent creature unwilling to learn Medieval Latin. If I appear condescending, it is because I am. I shall answer those very questions which your ignorance is most likely to furnish, though I would prefer better questions from proper scholars of Frederick II.
+It falls to me, as translator of the original manuscript, to offer certain elucidations upon this work. I must explain how I, a Prometheus of the present age, brought the fire of the Holy Roman Emperor's life to you, an indolent creature unwilling to learn Medieval Latin. If I appear condescending, it is because I am. I shall answer those very questions which your ignorance is most likely to furnish, though I would prefer better questions from proper scholars of Frederick II.
 
 Did Frederick speak or write in English? 
 

@@ -7,12 +7,15 @@ import { generateAnswerSetIdToPieceStyleNoMap } from './answerSetPieceStyleUtil'
 import Level from "@/levelLoading/types/Level";
 import ConclusionPage from "./types/ConclusionPage";
 import BookPage from "./types/BookPage";
+import ChapterStartPage from './types/ChapterStartPage';
+import ProsePage from './types/ProsePage';
 import Conclusion from "@/conclusions/types/Conclusion";
 import { updatePieceStackForConclusionPages } from './pieces';
 import { parseSections, parseUniqueNameValueLines } from '@/common/markdownUtil';
 import { baseUrl, urlToFilename } from '@/common/urlUtil';
 import { convertStraightQuotesToDirectional } from '@/common/quoteUtil';
 import { createClozePartLayoutTweaksForConclusion } from "./drawing/clozePartLayoutTweaks";
+import { drawPage } from './drawing/pages/pageDrawUtil';
 import { resolveSupplementalBookContent } from './supplementalBookContentUtil';
 
 const pendingChapterAdds = new WeakMap<BookState, Map<string, Promise<boolean>>>();
@@ -48,6 +51,27 @@ function _addChapterEndPages(level:Level, levelUrl:string, chapterNo:number, pag
 function _addBookStartPages(title:string, subtitle:string|null, author:string, pages:BookPage[]) {
   pages.push({ kind:'blank', headingText:'', chapterNo:0 });
   pages.push({ kind:'bookStart', headingText:'', title, subtitle, author, chapterNo:0 });
+}
+
+function _appendSupplementalGroup(title:string, text:string, pages:BookPage[]):void {
+  // Give every entry its own opening spread, even if it has no text.
+  const opener:ChapterStartPage = { kind:'chapterStart', chapterNo:0, headingText:'', levelUrl:null, title, description:text };
+  const openingOverflow = text ? drawPage(opener) : '';
+  pages.push({ kind:'blank', chapterNo:0, headingText:'' },
+    { ...opener, description:text.slice(0, text.length - openingOverflow.length) });
+
+  // Trim only at the boundary, after computing the fitted prefix from the exact suffix.
+  let remaining = openingOverflow.trimStart();
+  while (remaining) {
+    const prose:ProsePage = { kind:'prose', chapterNo:0, headingText:title, proseText:remaining };
+    const overflow = drawPage(prose);
+    const fittedLength = remaining.length - overflow.length;
+    if (fittedLength <= 0) throw new Error(`Could not fit supplemental book text for '${title}' on a continuation page.`);
+    pages.push({ ...prose, proseText:remaining.slice(0, fittedLength) });
+    remaining = overflow.trimStart();
+  }
+
+  if (pages.length % 2 !== 0) pages.push({ kind:'blank', chapterNo:0, headingText:title });
 }
 
 function _appendChapter(bookState:BookState, level:Level, levelUrl:string):true {
@@ -93,12 +117,13 @@ export function loadBookFromText(text:string):BookState {
   const general = parseUniqueNameValueLines(sections.general ?? '', 'book general', true);
   const title = general.title?.trim();
   if (!title) throw new Error('Book is missing general title.');
-  resolveSupplementalBookContent(sections.contents, general.beforeLevelsContent);
+  const beforeLevelsContent = resolveSupplementalBookContent(sections.contents, general.beforeLevelsContent);
   const bookState = createDefaultBookState();
   bookState.levelUrls = _parseLevelUrls(sections.levels ?? '');
   const subtitle = general.subtitle ? convertStraightQuotesToDirectional(general.subtitle) : null;
   const author = convertStraightQuotesToDirectional(general.author || 'Unknown Author');
   _addBookStartPages(convertStraightQuotesToDirectional(title), subtitle, author, bookState.pages);
+  for (const { title, text } of beforeLevelsContent) _appendSupplementalGroup(title, text, bookState.pages);
   return bookState;
 }
 

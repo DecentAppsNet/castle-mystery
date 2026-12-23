@@ -3,6 +3,7 @@ import bookText from './fixtures/book.md?raw';
 import bookResetText from './fixtures/book-save-reset.md?raw';
 import supplementalBookText from './fixtures/book-supplemental.md?raw';
 import { addLevelChapterToBook, loadAuthoredBookLevelUrls, loadBookFromText, loadBookFromUrl } from '../bookContentUtil';
+import { decodeBookSaveState, encodeBookSaveState } from '../codec';
 import { loadValidLevelForTest } from '@/levelLoading/__tests__/testLevelUtil';
 import levelText from '@/game/__tests__/fixtures/save-state.md?raw';
 import { pushLevelChanges } from '@/persistence/levelChangeQueue';
@@ -87,6 +88,31 @@ describe('bookContentUtil', () => {
   it('validates authored front-matter references when loading a book', () => {
     const text = supplementalBookText.replace('empty ENTRY |', 'unknown |');
     expect(() => loadBookFromText(text)).toThrow("Unknown book content reference 'unknown'");
+  });
+
+  it('loads repeated empty entries before the first playable chapter and preserves them on restore', async () => {
+    vi.stubGlobal('window', { location:{ pathname:'/' } });
+    const text = supplementalBookText.replace(' | "a FOREWORD"', '');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(text)));
+    const book = await loadBookFromUrl('/levels/book.md');
+
+    expect(book.pages.map(page => page.kind)).toEqual(['blank', 'bookStart', 'blank', 'chapterStart', 'blank', 'chapterStart']);
+    const openers = book.pages.filter(page => page.kind === 'chapterStart');
+    expect(openers).toHaveLength(2);
+    expect(openers[0]).toMatchObject({ chapterNo:0, levelUrl:null, title:'Empty Entry', description:'' });
+    expect(openers[1]).toEqual(openers[0]);
+
+    const level = loadValidLevelForTest(levelText);
+    await addLevelChapterToBook(book, level, book.levelUrls[0], reportStorageError);
+    expect(book.pageNo).toBe(openers.length * 2 + 3);
+    expect(book.pages[book.pageNo - 1]).toMatchObject({ kind:'blank', chapterNo:0, headingText:'' });
+    expect(book.pages[book.pageNo]).toMatchObject({ kind:'chapterStart', chapterNo:1, levelUrl:'/levels/chapter.md' });
+
+    const save = encodeBookSaveState(book);
+    const restored = decodeBookSaveState(save);
+    expect(restored).not.toBeNull();
+    expect(encodeBookSaveState(restored!)).toEqual(save);
+    expect(fetch).toHaveBeenCalledOnce();
   });
 
   it('fetches the book and resolves relative level URLs against its directory', async () => {
