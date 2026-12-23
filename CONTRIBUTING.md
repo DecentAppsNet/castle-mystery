@@ -1,26 +1,26 @@
 # Contributing
 
-## Development Setup
-
-1. Install dependencies with `npm install`.
-2. Start the dev server with `npm run dev`.
-3. Run tests with `npm test`.
+This file is for AI agents.
 
 # Refactoring
 
 ## File Summary Comments
 
 * Every eligible file should have a concise comment at the top that has the following:
-  * one-sentence description of scope of functionality the file includes
+  * one-sentence description of what kind of functionality the file should include. Use a grouping concept rather than just restating all the current functionality.
   * This statement `If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes.`
 * An "eligible" file is a Typescript file that is not: a test file, a .tsx file, a file inside a `types` folder, or a type-focused file whose primary purpose is declaring types, unions, or enum-like value sets.
 * In particular, files inside `types` folders and subfolders such as `src/game/types/`, `src/game/types/itineraryEvents/` are not eligible for file summary comments, even if they also include small helpers such as `duplicate*()` or `createDefault*()`.
 * Here is an example of a file summary comment:
 
 ```Javascript
-/* This file groups room-focused drawing helpers, including room shells, exits, and in-room contents. 
+/* This file groups room-focused drawing helpers. 
    If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 ```
+
+### Grouping Concept vs Functionality Restatement
+
+Provide a grouping concept or domain rather than restating what functionality currently exists within a file. This signals where new functionality is meant to be added. Suppose a file contains two exported functions for drawing a roof with thatches or shingles. A good grouping concept is "This file groups drawing helpers for rooves." rather than "This file groups drawing helpers for rooves with styles including thatches and shingles." In the former example, a design decision being made in the grouping concept that signals the file is also the right place for future roof styles, e.g. parapets.
 
 ## Type Definition Helpers
 
@@ -29,7 +29,7 @@
 
 ## Refactoring Large Files
 
-* AI agent instructions: If a file contains more than 500 lines of code, ask the user if they want to refactor that file. You don't need to interrupt a running task - just ask at the next graceful opportunity, e.g., at the end of completing a request.
+* If a file contains more than 500 lines of code, ask the user if they want to refactor that file. You don't need to interrupt a running task - just ask at the next graceful opportunity, e.g., at the end of completing a request.
 * When refactoring a large file, look for an optimal set of sub-files (refactored portions of original file in a new file) and propose to the user. 
   * A good sub-file will have a name that easily describes its scope, e.g. "levelIinteraryLoader". If it's difficult for a single file name to describe the scope, that's a sign that scope is not good for grouping.
   * A good sub-file will encapsulate functionality as private functions within the file, so that it becomes easier to think about the file in terms of its exported functions.
@@ -51,9 +51,23 @@
 
 # Testing
 
-Tests verify exported contracts through real code paths. There is no guidance distinction between "unit" and "integration" tests: a focused test may naturally grow to exercise multiple collaborating modules as implementation boundaries change.
+Distinguish between temporary and durable tests. Temporary tests can be used to validate the behavior of freshly-implemented code. Durable tests are meant to continuously validate against contracts over many scopes of work and, to some extent, document the intended behavior of functions.
 
-## Test Commands
+## Temporary Tests
+
+* Add under `/tempTests`.
+* You can write as many tests as you find useful for validation.
+* The tests may be tightly coupled to the implementation and use Vite's capabilities for spying.
+* The tests may aggressively mock functions and modules.
+* When the scope of work is complete:
+  * Review temporary tests to see if any are valuable to be converted to durable tests.
+  * Delete the temporary tests.
+
+## Durable Tests
+
+Durable tests verify exported contracts through real code paths. There is no guidance distinction between "unit" and "integration" tests: a focused test may naturally grow to exercise multiple collaborating modules as implementation boundaries change.
+
+### Commands
 
 * Use `npm run check:baseline` for baseline and final full-project validation. It runs build, all tests, and Knip sequentially, stopping on the first failure. It accepts no command-line arguments.
 * Use `npm test` for a human-readable full-suite run.
@@ -62,7 +76,7 @@ Tests verify exported contracts through real code paths. There is no guidance di
 
 Use command exit codes as the authoritative pass/fail result. `check:baseline` prints each npm invocation, its underlying command, and its result; full stdout/stderr is captured in `tempTests/last-build-output.txt`, `tempTests/last-test-all-output.txt`, and `tempTests/last-check-unused-output.txt`. Read those logs with workspace tools for failure diagnostics, test totals, or successful-run warnings. Logs are replaced each invocation; skipped checks are marked as not run, not passed.
 
-Guidelines:
+### Guidelines
 
 * Prefer not to mock. Only mock file I/O, network I/O, operating-system functions, or other behavior that is non-deterministic or leaves persistent side effects.
 * Do not add tests for drawing or rendering files. Their results are visual, contract-based tests are usually not practical, and implementation-coupled tests are low value.
@@ -76,43 +90,7 @@ Guidelines:
 * Inline one-line test setup instead of extracting it into a helper function. Use test helpers only when they replace multiple lines and materially improve readability.
 * Prefer separate, explicit test cases over parameterized tests such as `it.each()` or loops. Some repetition is acceptable when it improves readability and makes individual cases easier to debug.
 * Order tests from simpler and more fundamental behavior to more complex behavior.
-
-## Determinism
-
 * For tests that depend on random number generation, use `setSeed()` so results are repeatable.
-
-## Test Safety
-
-* Do not add filesystem access to tests. Tests should not read or write files directly.
-* Do not add shell commands or subprocess execution to tests.
-* Do not add network calls to tests.
-* AI agents and automated tools must follow the same rule: do not introduce filesystem, shell, subprocess, or network access into tests.
-* AI agents should not put generated code into shell execution requests. If temporary generated test code is needed during development, create a diagnostic test under `/tempTests` instead.
-* Diagnostic tests under `/tempTests` do not need to follow the usual unit-test placement and structure rules, but they must still follow the filesystem, shell, subprocess, and network safety rules above.
-* Diagnostic tests under `/tempTests` may not inherit the same TypeScript path-alias and raw-import setup as files under `src/`. Prefer relative imports there, and if a diagnostic needs `*.md?raw` imports, add or reference a local `.d.ts` declaration in `/tempTests` rather than assuming existing project declarations will be visible.
-* Delete diagnostic tests when they are no longer needed. If the same test keeps proving useful, replace it with a permanent test that follows the normal project test rules.
-* If a test needs authored fixture content, import the fixture as text instead of loading it from the filesystem at runtime.
-* Import complete authored documents from fixtures. Tests may make small, localized inline replacements to a base fixture when the replacement is the behavior under test.
-* Put substantial authored content, malformed document structures, and changes spanning multiple sections in dedicated fixtures.
-* If code under test would otherwise perform filesystem, shell, subprocess, or network I/O, mock that boundary rather than performing the real operation.
-
-## Shell Execution Safety
-
-* AI agents should not put generated source code (e.g., Python, JS, and other programming languages distinct from shell command syntaxes) into shell execution requests.
-* AI agents should not use flow control statements in shell execution requests. I don't want to be overly prescriptive here, but the gist is that shell execution requests should look like a series of programs to execute rather than programming logic.
-* AI agents should favor IDE-provided tools over shell execution requests, if there is no significant advantage to using one or the other.
-* AI agents should favor shell execution requests specifying NPM run scripts over bespoke commands, if there is no significant advantage to using one or the other.
-* For the build/test/unused-code baseline, use `npm run check:baseline` rather than chaining the individual commands. Do not add pass-through arguments, output filters, or shell wrappers to retrieve or shorten its output; read the project-local logs instead.
-* Do not modify `scripts/checkBaseline.ts` without discussing the change with the user first.
-* If a shell execution request with a bespoke command seems likely to be reused in the future, propose to the user the creation of an NPM run script to encapsulate the request. In this way, the user can review and approve the run script one time, and treat all future shell requests for that script as requiring less review.
-* If the constraints above are ambiguous or difficult to work with, discuss with the user to find a solution.
-
-## Code Coverage
-
-* Coverage should be improved with contract-based tests rather than tests written around implementation branches.
-* If uncovered code has no good contract-based path in expected use, treat that as a design smell and consider simplifying or refactoring the code.
-* If uncovered code only guards an expected condition that should always be true in normal use, prefer replacing it with an assertion.
-* Remove code that is not needed for expected use.
 
 ### Low-Test-Value Files
 
@@ -136,6 +114,30 @@ Guidelines:
 * If a file contains a mix of low-test-value code and other code, split it into separate files when practical so the low-test-value file can be ignored from coverage.
 * If splitting a mixed file is impractical, put the low-test-value code into a designated coverage-ignore section within the file.
 * If logic can be refactored out of a low-test-value file into a testable file without making the original file harder to understand, do that. The low-test-value file can then remain excluded from coverage, while the extracted logic should still be covered by tests.
+
+## Durable and Temporary Test Safety
+
+* Do not add filesystem access to tests. Tests should not read or write files directly.
+* Do not add shell commands or subprocess execution to tests.
+* Do not add network calls to tests.
+* AI agents and automated tools must follow the same rule: do not introduce filesystem, shell, subprocess, or network access into tests.
+* Temporary tests under `/tempTests` may not inherit the same TypeScript path-alias and raw-import setup as files under `src/`. Prefer relative imports there, and if a diagnostic needs `*.md?raw` imports, add or reference a local `.d.ts` declaration in `/tempTests` rather than assuming existing project declarations will be visible.
+* If a test needs authored fixture content, import the fixture as text instead of loading it from the filesystem at runtime.
+* Import complete authored documents from fixtures. Tests may make small, localized inline replacements to a base fixture when the replacement is the behavior under test.
+* Don't use files under `/public` as fixtures, as these are not designed to be coupled to tests.
+* Put substantial authored content, malformed document structures, and changes spanning multiple sections in dedicated fixtures.
+* If code under test would otherwise perform filesystem, shell, subprocess, or network I/O, mock that boundary rather than performing the real operation.
+
+# Shell Execution Safety
+
+* AI agents should not put generated source code (e.g., Python, JS, and other programming languages distinct from shell command syntaxes) into shell execution requests.
+* AI agents should not use flow control statements in shell execution requests. I don't want to be overly prescriptive here, but the gist is that shell execution requests should look like a series of programs to execute rather than programming logic.
+* AI agents should favor IDE-provided tools over shell execution requests, if there is no significant advantage to using one or the other.
+* AI agents should favor shell execution requests specifying NPM run scripts over bespoke commands, if there is no significant advantage to using one or the other.
+* For the build/test/unused-code baseline, use `npm run check:baseline` rather than chaining the individual commands. Do not add pass-through arguments, output filters, or shell wrappers to retrieve or shorten its output; read the project-local logs instead.
+* Do not modify `scripts/checkBaseline.ts` without discussing the change with the user first.
+* If a shell execution request with a bespoke command seems likely to be reused in the future, propose to the user the creation of an NPM run script to encapsulate the request. In this way, the user can review and approve the run script one time, and treat all future shell requests for that script as requiring less review.
+* If the constraints above are ambiguous or difficult to work with, discuss with the user to find a solution.
 
 # Assertions
 
