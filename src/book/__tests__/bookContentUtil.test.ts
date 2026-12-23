@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import bookText from './fixtures/book.md?raw';
 import bookResetText from './fixtures/book-save-reset.md?raw';
+import supplementalBookText from './fixtures/book-supplemental.md?raw';
 import { addLevelChapterToBook, loadAuthoredBookLevelUrls, loadBookFromText, loadBookFromUrl } from '../bookContentUtil';
 import { loadValidLevelForTest } from '@/levelLoading/__tests__/testLevelUtil';
 import levelText from '@/game/__tests__/fixtures/save-state.md?raw';
@@ -83,6 +84,11 @@ describe('bookContentUtil', () => {
     expect(() => loadBookFromText(bookText.replace('* author=Erik Hermansen', '* title=Another'))).toThrow('duplicate');
   });
 
+  it('validates authored front-matter references when loading a book', () => {
+    const text = supplementalBookText.replace('empty ENTRY |', 'unknown |');
+    expect(() => loadBookFromText(text)).toThrow("Unknown book content reference 'unknown'");
+  });
+
   it('fetches the book and resolves relative level URLs against its directory', async () => {
     vi.stubGlobal('window', { location:{ pathname:'/' } });
     const fetchMock = vi.fn().mockResolvedValue(new Response(bookText));
@@ -99,6 +105,14 @@ describe('bookContentUtil', () => {
     await expect(loadAuthoredBookLevelUrls('/levels/collection/book.md')).resolves.toEqual([
       '/levels/collection/chapters/first.md', '/shared/second.md?edition=1#chapter', '/alternate/first.md'
     ]);
+  });
+
+  it('resolves the authored level list without validating front matter', async () => {
+    vi.stubGlobal('window', { location:{ pathname:'/' } });
+    const text = supplementalBookText.replace('empty ENTRY |', 'unknown |');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(text)));
+
+    await expect(loadAuthoredBookLevelUrls('/levels/book.md')).resolves.toEqual(['/levels/chapter.md']);
   });
 
   it('rejects unsuccessful HTTP responses', async () => {

@@ -13,6 +13,7 @@ import { parseSections, parseUniqueNameValueLines } from '@/common/markdownUtil'
 import { baseUrl, urlToFilename } from '@/common/urlUtil';
 import { convertStraightQuotesToDirectional } from '@/common/quoteUtil';
 import { createClozePartLayoutTweaksForConclusion } from "./drawing/clozePartLayoutTweaks";
+import { resolveSupplementalBookContent } from './supplementalBookContentUtil';
 
 const pendingChapterAdds = new WeakMap<BookState, Map<string, Promise<boolean>>>();
 
@@ -92,6 +93,7 @@ export function loadBookFromText(text:string):BookState {
   const general = parseUniqueNameValueLines(sections.general ?? '', 'book general', true);
   const title = general.title?.trim();
   if (!title) throw new Error('Book is missing general title.');
+  resolveSupplementalBookContent(sections.contents, general.beforeLevelsContent);
   const bookState = createDefaultBookState();
   bookState.levelUrls = _parseLevelUrls(sections.levels ?? '');
   const subtitle = general.subtitle ? convertStraightQuotesToDirectional(general.subtitle) : null;
