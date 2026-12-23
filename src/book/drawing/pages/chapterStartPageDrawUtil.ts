@@ -6,7 +6,7 @@ import ChapterStartPage from "@/book/types/ChapterStartPage";
 import PageWriter from "./PageWriter";
 import { toNumeral } from "@/common/romanNumeralUtil";
 
-export function drawChapterStartPage(page:ChapterStartPage, pw:PageWriter) {
+export function drawChapterStartPage(page:ChapterStartPage, pw:PageWriter, bottomYPercent:number = Infinity):string {
   const hasChapterNumber = page.chapterNo !== 0;
   const chapterNumberHeight = hasChapterNumber ? pw.getLineHeight('l') : 0;
   const aboveDividerTextHeight = chapterNumberHeight + pw.getTextLineHeight(page.title, 'l');
@@ -19,5 +19,5 @@ export function drawChapterStartPage(page:ChapterStartPage, pw:PageWriter) {
   pw.addTextLine(page.title);
   pw.setFontSize('m');
   pw.addDivider('rule');
-  pw.addIlluminatedText(page.description);
+  return pw.addIlluminatedText(page.description, 'black', bottomYPercent);
 }

@@ -13,6 +13,7 @@ import { endBookPieceDrag } from "../pieces";
 import { updateBookClaimControls } from '../claiming';
 
 const CANVAS_HEIGHT_TO_OUTER_MARGIN_RATIO = .05;
+export const BOOK_ARTWORK_RECT:Readonly<Rect> = { x:0, y:0, width:1238, height:853 };
 
 function _calcDoublePageViewRect(targetWidth:number, targetHeight:number, outerMargin:number, canvasWidth:number):Rect {
   return {

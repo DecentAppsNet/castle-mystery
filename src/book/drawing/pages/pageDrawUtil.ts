@@ -4,7 +4,9 @@
 
 import Rect from "@/game/types/Rect";
 import BookPage from "@/book/types/BookPage";
-import { isLeftPageNo } from "../bookLayoutUtil";
+import ChapterStartPage from "@/book/types/ChapterStartPage";
+import ProsePage from "@/book/types/ProsePage";
+import { BOOK_ARTWORK_RECT, calcPageRect, isLeftPageNo } from "../bookLayoutUtil";
 import { assert } from "decent-portal";
 import PageWriter from "./PageWriter";
 import { ImageSet } from "@/imageLoading";
@@ -23,6 +25,20 @@ const PAGE_OUTER_MARGIN = .16;
 const PAGE_GUTTER_MARGIN = .05;
 const PAGE_TOP_MARGIN = .04;
 const PAGE_BOTTOM_MARGIN = .07;
+
+type TextPage = ChapterStartPage|ProsePage;
+type PageDrawOptions = {
+  readonly metaTime:number;
+  readonly pageNo:number;
+  readonly targetRect:Rect;
+  readonly imageSet:ImageSet;
+  readonly context:CanvasRenderingContext2D;
+  readonly slotLayouts?:PieceSlotLayout[]|null;
+  readonly presentations?:readonly PieceSlotPresentation[];
+  readonly glints?:readonly BookClaimGlint[];
+  readonly messageAlpha?:number;
+  readonly previousPage?:BookPage|null;
+};
 
 // Use percentage-based margins to return an inner page rect representing the part of the page that will look
 // visually correct to draw text over. In other words, we want to draw text over the flat paper part of the image -
@@ -52,15 +68,7 @@ function _concatPageHeadingText(page:BookPage) {
   return concat;
 }
 
-export function drawPage(page:BookPage, metaTime:number, pageNo:number, targetRect:Rect, imageSet:ImageSet,
-  context:CanvasRenderingContext2D, slotLayouts:PieceSlotLayout[]|null = null,
-  presentations:readonly PieceSlotPresentation[] = [], glints:readonly BookClaimGlint[] = [], messageAlpha:number = 1,
-  previousPage:BookPage|null = null) {
-  // Create disposable placement state for this draw only.
-  const innerPageRect = _calcInnerPageRect(targetRect, pageNo);
-  const pageWriter = new PageWriter(innerPageRect, imageSet, context);
-
-  // Place the heading and footer within the flat-paper bounds.
+function _drawHeading(page:BookPage, pageWriter:PageWriter):void {
   pageWriter.setFontSize('s');
   const headingText = _concatPageHeadingText(page);
   if (headingText !== '') {
@@ -69,15 +77,51 @@ export function drawPage(page:BookPage, metaTime:number, pageNo:number, targetRe
     pageWriter.addLineBreak();
   }
   pageWriter.addLineBreak();
+}
+
+function _getFooterTop(pageWriter:PageWriter):number {
+  return 100 - pageWriter.getLineHeight('s');
+}
+
+function _drawTextPage(page:TextPage, pageWriter:PageWriter, bottomYPercent:number = Infinity):string {
+  if (page.kind === 'chapterStart') return drawChapterStartPage(page, pageWriter, bottomYPercent);
+  pageWriter.setFontSize('m');
+  return pageWriter.addText(page.proseText, 'black', false, true, bottomYPercent);
+}
+
+function _measureTextPage(page:TextPage):string {
+  const pageNo = page.kind === 'chapterStart' ? 2 : 1;
+  const pageRect = calcPageRect(BOOK_ARTWORK_RECT, pageNo);
+  const canvas = document.createElement('canvas');
+  canvas.width = pageRect.width;
+  canvas.height = pageRect.height;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Could not create book measurement canvas context.');
+
+  const pageWriter = new PageWriter(_calcInnerPageRect({ ...pageRect, x:0 }, pageNo), null, context);
+  _drawHeading(page, pageWriter);
+  return _drawTextPage(page, pageWriter, _getFooterTop(pageWriter));
+}
+
+export function drawPage(page:TextPage):string;
+export function drawPage(page:BookPage, options:PageDrawOptions):void;
+export function drawPage(page:BookPage, options?:PageDrawOptions):string|void {
+  if (options === undefined) {
+    assert(page.kind === 'chapterStart' || page.kind === 'prose');
+    return _measureTextPage(page);
+  }
+
+  const { metaTime, pageNo, targetRect, imageSet, context, slotLayouts = null,
+    presentations = [], glints = [], messageAlpha = 1, previousPage = null } = options;
+  const innerPageRect = _calcInnerPageRect(targetRect, pageNo);
+  const pageWriter = new PageWriter(innerPageRect, imageSet, context);
+  _drawHeading(page, pageWriter);
 
   // Only unlocked, incomplete conclusions publish slot geometry.
   switch(page.kind) {
     case 'bookStart': drawBookStartPage(page, pageWriter); break;
-    case 'chapterStart': drawChapterStartPage(page, pageWriter); break;
-    case 'prose':
-      pageWriter.setFontSize('m');
-      pageWriter.addText(page.proseText);
-      break;
+    case 'chapterStart':
+    case 'prose': _drawTextPage(page, pageWriter); break;
     case 'conclusion': 
       if (_isLockedConclusionPage(page)) {
         drawLockedConclusionPage(metaTime, innerPageRect, isLeftPageNo(pageNo), pageWriter, context);
@@ -103,8 +147,7 @@ export function drawPage(page:BookPage, metaTime:number, pageNo:number, targetRe
 
   // Keep the footer independent of the content cursor.
   pageWriter.setFontSize('s');
-  const lineHeight = pageWriter.getLineHeight();
-  pageWriter.jump(0, 100 - lineHeight);
+  pageWriter.jump(0, _getFooterTop(pageWriter));
   pageWriter.addTextLine('-' + pageNo + '-');
 
 }

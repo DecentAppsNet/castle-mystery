@@ -5,7 +5,7 @@ import { assert, assertNonNullable, botch } from "decent-portal";
 
 import { ImageSet } from "@/imageLoading";
 import BookState from "../types/BookState";
-import { calcBookDrawRect, calcPageViewOffsetX, isLeftPageNo, updateBookLayoutAsNeeded } from "./bookLayoutUtil";
+import { BOOK_ARTWORK_RECT, calcBookDrawRect, calcPageViewOffsetX, isLeftPageNo, updateBookLayoutAsNeeded } from "./bookLayoutUtil";
 import { getAnimationProgress } from "./bookAnimationUtil";
 import { drawPage, drawPageFlip } from "./pages";
 import Rect from "@/game/types/Rect";
@@ -219,13 +219,15 @@ function _drawPageContent(bookState:BookState, metaTime:number, bookDrawRect:Rec
   const slots:PieceSlotLayout[] = [];
   const canCollect = bookState.isVisible && bookState.animationKind === null;
   const glints = prepareBookClaimGlints(bookState.claimState, metaTime);
-  drawPage(bookState.pages[leftPageNo-1], metaTime, leftPageNo, leftPageRect, imageSet, context,
-    canCollect && (!layout.isSinglePageView || isOnLeftPage) ? slots : null, presentations, glints,
-    calcBookClaimMessageAlpha(bookState, bookState.pages[leftPageNo-1], metaTime));
+  const leftPage = bookState.pages[leftPageNo-1];
+  drawPage(leftPage, { metaTime, pageNo:leftPageNo, targetRect:leftPageRect, imageSet, context, presentations, glints,
+    slotLayouts:canCollect && (!layout.isSinglePageView || isOnLeftPage) ? slots : null,
+    messageAlpha:calcBookClaimMessageAlpha(bookState, leftPage, metaTime) });
   if (rightPageNo <= bookState.pages.length) {
-    drawPage(bookState.pages[rightPageNo-1], metaTime, rightPageNo, rightPageRect, imageSet, context,
-      canCollect && (!layout.isSinglePageView || !isOnLeftPage) ? slots : null, presentations, glints,
-      calcBookClaimMessageAlpha(bookState, bookState.pages[rightPageNo-1], metaTime), bookState.pages[leftPageNo-1]);
+    const rightPage = bookState.pages[rightPageNo-1];
+    drawPage(rightPage, { metaTime, pageNo:rightPageNo, targetRect:rightPageRect, imageSet, context, presentations, glints,
+      slotLayouts:canCollect && (!layout.isSinglePageView || !isOnLeftPage) ? slots : null,
+      messageAlpha:calcBookClaimMessageAlpha(bookState, rightPage, metaTime), previousPage:leftPage });
   }
 
   // Replace rather than retain records from earlier page/content draws.
@@ -249,6 +251,8 @@ export function drawBook(bookState:BookState, metaTime:number, imageSet:ImageSet
   assert(bookState.isVisible); // Prefer caller to check for readability.
   const bookImage = imageSet.findImage(BOOK_IMAGE_URL)?.image ?? null;
   assertNonNullable(bookImage);
+  assert(bookImage.width === BOOK_ARTWORK_RECT.width && bookImage.height === BOOK_ARTWORK_RECT.height,
+    `Book artwork is ${bookImage.width}x${bookImage.height}; pagination expects ${BOOK_ARTWORK_RECT.width}x${BOOK_ARTWORK_RECT.height}.`);
   updateBookLayoutAsNeeded(context.canvas.width, context.canvas.height, bookImage, bookState);
   assertNonNullable(bookState.layout);
   const drawRect = calcBookDrawRect(bookState, metaTime);

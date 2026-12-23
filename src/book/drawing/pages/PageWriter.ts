@@ -4,7 +4,7 @@
 
 import Point from "@/game/types/Point";
 import Rect from "@/game/types/Rect";
-import { assert } from "decent-portal";
+import { assert, assertNonNullable } from "decent-portal";
 import { drawIllumination } from "./illuminationDrawUtil";
 import { ImageSet } from "@/imageLoading";
 import { drawPageDivider, drawPagePieceSlot, drawPageTextLine, getIlluminatedTextSections, getLineHeightForFontSize,
@@ -39,10 +39,10 @@ class PageWriter {
   private _context:CanvasRenderingContext2D;
   private _fontSize:FontSize;
   private _cursorPoint:Point; // Units are percentages of pageRect width and height.
-  private _imageSet:ImageSet;
+  private readonly _imageSet:ImageSet|null;
   private _textFlowObstacleEnd:Point|null = null;
 
-  constructor(pageRect:Rect, imageSet:ImageSet, context:CanvasRenderingContext2D) {
+  constructor(pageRect:Rect, imageSet:ImageSet|null, context:CanvasRenderingContext2D) {
     assert(pageRect.width > 0 && pageRect.height > 0);
     assert(!context.isContextLost());
     assert(context.canvas.width > 0 && context.canvas.height > 0);
@@ -162,13 +162,14 @@ class PageWriter {
     const width = this._pageRect.height * ILLUMINATION_WIDTH_PERCENT_OF_PAGE_HEIGHT / 100;
     const height = this._pageRect.height * ILLUMINATION_HEIGHT_PERCENT_OF_PAGE_HEIGHT / 100;
     const destination = this._placeTextFlowObstacle(width, height);
-    drawIllumination(letter, destination.x, destination.y, width, height, this._imageSet, this._context);
+    if (this._imageSet) drawIllumination(letter, destination.x, destination.y, width, height, this._imageSet, this._context);
   }
 
   // Inline images start a line on the left and create a text-flow obstacle. Detached images draw at the cursor without
   // changing layout. lineCount determines height; width preserves the aspect ratio of visible content.
   addImage(url:string, lineCount:number = 3, inline:boolean = true) {
     assert(Number.isFinite(lineCount) && lineCount > 0);
+    assertNonNullable(this._imageSet);
     const imageAsset = this._imageSet.findImage(url);
     const height = this._pageRect.height * this.getLineHeight() * lineCount / 100;
     const sourceRect = imageAsset?.visibleSourceRect;
