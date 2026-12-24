@@ -10,6 +10,11 @@ age=35
 occupation=Labor foreman
 ethnicityBackground=Sicilian Muslim
 
+## Alfonso
+* title=Alfonso of Aragon
+* description=What a noble countenance! He transcends trivialities with no effort at all.
+* headImage=alfonso.png
+
 ## Amos
 
 * title=Amos of Jesi
@@ -114,6 +119,11 @@ ethnicityBackground=Sicilian
 
 * headImage=femalePeasant4.png
 
+## Garsenda
+* title=Garsenda II de Sabran
+* headImage=garsenda.png
+* description=A stunning woman, slender, wearing regal clothing.
+
 ## Giorgios
 
 * title=Giorgios tou Nikolaou
@@ -212,6 +222,11 @@ Ethnicity: German
 age=47
 occupation=Cook and house manager
 ethnicityBackground=Latin Sicilian
+
+## Maryam
+* title=Maryam bint Yūsuf
+* description=A young woman intent on her duties.
+* headImage=maryam.png
 
 ## Niccolo
 

@@ -19,6 +19,8 @@
 ## Bathtub
 * description=This glorious carved marble basin is only missing hot water.
 * image=bathtub.png
+* stackOffsetX=-3
+* stackOffsetY=-.5
 
 ## Big Wineskin
 * image=bigWineskin.png
@@ -66,6 +68,11 @@
 
 ## Coffer
 * image=coffer.png
+
+## Dining Table
+* image=diningTable.png
+* imageScale=80
+* drawOffsetZ=.2
 
 ## Falcon's Hood
 * description=A tiny hood made of leather, with one hole for a beak, and no holes for eyes.
@@ -127,6 +134,11 @@
 ## Pillar
 * image=pillar.png
 
+## Rag
+* image=rag.png
+* description=A dry, slightly dirty linen, used for dusting or scrubbing.
+* imageScale=50
+
 ## Rabbit Mask
 * image=rabbitMask.png
 
@@ -152,6 +164,13 @@
 
 ## Stag Mask
 * image=stagMask.png
+
+## Storage Rack
+* image=storageRack.png
+* imageScale=70
+* drawOffsetY=.8
+* drawOffsetX=1
+* stackOffsetY=-8
 
 ## Tapestry Stack
 * image=tapestryStack.png

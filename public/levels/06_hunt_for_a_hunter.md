@@ -61,12 +61,13 @@ RAMNNOBLLS
 ```
 .bc.
 ..R.
-....
+.h..
 ```
 
 * b=Falconry Book | Parts of Animals
 * c=Cookbook
 * R=Roberto
+* h=Chair Right #4
 
 ## Study
 * exits=North Stairwell (Closed) | Library (Closed)
@@ -83,17 +84,25 @@ RAMNNOBLLS
 * exits=South Stairwell (Unlocked, lockable)
 * obscured=true
 
+```
+....
+..A.
+....
+```
+
+* A=Alfonso
+
 ## Bathing Chamber
-* exits=Guest Chamber (Closed)
+* exits=Guest Chamber
 * obscured=true
 
 ```
-..bs
+..G.
 ....
-....
+...s
 ```
 
-* b=Bathtub
+* G=Bathtub | Garsenda
 * s=Small Rug
 
 ## Royal Reception Hall
@@ -103,6 +112,21 @@ RAMNNOBLLS
 ## Dining Hall
 * exits=South Stairwell
 * obscured=true
+
+```
+...JKA..
+...t.r..
+...GPU..
+```
+
+* t=Dining Table
+* r=Right Dining Table
+* J=Chair Right #1
+* K=Chair Left #1
+* A=Chair Left #2
+* G=Chair Right #2
+* P=Chair Right #3 | Pope
+* U=Chair Left #3 | Ugolino
 
 ## Kitchen
 * exits=Dining Hall | Pantry (Closed)
@@ -122,8 +146,25 @@ ortc
 ## Pantry
 * obscured=true
 
+```
+....
+..M.
+....
+```
+
+* M=Maryam
+
 ## Entrance Vestibule
 * exits=North Stairwell | Outside (Unlocked)
+
+```
+....G...
+........
+....H...
+```
+
+* G=Guard 1
+* H=Guard 4
 
 ## Falconer's Quarters
 * exits=South Stairwell
@@ -146,31 +187,50 @@ ortc
 * obscured=true
 
 ```
-....
+..fr
 ..B.
 .g..
 ```
 
 * B=Benedetto
 * g=Glove
+* r=Storage Rack | Falcon Net
+* f=Storage Rack Fallen
 
 ## King's Quarters
 * exits=North Stairwell (Locked)
 
 ```
 ....m...
-......F.
+..G...F.
 ........
 ```
 
 * F=King Frederick
+* G=Gualtiero
 * m=Unfinished Manuscript 2
 
 ## Game Room
 * exits=South Stairwell
 
+```
+....
+....
+b...
+```
+
+* b=Geometry Book
+
 ## Staff Quarters
 * exits=South Stairwell (Closed)
+
+```
+r...
+....
+....
+```
+
+* r=Rag
 
 ## Outside
 * title=
@@ -178,28 +238,42 @@ ortc
 
 # Characters
 
-## Toro
-* isTitleKnown=true
+## Garsenda
+* description=A naked woman in a bathtub.
+* appearsAs=Asleep
+* orientation=laying
 * facing=left
+
+### Asleep
+* description=She fell asleep in the bathtub.
+* headImage=garsendaAsleep.png
+
+## Gualtiero
+* isTitleKnown=true
 
 ## King Frederick
 * description=A 13-year-old boy that acts nothing like one.
 * isTitleKnown=true
 
-## Gualtiero
-* isTitleKnown=true
-
 ## Pope
 * isTitleKnown=true
+* orientation=sitting
+* visible=false
+
+## Toro
+* isTitleKnown=true
+* facing=left
 
 ## Ugolino
 * isTitleKnown=true
+* orientation=sitting
+* visible=false
 
 # Items
 
 ## Affixed Parchment
 * title=Pastello Recipe
-* description=Four wood pigeons, drawn and seethed. Strip the flesh and mince with onions fried in oil. Bray cloves, pepper and a little cinnamon. Steep saffron in warm broth. Mingle all with salt, verjuice and good fat. Enclose in a crust of fine flour and bake until well coloured. For four at table.
+* description=“Four wood pigeons, drawn and seethed. Strip the flesh and mince with onions fried in oil. Bray cloves, pepper and a little cinnamon. Steep saffron in warm broth. Mingle all with salt, verjuice and good fat. Enclose in a crust of fine flour and bake until well coloured. For four at table.”
 * drawOffsetY=-7
 * drawOffsetX=2
 
@@ -213,7 +287,17 @@ ortc
 ## Cookbook
 * title=Feasts of Fowl
 * image=codex.png
-* description=Wild Duck - Rich, dark meat. Fatty. | Grouse - Earthy, gamey flavor. | Pheasant - Lean meat. Mild flavor. | Partridge - Delicate, mild. | Wood pigeon - Dark, lean, gamey.
+* description=“Wild Duck - Rich, dark meat. Fatty. | Grouse - Earthy, gamey flavor. | Pheasant - Lean meat. Mild flavor. | Partridge - Delicate, mild. | Wood pigeon - Dark, lean, gamey.”
+
+## Falcon Net
+* image=falconNet.png
+* description=For capturing butterflies and birds of prey.
+
+## Right Dining Table
+* image=diningTable.png
+* imageScale=80
+* drawOffsetZ=.2
+* drawOffsetX=-.9
 
 ## Falcon's Hood
 * visible=false
@@ -221,10 +305,15 @@ ortc
 * stackOffsetY=2
 * stackOffsetX=1
 
+## Geometry Book
+* title=Principles of Measurement by Thales of Maletus
+* image=codex.png
+* description=“Establish two well-separated points. From each, reckon the direction toward a distant thing. Where the two lines cross, there must the thing reside.”
+
 ## Falconry Book
 * title=The Big Book of Falconry
 * image=codex.png
-* description=Jesses secure a falcon to its perch. A falcon may be moved on the arm, even by the untrained, provided the bird is well-manned and hooded. And of course, the bearer must be gloved. We do not recommend this practice, but it is conceivable.
+* description=“A falcon may be moved on the arm, even by the untrained, provided the bird is well-manned and hooded. The bearer must be gloved to prevent injury. We do, of course, recommend only handlement by a trained and familiar falconer.”
 
 ## Flue
 * drawOffsetY=-6
@@ -248,18 +337,43 @@ ortc
 ## Parts of Animals
 * title=Parts of Animals by Aristotle
 * image=codex.png
-* description=Dwarf-like again is the race of birds and fishes; and so in fact, as already has been said, is every animal that has blood. This is the reason why no other animal is so intelligent as man.
+* description=“Dwarf-like again is the race of birds and fishes; and so in fact, as already has been said, is every animal that has blood. This is the reason why no other animal is so intelligent as man.”
+
+## Storage Rack
+* description=A place to put supplies.
+
+## Storage Rack Fallen
+* title=Storage Rack (Fallen)
+* description=Fallen on its side, but still capable of storing things on the floor.
+* image=storageRackFallen.png
+* imageScale=85
+* drawOffsetY=.75
+* drawOffsetX=-1.2
+* visible=false
 
 ## Unfinished Manuscript
-* description=OF BIRDS AND DOORS | While a largely-sized bird could possess strength to grasp a knob firmly, and by its own weight supply force sufficent for rotation, it is not in the nature of birds to behave thusly. A bird does not apply its talents to the opening and closing of doors. Or at least, this has not entered my observations.
+* description=OF BIRDS AND DOORS | “While a largely-sized bird could possess strength to grasp a knob firmly, and by its own weight supply force sufficent for rotation, it is not in the nature of birds to behave thusly. A bird does not apply its talents to the opening and closing of doors. Or at least, this has not entered my observations.”
 * image=letter.png
 
 ## Unfinished Manuscript 2
 * title=Unfinished Manuscript
-* description=ANATOMY OF BIRDS OF PREY | My dissection of several birds of prey showed consistency in the breast flesh of darkened color. From goshawk, gyrfalcon, and peregrine, I observe this. I suspect a bird's musculature allowing sustained flight contributes to this. Though in some smaller birds the same coloration may also be found.
+* description=ANATOMY OF BIRDS OF PREY | “My dissection of several birds of prey showed consistency in the breast flesh of darkened color. From goshawk, gyrfalcon, and peregrine, I observe this. I suspect a bird's musculature allowing sustained flight contributes to this. Though in some smaller birds the same coloration may also be found.”
 * image=letter.png
 
 # itinerary
+
+0:00:00 Alfonso @ Guest Chamber
+: faces left
+: says, "We give him a wife twice his age."
+: says, "And even named “[flourish]Constance[/]”!"
+: says, "As though to replace his dead mother."
+: faces right
+: says, "How could he not be pleased?"
+: Garsenda says, "[whisper]Zzzzz[/]"
+: faces left
+: Alfonso thinks, "When my best thoughts are voiced,"
+: thinks, "she is somehow always sleeping."
+: goes to Library (30%)
 
 0:00:00 Toro @ North Stairwell
 0:00:01 says "[yell]Benedetto![/]"
@@ -268,10 +382,21 @@ ortc
 : Benedetto says, "What are you heralding?"
 : Toro says, "Guests."
 : Benedetto says, "What guests?"
-: Toro says, "Pope. Ugolini."
+: Toro says, "Pope. Ugolino."
 : Benedetto says, "[emphasis]Two[/] more people for dinner?"
 : Toro says, "Agreement."
 : goes to Entrance Vestibule
+
+0:00:00 Maryam @ Pantry
+: goes to Staff Quarters
+
+0:00:10 Maryam @ Staff Quarters
+: thinks, "A moment of peace."
+: thinks, "Before Benedetto starts yelling at me."
+: waits 2
+: says, "[whisper](sigh)[/]"
+: takes rag in left hand
+: goes to Game Room
 
 0:00:15 Benedetto takes Glove
 (need a skin later for Benedetto wearing a glove)
@@ -279,6 +404,26 @@ ortc
 
 0:00:20 Benedetto takes Furia Perched in right hand
 : goes to Kitchen
+
+0:00:26 Alfonso @ Library (30%)
+: Roberto faces Alfonso
+: Alfonso says "You look like me, but with..." to Roberto
+: says "less hair and more anxiety."
+: waits 5
+: thinks, "What a horrific noise!"
+: thinks, "I choose not to think of it further."
+: goes to Study
+
+0:00:26 Maryam @ Game Room
+: goes (20%)
+: waits
+: goes (50%)
+: waits 2
+: faces left
+0:00:32 Maryam faces right
+: says, "[whisper](gasp)[/]"
+: thinks, "A wood pigeon?"
+: thinks, "Odd."
 
 0:00:30 Benedetto @ Kitchen
 : thinks, "One snap will do it."
@@ -289,17 +434,289 @@ ortc
 : show Falcon's Hood
 : thinks "I must point blame away from me."
 : takes Falcon's Hood
-: goes to Bathing Chamber
+: goes to Guest Chamber (90%)
 
-0:00:46 Benedetto @ Bathing Chamber
+0:00:33 Roberto @ Library
+(He hears Furia's loud shriek)
+: faces right
+: thinks, "That can only be... [tense]Furia![/]"
+: goes to Falconry Chamber
+
+0:00:33 Toro @ Entrance Vestibule
+: faces left
+: Guard 1 faces left
+: Guard 4 faces left
+: Toro waits
+: Toro goes to North Stairwell
+
+0:00:45 Roberto @ Falconry Chamber
+: faces right
+: waits
+: faces left
+: thinks, "[tense]She is gone![/]"
+: thinks, "Perhaps loose in the palace."
+: goes to Entrance Vestibule (20%)
+
+0:00:45 Benedetto @ Guest Chamber
+0:00:46 Garsenda says "[whisper]Zzzzz[/]"
+: Benedetto goes to Bathing Chamber
+
+0:00:48 Benedetto @ Bathing Chamber
 : drops Falcon's Hood on Small Rug
 : drops Glove Stained on Small Rug
 : goes to Kitchen
+
+0:00:50 Alfonso @ Study
+: faces left
+: takes Unfinished Manuscript in right hand
+: thinks, "Ah! An early draft of Frederick's."
+: thinks, "Perhaps, I shall add annotation."
+: thinks, "Or lewd marginalia!"
+: drops Unfinished Manuscript
+: goes to Library
+: takes Cookbook in right hand
+: sits in Chair Right #4
+: faces right
+: waits 3
+: thinks "This book just makes me hungry for a dinner hours away."
+: drops Cookbook
+: goes to Study
+
+
+0:00:41 Maryam @ Game Room
+: thinks, "There he goes upstairs."
+: thinks, "For a book in the library?"
+: takes Geometry Book in right hand
+: goes to Library
+
+(As Benedetto leaves the Bathing Chamber)
+0:00:51 Garsenda says "[whisper]ZzzZzzz[/]"
+
+0:00:55 Roberto @ Entrance Vestibule
+: says "Keep the outer door closed!"
+: Toro faces right
+: Guard 1 faces Roberto
+: Guard 4 faces Roberto
+: Guard 1 says, "That is what we always do."
+: Roberto says, "Good! Continue to do so."
+: Guard 4 says, "Why would we leave the door open?"
+: Roberto says, "[yell]Just keep it shut![/]"
+: Guard 1 says, "We don't take orders from you."
+: Roberto says, "Then do what you were already planning to do!"
+: Guard 4 says, "Maybe we don't want to."
+: Roberto goes to Equipment Store
+
+0:00:55 Maryam @ Library
+: drops Geometry Book
+: thinks, "He is not here."
+: thinks, "My job is so dull, I am drawn..."
+: thinks, "to the barest hint of intrigue."
+: goes to Kitchen
+
+0:01:07 Benedetto @ Kitchen
 : thinks, "And now to prepare a meal for six!"
 
-0:01:00 fade out with "Some Hours Later..."
+0:01:20 Roberto @ Equipment Store
+: faces right
+: waits .5
+: faces left
+: thinks, "Someone took the glove."
+: faces right
+: thinks, "I may need that net."
+: says, "Toro!"
+: Toro goes to Equipment Store (80%)
+: Roberto points at Falcon Net
+: Roberto says, "Get the net!"
+: Roberto says, "It is too high for me to reach."
+: Toro says, "[yell]Toro! Toro! Toro![/]"
+: hide Storage Rack
+: show Storage Rack Fallen
+: Storage Rack Fallen emits "[yell]Smash![/]" loudly.
+: Roberto takes Falcon Net in right hand
+: Toro faces Roberto
+: Roberto says, "Furia is missing!" to Toro
+: Toro says, "[yell]Shock![/]"
+: Roberto says, "Go up the stairwell and..."
+: says, "wait for me in the Upper Hall."
+: says, "Search every room along the way."
+: Roberto goes to Falconer's Quarters
+0:01:47 Toro goes to North Stairwell
+
+(Alfonso must be in Study to establish positioning of the 2nd crash)
+0:01:35 Alfonso @ Study
+: thinks, "It is a day for loud noises, apparently."
+: thinks, "I am bored."
+: goes to Entrance Vestibule
+
+0:01:48 Alfonso @ Entrance Vestibule
+: says "I will take some air..." to Guard 1, 
+: says "And arrive back by Sext for dinner."
+: Guard 1 says, "We are guards."
+: Guard 4 says, "Nobody really checks with us on these things."
+: Alfonso says, "Could you not notify someone?"
+: Guard 1 says, "We're really bad at notifying, though."
+: Guard 4 says, "Yeah, especially me!"
+: Alfonso says, "(sigh)"
+: goes to Outside (90%)
+: hide Alfonso
+
+0:01:49 Toro @ North Stairwell
+: faces left
+: waits .5
+: faces right
+: thinks "Nothing."
+: goes to Royal Reception Hall
+
+0:01:50 Roberto @ Falconer's Quarters
+: faces right
+: waits .5
+: goes to South Stairwell
+
+0:01:52 Roberto @ South Stairwell
+: faces right
+: waits .5
+: goes to Staff Quarters
+
+0:01:55 Roberto @ Staff Quarters
+: faces right
+: waits .5
+: goes to Game Room
+
+0:01:56 Toro @ Royal Reception Hall
+: faces right
+: waits .5
+: faces left
+: thinks "Furia. Absence."
+: goes to Study
+
+0:02:00 Roberto @ Game Room
+: thinks, "This will be my job, [tense]if not my head[/]!"
+: goes to Dining Hall
+
+0:02:03 Toro @ Study
+: faces right
+: waits .5
+: faces left
+: thinks "Disappointment."
+: goes to Library
+
+0:02:07 Toro @ Library
+: faces right
+: waits .5
+: faces left
+: thinks "Continuation. Disappointment."
+: goes to Upper Hall
+
+0:02:08 Roberto @ Dining Hall
+: faces left
+: waits .5
+: goes to Kitchen
+
+0:02:11 Roberto @ Kitchen
+: faces left
+: waits .5
+: goes to Pantry
+
+0:02:13 Toro @ Upper Hall
+: faces right
+: waits .5
+: thinks "Failure."
+: faces left
+
+0:02:13 Roberto @ Pantry
+: waits .5
+: goes to Guest Chamber
+
+(Witnessable by Roberto, just coming in to the Guest Chamber.)
+0:02:22 Garsenda says, "[whisper]Zzzzz[/]"
+
+0:02:23 Roberto @ Guest Chamber
+: faces left
+: waits .5
+: goes to Bathing Chamber
+
+0:02:25 Roberto @ Bathing Chamber
+: says "[tense]The glove![/]"
+: Roberto takes Glove Stained
+: says "[tense]The hood![/]"
+: Roberto takes Falcon's Hood
+: Roberto goes (30%)
+: Roberto faces Garsenda
+: Garsenda appears as default
+: Roberto says "[yell]What have you done with her?[/]"
+: Garsenda says, "You dare disturb my private bath?"
+: Roberto says, "A bird's life is at stake, Madam."
+: Roberto says, "Remain here in the bathing tub."
+: Garsenda says, "I was already going to do that."
+: Roberto says, "Then continue to do so."
+: Garsenda says, "[yell]Get out![/]"
+: Roberto goes to Upper Hall
+
+0:02:53 Toro faces right
+0:02:54 Roberto @ Upper Hall
+: faces left
+: says "And?"
+: Toro says "Nowhere."
+: Roberto says "Guard the Countess."
+: says "She must not leave the bathing chamber."
+: says "I will keep searching."
+: Toro goes to Guest Chamber (80%)
+
+0:03:05 Roberto goes to Library
+: faces left
+: waits .5
+: faces right
+: waits .5
+: goes to Study
+: faces left
+: waits .5
+: faces right
+
+0:03:10 fade out with "Some Hours Later..."
 : set background to "nightSky.png"
+: Roberto teleports to Falconry Chamber
+: sits
+: Gualtiero teleports to Dining Hall (80%)
+: sits in Chair Left #2
+: faces left
+: King Frederick teleports to Dining Hall (50%)
+: sits in Chair Left #1
+: faces left
+: Garsenda teleports to Dining Hall (30%)
+: sits in Chair Right #2
+: Alfonso teleports to Dining Hall (30%)
+: sits in Chair Right #1
+: faces right
+: show Alfonso
+: show Pope
+: faces left
+: show Ugolino
+: faces left
+: Toro teleports to Entrance Vestibule (20%)
+: Maryam teleports to South Stairwell
+: faces right
 : fade in
 
-0:01:05 Benedetto @ Kitchen
-: thinks "With luck, it will suffice."
+0:03:17 Ugolino @ Dining Hall
+: says, "The monks from Monreale shave the tops of their heads."
+: Alfonso says, "Then I fear I must have insulted the poor falconer!"
+: Pope says, "Dear Count, I don't approve of clergymen pursuing hunting."
+: says, "But Roberto's skill is my gift to his Highness."
+: Garsenda says, "I have always admired falcons."
+: King Frederick says, "Then I shall show you my best!" 
+: King Frederick says, "[yell]Maidservant![/]"
+: Maryam goes to Dining Hall (20%)
+
+0:03:47 Maryam @ Dining Hall (20%)
+: King Frederick says, "Fetch the falconer, and..." to Maryam
+: says, "have him bring Furia."
+: Maryam says, "Yes, Highness."
+: goes to Falconry Chamber
+: faces Roberto
+
+# Conclusions
+
+* characters=King Frederick | Maryam bint Yūsuf | Matteo il Toro | Furia | Gualtiero of Masala | Pope Innocent III | Garsenda II de Sabran | Alfonso of Aragon | Roberto di Monreale | Ugolino di Conti | Benedetto di Monreale
+
+## A Furious Sound
+* conclusion=[Furia] was in the [Kitchen] when people heard her cry.
