@@ -37,7 +37,7 @@ import CharacterEffectDrawEntry from "./characters/types/CharacterEffectDrawEntr
 import { handleCharacterAfterLevelDrawEffects } from "./characters/characterEffectDispatchUtil";
 import FramePresentationIndex from "../effects/types/FramePresentationIndex";
 import CanvasBubbleAnchor from "../effects/types/CanvasBubbleAnchor";
-import { drawOverlay, getOverlayBottom } from "./overlay";
+import { drawOverlay, getOverlayBottom, TIME_SLIDER_BOTTOM_RATIO } from "./overlay";
 
 const GROUND_HEIGHT_STORIES = 4;
 const GROUND_Y_OFFSET = -1.8;
@@ -137,7 +137,8 @@ function _adjustRoomLineWidths(scalingFactors:ScalingFactors, cameraRatio:number
 function _calcRoomShellScalingFactors(room:Room, gameState:GameState, destWidth:number, destHeight:number):ScalingFactors {
   const aspectRatio = destHeight > 0 ? destWidth / destHeight : 1;
   const roomCameraRect = calcRoomCameraRect(room, gameState.baseRooms, aspectRatio, gameState.groundFloorY);
-  const levelCameraRect = calcLevelCameraRect(gameState.baseRooms, aspectRatio, gameState.groundFloorY);
+  const levelCameraRect = calcLevelCameraRect(gameState.baseRooms, aspectRatio, gameState.groundFloorY,
+    TIME_SLIDER_BOTTOM_RATIO);
   const scalingFactors = calcScalingFactorsForRect(roomCameraRect, destWidth, destHeight);
   return _adjustRoomLineWidths(scalingFactors, levelCameraRect.height / roomCameraRect.height);
 }
@@ -353,7 +354,8 @@ export function updateScalingFactorsAsNeeded(gameState:GameState, context:Canvas
     || scalingFactors.sourceX !== gameState.camera.currentRect.x || scalingFactors.sourceY !== gameState.camera.currentRect.y
     || scalingFactors.sourceWidth !== gameState.camera.currentRect.width || scalingFactors.sourceHeight !== gameState.camera.currentRect.height) {
     scalingFactors = calcScalingFactorsForRect(gameState.camera.currentRect, destW, destH);
-    const levelCameraRect = calcLevelCameraRect(gameState.baseRooms, destW / destH, gameState.groundFloorY);
+    const levelCameraRect = calcLevelCameraRect(gameState.baseRooms, destW / destH, gameState.groundFloorY,
+      TIME_SLIDER_BOTTOM_RATIO);
     gameState.roomTitleWrapScalingFactors = calcScalingFactorsForRect(levelCameraRect, destW, destH);
     if (destSizeChanged) gameState.roomTitleWrapsByRoomId.clear();
     scalingFactors = _adjustRoomLineWidths(scalingFactors, levelCameraRect.height / gameState.camera.currentRect.height);

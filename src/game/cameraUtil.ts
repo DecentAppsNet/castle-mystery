@@ -106,13 +106,15 @@ export function calcRoomCameraRect(room:Room, rooms:ReadonlyArray<Room>, aspectR
   return { x:rect.x - (width - rect.width) / 2, y:rect.y, width, height };
 }
 
-export function calcLevelCameraRect(rooms:Room[], aspectRatio:number, groundFloorY:number = Infinity):Rect {
-  return _fitRectToAspectRatio(calcRenderedRoomsBoundingRect(rooms, groundFloorY), aspectRatio);
+export function calcLevelCameraRect(rooms:Room[], aspectRatio:number, groundFloorY:number = Infinity,
+  bottomRatio:number = 0):Rect {
+  const bounds = calcRenderedRoomsBoundingRect(rooms, groundFloorY);
+  return _fitRectToAspectRatio({ ...bounds, height:bounds.height / (1 - bottomRatio) }, aspectRatio);
 }
 
 function _findTargetCameraRect(rooms:Room[], activeRoom:Room, aspectRatio:number,
   zoomAmount:number, groundFloorY:number, bottomRatio:number):{ roomId:string|null, rect:Rect } {
-  const levelCameraRect = calcLevelCameraRect(rooms, aspectRatio, groundFloorY);
+  const levelCameraRect = calcLevelCameraRect(rooms, aspectRatio, groundFloorY, bottomRatio);
   if (zoomAmount === 0) return { roomId:null, rect:levelCameraRect };
   const focusedRect = calcRoomCameraRect(activeRoom, rooms, aspectRatio, groundFloorY, bottomRatio);
   return {

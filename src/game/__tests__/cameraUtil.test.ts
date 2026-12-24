@@ -98,6 +98,22 @@ describe('cameraUtil', () => {
       expect(zoomedOutRect.width).toBeGreaterThan(zoomedInRect.width);
       expect(zoomedOutRect.height).toBeGreaterThan(zoomedInRect.height);
     });
+
+    it('leaves the requested bottom clearance below the rendered rooms when fully zoomed out', () => {
+      const room = _createRoom({ x:10, y:20, width:20, height:40 });
+      const rooms = [room];
+      const camera = createCamera({ x:0, y:0, width:100, height:100 });
+      const bottomRatio = .1;
+
+      syncCameraTargetToActiveRoom(camera, rooms, room, 2, 1_000, Infinity, bottomRatio, 0);
+
+      const bounds = calcRenderedRoomsBoundingRect(rooms);
+      const target = camera.targetRect;
+      _expectRectToMatchAspectRatio(target, 2);
+      _expectRectToContainRect(target, bounds);
+      const bottomClearanceRatio = (target.y + target.height - bounds.y - bounds.height) / target.height;
+      expect(bottomClearanceRatio).toBeCloseTo(bottomRatio, 6);
+    });
   });
 
   describe('updateCamera()', () => {

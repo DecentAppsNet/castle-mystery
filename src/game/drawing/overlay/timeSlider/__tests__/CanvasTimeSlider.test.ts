@@ -8,7 +8,7 @@ import { changeTime, mouseDown, mouseMove, mouseUp, mouseWheel, nextCharacter, p
 import PlayerEventType from '@/game/playerEvents/types/PlayerEventType';
 import { loadValidLevelForTest, replaceSection } from '@/levelLoading/__tests__/testLevelUtil';
 import cyclingText from '@/game/__tests__/fixtures/character-cycling.md?raw';
-import { CanvasTimeSlider, getPreparedCanvasTimeSlider } from '..';
+import { CanvasTimeSlider, getPreparedCanvasTimeSlider, TIME_SLIDER_BOTTOM_RATIO } from '..';
 
 describe('CanvasTimeSlider', () => {
   it('starts at settled inactive opacity', () => {
@@ -220,7 +220,7 @@ describe('canvas timeline scrubbing', () => {
     expect(gameState.canvasTimeSlider.state).toBe('Active');
     updateGameState(gameState, [], 600 + camera.moveDuration, aspectRatio);
     expect(gameState.canvasTimeSlider.state).toBe('Active');
-    expect(camera.currentRect).toEqual(calcLevelCameraRect(baseRooms, aspectRatio, groundFloorY));
+    expect(camera.currentRect).toEqual(calcLevelCameraRect(baseRooms, aspectRatio, groundFloorY, TIME_SLIDER_BOTTOM_RATIO));
     expect(camera.currentZoomAmount).toBe(0);
     expect(camera.zoomAmount).toBe(.5);
 
