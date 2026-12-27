@@ -287,13 +287,18 @@ export function createCanvasMarkerModel(timeline:Timeline, baseCharacters:Charac
   const { encounters, ...rangesAndEntries } = _deriveMarkers(timeline, baseCharacters, activeCharacterId,
     activeSkinIdAtSelection, rooms, revealedSkinLinkages, obscuredRoomIds);
   const { keyframes, characterIdToI } = timeline;
+  const activeCharacterI = characterIdToI[activeCharacterId];
   let keyframeI = 0;
-  const resolvedEncounters = encounters.sort((first, second) => first.time - second.time).map(encounter => {
+  const resolvedEncounters:ItineraryEncounter[] = [];
+  encounters.sort((first, second) => first.time - second.time);
+  encounters.forEach(encounter => {
     while (keyframeI + 1 < keyframes.length && keyframes[keyframeI + 1].time <= encounter.time) ++keyframeI;
-    const { skinId, effects } = keyframes[keyframeI].characters[characterIdToI[encounter.characterId]];
+    const { characters } = keyframes[keyframeI];
+    const { skinId, effects, isVisible } = characters[characterIdToI[encounter.characterId]];
+    if (!characters[activeCharacterI].isVisible || !isVisible) return;
     const isSpeaking = effects.some(effect => effect.kind === 'says'
       && effect.startTime <= encounter.time && encounter.time < effect.endTime);
-    return { ...encounter, skinId, isSpeaking };
+    resolvedEncounters.push({ ...encounter, skinId, isSpeaking });
   });
   return { ...rangesAndEntries, encounters:resolvedEncounters };
 }

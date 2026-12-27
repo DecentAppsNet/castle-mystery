@@ -10,7 +10,7 @@ import RoomExit from '@/game/types/RoomExit';
 import Effect from '@/game/effects/types/Effect';
 import { createCanvasMarkerModel, layoutEncounterPortraits } from '../itineraryMarkerUtil';
 
-function _createMarkerModel(obscuredRoomIds:Set<string>) {
+function _createMarkerModel(obscuredRoomIds:Set<string>, hiddenAtTime:Readonly<Record<number, readonly string[]>> = {}) {
   const exit:RoomExit = { id:'west-east', x:10, y:5, room1Id:'west', room2Id:'east', exitType:'doorway',
     exitStatus:'open', lockableFromRoom1With:null, lockableFromRoom2With:null };
   const rooms = [
@@ -25,6 +25,7 @@ function _createMarkerModel(obscuredRoomIds:Set<string>) {
     fadeOutAmount:0, intertitle:null, backgroundImageUrl:null,
     characters:[activeX, walkerX, 15, 15].map((x, characterI) => ({
       ...createCharacterKeyframeForTest(), position:{ x, y:5, z:0 },
+      isVisible:!hiddenAtTime[time]?.includes(characterIds[characterI]),
       skinId:characterI === 2 ? guardSkin : `${characterIds[characterI]}-default`,
       effects:characterI === 0 && time < speech.endTime ? [speech] : []
     })),
@@ -129,6 +130,14 @@ describe('itineraryMarkerUtil', () => {
         { time:2_000, characterId:'guard', skinId:'guard-uniform' },
         { time:2_000, characterId:'host', skinId:'host-default' },
         { time:2_500.5, characterId:'walker', skinId:'walker-default' }
+      ]);
+    });
+
+    it('shows encounters only when both characters are visible at the encounter time', () => {
+      const { encounters } = _createMarkerModel(new Set(), { 0:['active'], 2_000:['guard', 'walker'] });
+
+      expect(encounters.map(({ time, characterId }) => ({ time, characterId }))).toEqual([
+        { time:2_000, characterId:'host' }
       ]);
     });
   });
