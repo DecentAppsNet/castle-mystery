@@ -18,7 +18,6 @@ import {
   COLOR_ACTIVE_ROOM_FILL,
   COLOR_BLACK,
   COLOR_DARK_GRAY,
-  COLOR_MEDIUM_GREY,
   INACTIVE_BACK_WALL_TEXTURE_LIGHTNESS,
   INACTIVE_FLOOR_TEXTURE_LIGHTNESS,
   INACTIVE_RIGHT_WALL_TEXTURE_LIGHTNESS,
@@ -262,18 +261,21 @@ export function drawRoomTitle(room:Room, isActive:boolean, gameState:GameState, 
   const totalTextHeight = lines.length * lineHeight;
   const firstLineCenterY = centerY - totalTextHeight / 2 + lineHeight / 2;
 
+  context.save();
+  if (!isActive) context.globalAlpha *= 0.5;
   context.textAlign = "center";
   context.textBaseline = "middle";
   context.font = font;
   context.fillStyle = COLOR_ROOM_TITLE_TEXT;
   context.lineWidth = Math.max(1, scalingFactors.roomFontHeight * ROOM_TITLE_OUTLINE_WIDTH_RATIO);
-  context.strokeStyle = isActive ? COLOR_BLACK : COLOR_MEDIUM_GREY;
+  context.strokeStyle = COLOR_BLACK;
 
   lines.forEach((line, lineIndex) => {
     const lineCenterY = firstLineCenterY + lineIndex * lineHeight;
     context.strokeText(line, centerX, lineCenterY);
     context.fillText(line, centerX, lineCenterY);
   });
+  context.restore();
 }
 
 export function createDrawableContents(room:Room, charactersInRoom:CharacterWithEffects[], 
