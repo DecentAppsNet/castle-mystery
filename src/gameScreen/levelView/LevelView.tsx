@@ -113,7 +113,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
     if (gameState) cancelCanvasScrub(gameState);
   }, [gameState]);
 
-  useImperativeHandle(ref, () => ({ close:async (hideBookFirst = false) => {
+  async function close(hideBookFirst:boolean = false):Promise<boolean> {
     if (hideBookFirst && bookState?.isVisible) {
       const completed = await new Promise<boolean>(resolve => {
         finishBookHideRef.current = resolve;
@@ -125,7 +125,18 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
       if (!completed) return false;
     }
     return requestCurtainClose(frameStateRef.current, performance.now());
-  } }), [bookState]);
+  }
+
+  function handleBookShortcut(action:'toggle'|'hide'):boolean {
+    if (noteAction !== null) return true;
+    if (!bookState || (action === 'hide' && !bookState.isVisible)) return false;
+    if (_isInputDisabled() || cancelBookDragRef.current || cancelScrubTrackingRef.current) return true;
+    if (!bookState.isVisible) showBook(findMetaTimeNow(), bookState);
+    else if (bookState.layout) hideBook(findMetaTimeNow(), bookState);
+    return true;
+  }
+
+  useImperativeHandle(ref, () => ({ close, handleBookShortcut }));
 
   useEffect(() => {
     const state = frameStateRef.current;

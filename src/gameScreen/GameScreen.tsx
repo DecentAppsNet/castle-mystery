@@ -224,6 +224,12 @@ function GameScreen({ inputDisabled, initialLevelUrl, onChangeScreen, onInitComp
       if (_isInputDisabled()) return;
       if (event.repeat || _isEditableTarget(event.target)) return;
 
+      if (event.code === "KeyB") {
+        if (modalDialogName || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (levelViewRef.current?.handleBookShortcut('toggle')) event.preventDefault();
+        return;
+      }
+
       if (event.code === "ArrowRight" || event.code === "ArrowLeft") {
         event.preventDefault();
         const findBeat = event.code === "ArrowRight" ? findNextTimelineBeat : findPreviousTimelineBeat;
@@ -253,6 +259,7 @@ function GameScreen({ inputDisabled, initialLevelUrl, onChangeScreen, onInitComp
       }
 
       if (event.code === "Escape") {
+        if (modalDialogName || event.defaultPrevented || levelViewRef.current?.handleBookShortcut('hide')) return;
         _returnToTitle();
         return;
       }
