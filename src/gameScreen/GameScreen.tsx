@@ -85,11 +85,11 @@ function GameScreen({ inputDisabled, initialLevelUrl, onChangeScreen, onInitComp
   }
 
   async function _publishPreparedLevelState(prepared:PreparedLevelState, sessionBookState:BookState|null = bookState,
-    saveFreshBook:boolean = false) {
+    saveFreshBook:boolean = false, resetChapter:boolean = false) {
     assertNonNullable(sessionBookState);
     const bookWriter = bookSaveCoordinatorRef.current;
     assertNonNullable(bookWriter);
-    await bookWriter.acceptLevelChapter(prepared.level, prepared.levelUrl, _reportBookStorageError, saveFreshBook);
+    await bookWriter.acceptLevelChapter(prepared.level, prepared.levelUrl, _reportBookStorageError, saveFreshBook, resetChapter);
     if (!loadRequestRef.current.isMounted) return;
     acceptPreparedLevelState(prepared, findBookImageUrls(sessionBookState));
     saveGameStateRef.current = prepared.gameState;
@@ -199,8 +199,8 @@ function GameScreen({ inputDisabled, initialLevelUrl, onChangeScreen, onInitComp
     assertNonNullable(imageSetRef.current);
     assertNonNullable(loadedLevel);
     void resetLevel({ imageSet:imageSetRef.current, levelUrl:loadedLevel.levelUrl, loadRequest:loadRequestRef.current,
-      saveCoordinator:saveCoordinatorRef.current, closeCurtain:_closeCurtain,
-      onLoadingFailed:_handleLoadingFailed, onLevelPrepared:_publishPreparedLevelState });
+      saveCoordinator:saveCoordinatorRef.current, closeCurtain:() => _closeCurtain(true),
+      onLoadingFailed:_handleLoadingFailed, onLevelPrepared:prepared => _publishPreparedLevelState(prepared, bookState, false, true) });
   }
 
   function _handleLevelSelect(levelUrl:string, hideBookFirst:boolean = false) {

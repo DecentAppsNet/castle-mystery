@@ -3,7 +3,7 @@
 
 import Level from '@/levelLoading/types/Level';
 import { setBookSaveState } from '@/persistence/bookSaveState';
-import { addLevelChapterToBook } from './bookContentUtil';
+import { addLevelChapterToBook, resetLevelChapterInBook } from './bookContentUtil';
 import { encodeBookSaveState } from './codec';
 import BookState from './types/BookState';
 
@@ -69,17 +69,17 @@ class BookSaveCoordinator {
   }
 
   async acceptLevelChapter(level:Level, levelUrl:string, reportQueueError:(error:unknown) => void,
-    saveFreshBook:boolean = false):Promise<void> {
+    saveFreshBook:boolean = false, resetChapter:boolean = false):Promise<void> {
     if (this._isStopped) return;
-    const addition = addLevelChapterToBook(this._book, level, levelUrl, reportQueueError);
-    const chapterAdded = await addition;
+    const chapterChanged = await (resetChapter ? resetLevelChapterInBook : addLevelChapterToBook)(
+      this._book, level, levelUrl, reportQueueError);
     if (this._isStopped) return;
     const resumeChanged = this._book.levelUrls.includes(levelUrl) && this._book.lastLevelUrl !== levelUrl;
     if (resumeChanged) {
       this._book.lastLevelUrl = levelUrl;
       this._hasPendingResumeChange = !this._protectUnsupportedVersion;
     }
-    if (chapterAdded || saveFreshBook || resumeChanged) this.requestImmediateSave();
+    if (chapterChanged || saveFreshBook || resumeChanged) this.requestImmediateSave();
   }
 
   async stopAndSettle(flushResumeChange:boolean = false):Promise<void> {

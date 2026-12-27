@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import bookText from './fixtures/book.md?raw';
 import bookResetText from './fixtures/book-save-reset.md?raw';
 import supplementalBookText from './fixtures/book-supplemental.md?raw';
-import { addLevelChapterToBook, loadAuthoredBookLevelUrls, loadBookFromText, loadBookFromUrl } from '../bookContentUtil';
+import { addLevelChapterToBook, loadAuthoredBookLevelUrls, loadBookFromText, loadBookFromUrl,
+  resetLevelChapterInBook } from '../bookContentUtil';
 import { decodeBookSaveState, encodeBookSaveState } from '../codec';
 import { loadValidLevelForTest } from '@/levelLoading/__tests__/testLevelUtil';
 import levelText from '@/game/__tests__/fixtures/save-state.md?raw';
@@ -56,6 +57,29 @@ describe('bookContentUtil', () => {
       ['optional.md', [{ kind:'setLevelComplete' }]], ['empty.md', [{ kind:'setLevelComplete' }]]
     ]);
     expect(optionalOnly.conclusions.every(conclusion => !conclusion.isComplete)).toBe(true);
+  });
+
+  it('replaces a chapter in place and shifts later pieces without resetting them', async () => {
+    const book = loadBookFromText(bookText);
+    const level = loadValidLevelForTest(levelText);
+    const [firstUrl, secondUrl] = book.levelUrls;
+    await addLevelChapterToBook(book, level, firstUrl, reportStorageError);
+    const laterStartI = book.pages.length;
+    await addLevelChapterToBook(book, loadValidLevelForTest(levelText), secondUrl, reportStorageError);
+    const laterPages = book.pages.slice(laterStartI);
+    book.pieceStack.push({ kind:'note', pageI:2, styleNo:0, text:'Discard', xPercent:40, yPercent:40 },
+      { kind:'note', pageI:laterStartI, styleNo:0, text:'Keep', xPercent:40, yPercent:40 });
+    const laterPieces = book.pieceStack.filter(piece => piece.pageI >= laterStartI);
+    enqueue.mockResolvedValue(undefined);
+
+    await resetLevelChapterInBook(book, { ...level, title:'Rebuilt', conclusions:[] }, firstUrl, reportStorageError);
+
+    expect(book.pageNo).toBe(3);
+    expect(book.pages[3]).toMatchObject({ kind:'chapterStart', chapterNo:1, levelUrl:firstUrl, title:'Rebuilt' });
+    const rebuiltEndI = 6;
+    expect(book.pages.slice(rebuiltEndI)).toEqual(laterPages);
+    expect(book.pieceStack).toEqual(laterPieces.map(piece => ({ ...piece, pageI:piece.pageI + rebuiltEndI - laterStartI })));
+    expect(enqueue).toHaveBeenCalledWith(firstUrl, [{ kind:'setLevelComplete' }]);
   });
   it('loads authored metadata and preserves level order without creating chapters', () => {
     const book = loadBookFromText(bookText);

@@ -41,13 +41,13 @@ function _placeAnswerGroupsOnRightPage(answerGroups:readonly Piece[][], xOffsetP
   }
 }
 
-function _generatePieceStack(bookState:Readonly<BookState>, newPagesStartIndex:number):Piece[] {
+function _generatePieceStack(bookState:Readonly<BookState>, newPagesStartIndex:number, endIndex:number):Piece[] {
   assert(Number.isInteger(newPagesStartIndex) && newPagesStartIndex >= 0 && newPagesStartIndex <= bookState.pages.length);
   // Keep inventory grouping local while consuming each page's shared style lookup.
   const pieces:Piece[] = [];
 
   // Validate each conclusion spread and collect its new groups before positioning them.
-  for (let pageI = newPagesStartIndex; pageI < bookState.pages.length; ++pageI) {
+  for (let pageI = newPagesStartIndex; pageI < endIndex; ++pageI) {
     const page = bookState.pages[pageI];
     if (page.kind !== 'conclusion') continue;
     assert(pageI % 2 === 0, 'Conclusion pages must be on the left.');
@@ -87,6 +87,7 @@ function _generatePieceStack(bookState:Readonly<BookState>, newPagesStartIndex:n
   return pieces;
 }
 
-export function updatePieceStackForConclusionPages(bookState:BookState, newPagesStartIndex:number):void {
-  bookState.pieceStack.push(..._generatePieceStack(bookState, newPagesStartIndex));
+export function updatePieceStackForConclusionPages(bookState:BookState, newPagesStartIndex:number,
+  endIndex:number = bookState.pages.length):void {
+  bookState.pieceStack.push(..._generatePieceStack(bookState, newPagesStartIndex, endIndex));
 }

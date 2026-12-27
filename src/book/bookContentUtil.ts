@@ -1,6 +1,7 @@
 /* This file loads book metadata and creates chapter pages and their generated loose-piece inventory.
   If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
+import { assert } from 'decent-portal';
 import BookState, { createDefaultBookState } from "./types/BookState";
 import { pushLevelChanges } from '@/persistence/levelChangeQueue';
 import { generateAnswerSetIdToPieceStyleNoMap } from './answerSetPieceStyleUtil';
@@ -74,15 +75,42 @@ function _appendSupplementalGroup(title:string, text:string, pages:BookPage[]):v
   if (pages.length % 2 !== 0) pages.push({ kind:'blank', chapterNo:0, headingText:title });
 }
 
-function _appendChapter(bookState:BookState, level:Level, levelUrl:string):true {
-  const chapterNo = _findNextChapterNo(bookState);
-  const { pages } = bookState;
-  const newPagesStartIndex = pages.length;
+function _createChapterPages(level:Level, levelUrl:string, chapterNo:number):BookPage[] {
+  const pages:BookPage[] = [];
   _addChapterStartPages(level, levelUrl, chapterNo, pages);
   level.conclusions.forEach(conclusion => _addConclusionPages(conclusion, levelUrl, chapterNo, pages));
   _addChapterEndPages(level, levelUrl, chapterNo, pages);
+  return pages;
+}
+
+function _appendChapter(bookState:BookState, level:Level, levelUrl:string):true {
+  const newPagesStartIndex = bookState.pages.length;
+  bookState.pages.push(..._createChapterPages(level, levelUrl, _findNextChapterNo(bookState)));
   updatePieceStackForConclusionPages(bookState, newPagesStartIndex);
   bookState.pageNo = newPagesStartIndex + 1;
+  return true;
+}
+
+export async function resetLevelChapterInBook(bookState:BookState, level:Level, levelUrl:string,
+  reportStorageError:(error:unknown) => void):Promise<boolean> {
+  const { pages } = bookState;
+  const openerI = pages.findIndex(page => page.kind === 'chapterStart' && page.levelUrl === levelUrl);
+  if (openerI < 0) return addLevelChapterToBook(bookState, level, levelUrl, reportStorageError);
+  const startI = openerI - 1;
+  const endI = pages.findIndex(page => page.kind === 'chapterEnd' && page.levelUrl === levelUrl);
+  assert(pages[startI]?.kind === 'blank' && endI > openerI);
+  const replacement = _createChapterPages(level, levelUrl, pages[openerI].chapterNo);
+  const oldCount = endI - startI + 1;
+  const pageShift = replacement.length - oldCount;
+  pages.splice(startI, oldCount, ...replacement);
+  bookState.pieceStack = bookState.pieceStack.filter(piece => piece.pageI < startI || piece.pageI > endI)
+    .map(piece => piece.pageI > endI && pageShift !== 0 ? { ...piece, pageI:piece.pageI + pageShift } : piece);
+  updatePieceStackForConclusionPages(bookState, startI, startI + replacement.length);
+  bookState.pageNo = startI + 1;
+  bookState.layout = null;
+  if (!level.conclusions.some(conclusion => !conclusion.isOptional)) {
+    await pushLevelChanges(urlToFilename(levelUrl), [{ kind:'setLevelComplete' }]).catch(reportStorageError);
+  }
   return true;
 }
 
