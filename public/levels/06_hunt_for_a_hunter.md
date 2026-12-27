@@ -51,6 +51,7 @@ RAMNNOBLLS
 ```
 
 * T=Toro
+* exits=King's Quarters (locked, unlockable)
 
 ## Upper Hall
 * exits=South Stairwell
@@ -108,6 +109,14 @@ RAMNNOBLLS
 ## Royal Reception Hall
 * exits=North Stairwell
 * obscured=true
+
+```
+..G.....
+........
+........
+```
+
+* G=Chair Right #5 | Gualtiero
 
 ## Dining Hall
 * exits=South Stairwell
@@ -194,20 +203,19 @@ ortc
 
 * B=Benedetto
 * g=Glove
-* r=Storage Rack | Falcon Net
+* r=Storage Rack | Net
 * f=Storage Rack Fallen
 
 ## King's Quarters
-* exits=North Stairwell (Locked)
+* exits=North Stairwell (Locked, Unlockable)
 
 ```
 ....m...
-..G...F.
+......F.
 ........
 ```
 
 * F=King Frederick
-* G=Gualtiero
 * m=Unfinished Manuscript 2
 
 ## Game Room
@@ -239,7 +247,7 @@ r...
 # Characters
 
 ## Garsenda
-* description=A naked woman in a bathtub.
+* description=A 28-year-old woman with mostly dry hair.
 * appearsAs=Asleep
 * orientation=laying
 * facing=left
@@ -250,10 +258,16 @@ r...
 
 ## Gualtiero
 * isTitleKnown=true
+* items=Discarded Note
+* orientation=sitting
 
 ## King Frederick
 * description=A 13-year-old boy that acts nothing like one.
 * isTitleKnown=true
+* appearsAs=Asleep
+
+### Asleep
+* headImage=kingFrederickAsleep.png
 
 ## Pope
 * isTitleKnown=true
@@ -289,15 +303,9 @@ r...
 * image=codex.png
 * description=“Wild Duck - Rich, dark meat. Fatty. | Grouse - Earthy, gamey flavor. | Pheasant - Lean meat. Mild flavor. | Partridge - Delicate, mild. | Wood pigeon - Dark, lean, gamey.”
 
-## Falcon Net
-* image=falconNet.png
-* description=For capturing butterflies and birds of prey.
-
-## Right Dining Table
-* image=diningTable.png
-* imageScale=80
-* drawOffsetZ=.2
-* drawOffsetX=-.9
+## Discarded Note
+* image=letter.png
+* description=“For the reception of Lord Alfonso, Count of Provence, and Lady Garsenda, his wife: | * Guest chambers prepared. | * One bed furnished with linen. | * Four wood pigeons, plucked, skinned, gutted and trimmed. | * Eight bottles of wine. | * Barley for four horses."
 
 ## Falcon's Hood
 * visible=false
@@ -334,10 +342,20 @@ r...
 * description=Contains onion skins, gristle, feathers.
 * imageScale=60
 
+## Net
+* image=falconNet.png
+* description=For capturing butterflies and birds of prey.
+
 ## Parts of Animals
 * title=Parts of Animals by Aristotle
 * image=codex.png
 * description=“Dwarf-like again is the race of birds and fishes; and so in fact, as already has been said, is every animal that has blood. This is the reason why no other animal is so intelligent as man.”
+
+## Right Dining Table
+* image=diningTable.png
+* imageScale=80
+* drawOffsetZ=.2
+* drawOffsetX=-.9
 
 ## Storage Rack
 * description=A place to put supplies.
@@ -357,10 +375,16 @@ r...
 
 ## Unfinished Manuscript 2
 * title=Unfinished Manuscript
-* description=ANATOMY OF BIRDS OF PREY | “My dissection of several birds of prey showed consistency in the breast flesh of darkened color. From goshawk, gyrfalcon, and peregrine, I observe this. I suspect a bird's musculature allowing sustained flight contributes to this. Though in some smaller birds the same coloration may also be found.”
+* description=ANATOMY OF BIRDS OF PREY | “My dissection of several birds of prey showed consistency in the breast flesh of darkened color. From goshawk, gyrfalcon, and peregrine, I observe this. I suspect a bird's musculature allowing sustained flight contributes. Though in some smaller birds the same coloration may also be found.”
 * image=letter.png
 
 # itinerary
+
+0:00:32 King Frederick @ King's Quarters
+: waits 1
+: appears as default
+: thinks, "Something waked me."
+: thinks, "I know not what."
 
 0:00:00 Alfonso @ Guest Chamber
 : faces left
@@ -389,6 +413,16 @@ r...
 
 0:00:00 Maryam @ Pantry
 : goes to Staff Quarters
+
+0:00:01 Gualtiero @ Royal Reception Hall
+: thinks, "I am in want of some snack before dinner."
+: thinks, "Must I fetch it myself from the kitchen?"
+: thinks, "If the maidservant would only make her rounds."
+: thinks, "My request could be made upon her visit."
+: drops Discarded Note
+: thinks, "A small test for her."
+: thinks, "If she stops by, she will collect the refuse."
+: thinks, "And perhaps avoid scolding."
 
 0:00:10 Maryam @ Staff Quarters
 : thinks, "A moment of peace."
@@ -449,6 +483,8 @@ r...
 : Toro waits
 : Toro goes to North Stairwell
 
+0:00:33 Gualtiero thinks, "Curious."
+
 0:00:45 Roberto @ Falconry Chamber
 : faces right
 : waits
@@ -482,7 +518,6 @@ r...
 : drops Cookbook
 : goes to Study
 
-
 0:00:41 Maryam @ Game Room
 : thinks, "There he goes upstairs."
 : thinks, "For a book in the library?"
@@ -511,7 +546,7 @@ r...
 : thinks, "He is not here."
 : thinks, "My job is so dull, I am drawn..."
 : thinks, "to the barest hint of intrigue."
-: goes to Kitchen
+: goes to Staff Quarters
 
 0:01:07 Benedetto @ Kitchen
 : thinks, "And now to prepare a meal for six!"
@@ -525,14 +560,14 @@ r...
 : thinks, "I may need that net."
 : says, "Toro!"
 : Toro goes to Equipment Store (80%)
-: Roberto points at Falcon Net
+: Roberto points at Net
 : Roberto says, "Get the net!"
 : Roberto says, "It is too high for me to reach."
 : Toro says, "[yell]Toro! Toro! Toro![/]"
 : hide Storage Rack
 : show Storage Rack Fallen
 : Storage Rack Fallen emits "[yell]Smash![/]" loudly.
-: Roberto takes Falcon Net in right hand
+: Roberto takes Net in right hand
 : Toro faces Roberto
 : Roberto says, "Furia is missing!" to Toro
 : Toro says, "[yell]Shock![/]"
@@ -541,6 +576,27 @@ r...
 : says, "Search every room along the way."
 : Roberto goes to Falconer's Quarters
 0:01:47 Toro goes to North Stairwell
+
+0:01:25 Maryam @ Staff Quarters
+: says, "I suppose I should help Benedetto."
+0:01:33 faces right
+: thinks, "Such a racket!"
+: thinks, "Best not to investigate,"
+: thinks, "when I'll be asked for in the kitchen."
+: goes to Kitchen
+
+0:01:25 King Frederick @ King's Quarters
+: stands
+: goes (10%)
+: unlocks North Stairwell
+: goes to Royal Reception Hall
+: goes (30%)
+: says, "Good Terce to you, Sire."
+: King Frederick says, "Let us speak in my quarters."
+: goes to King's Quarters (10%)
+: Gualtiero goes to King's Quarters
+: King Frederick locks North Stairwell
+: goes (80%)
 
 (Alfonso must be in Study to establish positioning of the 2nd crash)
 0:01:35 Alfonso @ Study
@@ -560,11 +616,32 @@ r...
 : goes to Outside (90%)
 : hide Alfonso
 
+0:01:48 Gualtiero @ King's Quarters
+: King Frederick says, "My cook, my falconer, even you..."
+: faces Gualtiero
+: says, "all men of the cloth."
+: says, "Formerly, in your case."
+: Gualtiero says, "But my King, educated men are scarce."
+: King Frederick says, "Must every man in my service be provided by the Church?" to Gualtiero
+: Gualtiero says, "Where else can be found men learned in letters?"
+: King Frederick says, "Capua, Salerno, across the sea..."
+: says, "The World is large, Gualtiero!"
+: Gualtiero says, "Or Barcelona. Perhaps speak with the Count."
+: King Frederick says, "Alfonso speaks of naught but my marriage."
+: Gualtiero says, "A marriage is a negotiation."
+: King Frederick says, "I could broaden the topic."
+: Gualtiero says, "Surely. But perhaps on that specific point of staffing..."
+: King Frederick says, "I should not speak of it before the Holy Father."
+: Gualtiero says, "Such a master of tact you are, Sire!"
+: King Frederick faces right
+: waits 2
+: says, "Thank you, Chancellor. You are dismissed."
+: Gualtiero goes to Royal Reception Hall
+
 0:01:49 Toro @ North Stairwell
 : faces left
 : waits .5
 : faces right
-: thinks "Nothing."
 : goes to Royal Reception Hall
 
 0:01:50 Roberto @ Falconer's Quarters
@@ -652,6 +729,14 @@ r...
 : Garsenda says, "[yell]Get out![/]"
 : Roberto goes to Upper Hall
 
+0:02:49 Gualtiero @ Royal Reception Hall
+: thinks, "The refuse remains."
+: thinks, "But perhaps the maidservant shall [tense]not[/]!"
+: thinks, "...remain ...in the King's service?"
+: thinks, "Hmm. It could be worded better."
+: Gualtiero sits in Chair Right #5
+: faces right
+
 0:02:53 Toro faces right
 0:02:54 Roberto @ Upper Hall
 : faces left
@@ -713,10 +798,13 @@ r...
 : Maryam says, "Yes, Highness."
 : goes to Falconry Chamber
 : faces Roberto
+: waits .5
 
 # Conclusions
 
 * characters=King Frederick | Maryam bint Yūsuf | Matteo il Toro | Furia | Gualtiero of Masala | Pope Innocent III | Garsenda II de Sabran | Alfonso of Aragon | Roberto di Monreale | Ugolino di Conti | Benedetto di Monreale
 
 ## A Furious Sound
-* conclusion=[Furia] was in the [Kitchen] when people heard her cry.
+* conclusion=[Furia] was in the [Kitchen] when people heard her cry.---A second loud noise emanated from the [Equipment Store] later.
+
+* revealRooms=Dining Hall | Guest Chamber
