@@ -41,8 +41,10 @@ RAMNNOBLLS
 # Rooms
 
 ## South Stairwell
+* style=Old Castle
 
 ## North Stairwell
+* style=Old Castle
 
 ```
 ....
@@ -54,9 +56,11 @@ RAMNNOBLLS
 * exits=King's Quarters (locked, unlockable)
 
 ## Upper Hall
+* style=Finished
 * exits=South Stairwell
 
 ## Library
+* style=Finished
 * exits=Upper Hall | Study
 
 ```
@@ -71,6 +75,7 @@ RAMNNOBLLS
 * h=Chair Right #4
 
 ## Study
+* style=Finished
 * exits=North Stairwell (Closed) | Library (Closed)
 
 ```
@@ -82,6 +87,7 @@ RAMNNOBLLS
 * m=Unfinished Manuscript 
 
 ## Guest Chamber
+* style=Finished
 * exits=South Stairwell (Unlocked, lockable)
 * obscured=true
 
@@ -94,6 +100,7 @@ RAMNNOBLLS
 * A=Alfonso
 
 ## Bathing Chamber
+* style=Finished
 * exits=Guest Chamber
 * obscured=true
 
@@ -107,6 +114,7 @@ RAMNNOBLLS
 * s=Small Rug
 
 ## Royal Reception Hall
+* style=Finished
 * exits=North Stairwell
 * obscured=true
 
@@ -119,6 +127,7 @@ RAMNNOBLLS
 * G=Chair Right #5 | Gualtiero
 
 ## Dining Hall
+* style=Finished
 * exits=South Stairwell
 * obscured=true
 
@@ -138,32 +147,38 @@ RAMNNOBLLS
 * U=Chair Left #3 | Ugolino
 
 ## Kitchen
+* style=Old Castle
 * exits=Dining Hall | Pantry (Closed)
 * obscured=true
 
 ```
-ortc
+o.tc
 ....
 ....
 ```
 
-* r=Affixed Parchment
 * o=Lidded Basket
 * c=Broth Cauldron | Flue
 * t=Falcon's Hood
 
 ## Pantry
+* style=Old Castle
 * obscured=true
 
 ```
-....
-..M.
-....
+.r.s
+..Mt
+...u
 ```
 
+* r=Affixed Parchment
 * M=Maryam
+* s=Storage Rack #2
+* t=Storage Rack #3
+* u=Storage Rack #4
 
 ## Entrance Vestibule
+* style=Finished
 * exits=North Stairwell | Outside (Unlocked)
 
 ```
@@ -176,10 +191,12 @@ ortc
 * H=Guard 4
 
 ## Falconer's Quarters
+* style=Old Castle
 * exits=South Stairwell
 * obscured=true
 
 ## Falconry Chamber
+* style=Old Castle
 * exits=Falconer's Quarters (Closed) | Equipment Store (Closed)
 * obscured=true
 
@@ -192,6 +209,7 @@ ortc
 * f=Perching Stand|Furia Perched
 
 ## Equipment Store
+* style=Old Castle
 * exits=North Stairwell
 * obscured=true
 
@@ -207,6 +225,7 @@ ortc
 * f=Storage Rack Fallen
 
 ## King's Quarters
+* style=Finished
 * exits=North Stairwell (Locked, Unlockable)
 
 ```
@@ -219,6 +238,7 @@ ortc
 * m=Unfinished Manuscript 2
 
 ## Game Room
+* style=Finished
 * exits=South Stairwell
 
 ```
@@ -230,6 +250,7 @@ b...
 * b=Geometry Book
 
 ## Staff Quarters
+* style=Old Castle
 * exits=South Stairwell (Closed)
 
 ```
@@ -241,6 +262,7 @@ r...
 * r=Rag
 
 ## Outside
+* style=Courtyard
 * title=
 * outside=true
 
@@ -268,6 +290,7 @@ r...
 
 ### Asleep
 * headImage=kingFrederickAsleep.png
+* description=Sleeping peacefully late into the day.
 
 ## Pope
 * isTitleKnown=true
@@ -369,6 +392,15 @@ r...
 * drawOffsetX=-1.2
 * visible=false
 
+## Storage Rack #2
+* description=
+
+## Storage Rack #3
+* description=
+
+## Storage Rack #4
+* description=
+
 ## Unfinished Manuscript
 * description=OF BIRDS AND DOORS | “While a largely-sized bird could possess strength to grasp a knob firmly, and by its own weight supply force sufficent for rotation, it is not in the nature of birds to behave thusly. A bird does not apply its talents to the opening and closing of doors. Or at least, this has not entered my observations.”
 * image=letter.png
@@ -396,7 +428,7 @@ r...
 : Garsenda says, "[whisper]Zzzzz[/]"
 : faces left
 : Alfonso thinks, "When my best thoughts are voiced,"
-: thinks, "she is somehow always sleeping."
+: thinks, "Garsenda is somehow always sleeping."
 : goes to Library (30%)
 
 0:00:00 Toro @ North Stairwell
@@ -590,11 +622,11 @@ r...
 : goes (10%)
 : unlocks North Stairwell
 : goes to Royal Reception Hall
-: goes (30%)
+0:01:29 Gualtiero goes (30%)
 : says, "Good Terce to you, Sire."
 : King Frederick says, "Let us speak in my quarters."
 : goes to King's Quarters (10%)
-: Gualtiero goes to King's Quarters
+0:01:36 Gualtiero goes to King's Quarters
 : King Frederick locks North Stairwell
 : goes (80%)
 
@@ -803,8 +835,12 @@ r...
 # Conclusions
 
 * characters=King Frederick | Maryam bint Yūsuf | Matteo il Toro | Furia | Gualtiero of Masala | Pope Innocent III | Garsenda II de Sabran | Alfonso of Aragon | Roberto di Monreale | Ugolino di Conti | Benedetto di Monreale
+* senses=the overhead rafters | a manner of speaking | fear of recapture | a gilded cage | an unexpected disguise | the Chancellor's custody | the King's secret hiding place | a fit of rage
 
 ## A Furious Sound
 * conclusion=[Furia] was in the [Kitchen] when people heard her cry.---A second loud noise emanated from the [Equipment Store] later.
 
-* revealRooms=Dining Hall | Guest Chamber
+* revealRooms=Dining Hall | Guest Chamber | Royal Reception Hall | Pantry
+
+## Whereabouts
+* conclusion=At dinner's end, Furia was located in the [Dining Hall] (in [a manner of speaking]).

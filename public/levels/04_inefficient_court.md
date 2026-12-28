@@ -31,7 +31,7 @@ MMMNNFLDKKKKAAA
 * L=Tapestry Store
 * M=Withdrawal Chamber
 * N=Robing Chamber
-* O=Chamberlain's Office
+* O=Chancellor's Office
 
 # Rooms
 
@@ -141,7 +141,7 @@ MMMNNFLDKKKKAAA
 * A=Amos
 * H=Small Rug|Harold
 
-## Chamberlain's Office
+## Chancellor's Office
 
 * exits=East Stairwell (unlocked, lockable)
 * style=Finished
@@ -152,7 +152,7 @@ MMMNNFLDKKKKAAA
 ........
 ```
 
-* c=Chamberlain's Coffer
+* c=Chancellor's Coffer
 * h=Chair Left
 * t=Walnut Table | Letter about Freemasons
 
@@ -202,7 +202,7 @@ N1234567890ABCD.
 ## East Stairwell
 * title=
 * obscured=true
-* exits=Chamberlain's Office (lockable)
+* exits=Chancellor's Office (lockable)
 * style=Old Castle
 
 ## Deep Archives
@@ -366,7 +366,7 @@ N1234567890ABCD.
 
 # Items
 
-## Chamberlain's Coffer
+## Chancellor's Coffer
 * image=coffer.png
 * description=A note inside reads:|"Gualti, take your mother's advice. Kings must be praised at every moment. Speak of all others with contempt. By these means, you shall secure a privileged position in court.||-Love, Momiavelli"
 
@@ -458,7 +458,7 @@ N1234567890ABCD.
 : Gualtiero says, "And why are you so sticky?"
 : says, "No sticky woman should clean clothing!"
 : Sticky Agatha says, "[tense](weeps)[/]"
-: King Frederick says, "Chamberlain, your comments lack grace."
+: King Frederick says, "Chancellor, your comments lack grace."
 : Gualtiero says, "Forgive my excesses, your Majesty."
 8:01:07 Harold goes to West Stairwell
 8:01:09 Sticky Agatha goes to Robing Chamber
@@ -721,13 +721,13 @@ N1234567890ABCD.
 : faces Harold
 : says, "Herald, fetch the Black Brick."
 : Harold says, "Right away, your Majesty."
-(Harold leaves for Chamberlain's Office)
+(Harold leaves for Chancellor's Office)
 : King Frederick waits
 : faces right
 : says, "While we wait, I will speak on another matter."
 : says, "Our petitioning process is a failure."
 : Gualtiero says, "Most certainly it is!"
-: King Frederick says, "In what exact way, Chamberlain?"
+: King Frederick says, "In what exact way, Chancellor?"
 : Gualtiero says, "Oh, uh... I..."
 : says, "Hope to hear your thoughts on the subject first."
 : King Frederick says, "These people come seeking some gift or mercy from me."
@@ -737,7 +737,7 @@ N1234567890ABCD.
 : says, "It's more efficient that way."
 : Gualtiero says, "Such insight, Majesty."
 : King Frederick faces left
-8:02:57 Harold goes to Chamberlain's Office
+8:02:57 Harold goes to Chancellor's Office
 
 8:02:36 Andronikos @ Entrance Hall (50%)
 : says, "People complain about drafty castles." to Guard 3
@@ -776,7 +776,7 @@ N1234567890ABCD.
 : Sticky Agatha goes (95%)
 : hide Sticky Agatha
 
-8:03:12 Harold @ Chamberlain's Office
+8:03:12 Harold @ Chancellor's Office
 : thinks, "No, it is not here."
 : Harold goes to Deep Archives (95%)
 : takes Black Brick in right hand
@@ -810,8 +810,8 @@ N1234567890ABCD.
 * numbers=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32
 * petitioners=Andronikos|Gualtiero|The King|Harold|Toro|Niccolò|Agatha|Ugolino
 * verbs=thrown|revealed|painted|planted|destroyed|hidden|murdered|poisoned
-* marks=King|Freemasons|Lateran Palace|Antichrist|Chamberlain|House of Pietro|Holy Roman Empire
-* items=Black Brick|Black Paint Jar|Chamberlain's Coffer|Petitioner Registry|Royal Tunic|Wax Tablet
+* marks=King|Freemasons|Lateran Palace|Antichrist|Chancellor|House of Pietro|Holy Roman Empire
+* items=Black Brick|Black Paint Jar|Chancellor's Coffer|Petitioner Registry|Royal Tunic|Wax Tablet
 
 ## How Many Petitioners?
 

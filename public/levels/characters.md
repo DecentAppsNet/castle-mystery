@@ -137,7 +137,7 @@ ethnicityBackground=Sicilian
 * headImage=giovanni.png
 
 ## Gualtiero
-* title=Gualtiero of Masala
+* title=Gualtiero di Palearia
 * description=He seems like the sort of person that whispers in ears a lot.
 * headImage=gualtiero.png
 
