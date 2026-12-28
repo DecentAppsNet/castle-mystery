@@ -31,7 +31,7 @@ ABC.
 
 # items
 ## Chair #3
-* description=Local explicit chair.
+* description=
 
 # itinerary
 0:00:00 Token #2 becomes Token #4

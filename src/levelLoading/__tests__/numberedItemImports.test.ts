@@ -10,7 +10,7 @@ describe('level loading - imported numbered items', () => {
     vi.restoreAllMocks();
   });
 
-  it('resolves imported bases and exact definitions before numbered generation in every loading path', async () => {
+  it('applies imported and local numbered overrides on top of the merged base', async () => {
     vi.stubGlobal('window', { location:{ pathname:'/' } });
     vi.stubGlobal('fetch', vi.fn(async (url:string) => {
       if (url.endsWith('/levels/items-numbered-import.md')) return { ok:true, text:async () => sourceText };
@@ -25,10 +25,10 @@ describe('level loading - imported numbered items', () => {
       title:'Imported Seat', description:'Imported base chair.', imageUrl:'/assets/items/chair.png', imageScale:1.5
     });
     expect(level!.itemsById.get('chair #2')).toMatchObject({
-      title:'Imported Throne', description:'Imported explicit chair.', imageUrl:null, imageScale:1
+      title:'Imported Throne', description:'Imported explicit chair.', imageUrl:'/assets/items/chair.png', imageScale:1.5
     });
     expect(level!.itemsById.get('chair #3')).toMatchObject({
-      title:'Chair #3', description:'Local explicit chair.', imageUrl:null
+      title:'Imported Seat', description:'', imageUrl:'/assets/items/chair.png', imageScale:1.5
     });
     expect(level!.characters[0].items[0]).toMatchObject({ id:'token #1', title:'Imported Token' });
     expect(level!.characters[0].leftHandItem).toMatchObject({ id:'token #2', title:'Imported Token' });

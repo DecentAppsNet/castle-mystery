@@ -68,25 +68,34 @@ function _parseItemImageScale(value:string|undefined, itemId:string, errors:Erro
   return multiplier;
 }
 
-function _parseItem(itemId:string, itemSectionEntry:SectionEntryWithLine, errors:ErrorCollector):MutableItem {
+function _parseItem(itemId:string, itemSectionEntry:SectionEntryWithLine, errors:ErrorCollector, base:Item|null):MutableItem {
   const authoredItemName = itemSectionEntry.name;
   const itemSection = itemSectionEntry.value;
   const nameValues = parseUniqueNameValueLines(itemSection, `item ${itemId}`, false, itemSectionEntry.lineNo);
 
-  const title = convertStraightQuotesToDirectional(nameValues.title ?? authoredItemName);
-  const description = convertStraightQuotesToDirectional(nameValues.description ?? '');
-  const imageUrl = nameValues.image ? getItemImageAssetUrl(nameValues.image.trim()) : null;
-  const imageScale = _parseItemImageScale(nameValues.imageScale, itemId, errors);
-  const isVisible = parseBoolean(nameValues.visible ?? 'true', errors, ['items', itemId], 'visible');
+  const title = nameValues.title === undefined && base ? base.title
+    : convertStraightQuotesToDirectional(nameValues.title ?? authoredItemName);
+  const description = nameValues.description === undefined ? base?.description ?? ''
+    : convertStraightQuotesToDirectional(nameValues.description);
+  const imageUrl = nameValues.image === undefined ? base?.imageUrl ?? null
+    : nameValues.image ? getItemImageAssetUrl(nameValues.image.trim()) : null;
+  const imageScale = nameValues.imageScale === undefined && base ? base.imageScale
+    : _parseItemImageScale(nameValues.imageScale, itemId, errors);
+  const isVisible = nameValues.visible === undefined ? base?.isVisible ?? true
+    : parseBoolean(nameValues.visible, errors, ['items', itemId], 'visible');
+  function _parseOffset(name:string, inherited:number|undefined):number {
+    const value = nameValues[name];
+    return value === undefined ? inherited ?? 0 : parseNumber(value, errors, ['items', itemId], name);
+  }
   const drawOffset = {
-    x:parseNumber(nameValues.drawOffsetX ?? '0', errors, ['items', itemId], 'drawOffsetX'),
-    y:parseNumber(nameValues.drawOffsetY ?? '0', errors, ['items', itemId], 'drawOffsetY'),
-    z:parseNumber(nameValues.drawOffsetZ ?? '0', errors, ['items', itemId], 'drawOffsetZ')
+    x:_parseOffset('drawOffsetX', base?.drawOffset.x),
+    y:_parseOffset('drawOffsetY', base?.drawOffset.y),
+    z:_parseOffset('drawOffsetZ', base?.drawOffset.z)
   };
   const stackOffset = {
-    x:parseNumber(nameValues.stackOffsetX ?? '0', errors, ['items', itemId], 'stackOffsetX'),
-    y:parseNumber(nameValues.stackOffsetY ?? '0', errors, ['items', itemId], 'stackOffsetY'),
-    z:parseNumber(nameValues.stackOffsetZ ?? '0', errors, ['items', itemId], 'stackOffsetZ')
+    x:_parseOffset('stackOffsetX', base?.stackOffset.x),
+    y:_parseOffset('stackOffsetY', base?.stackOffset.y),
+    z:_parseOffset('stackOffsetZ', base?.stackOffset.z)
   }
   const position = createDefaultPosition(); // Set later based on room legends.
 
@@ -113,12 +122,19 @@ export function loadItemsPartially(itemsSectionText:string, errors:ErrorCollecto
   if (!itemsSectionText) return [];
 
   const itemSectionsById:SectionEntryMap = createNormalizedSectionEntryMap(itemsSectionText, 2, 'items', errors);
-  const itemIds:string[] = [...itemSectionsById.keys()];
-  const items = itemIds.map(itemId => {
+  const parsedItems = new Map<string, MutableItem>();
+  function _parseDefinition(itemId:string):MutableItem {
+    const parsed = parsedItems.get(itemId);
+    if (parsed) return parsed;
     const sectionEntry = itemSectionsById.get(itemId);
     assertNonNullable(sectionEntry);
-    return _parseItem(itemId, sectionEntry, errors)
-  });
+    const baseId = getNumberedItemBaseId(itemId);
+    const base = baseId !== null && itemSectionsById.has(baseId) ? _parseDefinition(baseId) : null;
+    const item = _parseItem(itemId, sectionEntry, errors, base);
+    parsedItems.set(itemId, item);
+    return item;
+  }
+  const items = [...itemSectionsById.keys()].map(_parseDefinition);
   
   return errors.count <= originalErrorCount ? items : null;
 }

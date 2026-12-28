@@ -262,7 +262,7 @@ This section defines the item, but it does not place the item anywhere. Item pla
 
 Define `## Chair` once, then use `Chair #1` and `Chair #2` to place two matching chairs. Use one space before `#` and one number at the end. Use the same numbered name in the itinerary to refer to that chair later. Give each separate object its own name or number rather than placing the same object twice.
 
-Numbered copies use the base item's properties and display title. To give `Chair #2` its own properties, write `## Chair #2` and define it in full; it won't inherit omitted settings from `Chair`.
+Numbered copies use the base item's properties and display title. To customize `Chair #2`, write `## Chair #2` and list only the properties to override. Omitted properties still come from `Chair`, including properties inherited from imports. Use `* description=` or `* image=` to explicitly clear either field. If there is no `Chair` definition, an explicit `## Chair #2` works as a standalone item with the usual defaults.
 
 ## Example
 

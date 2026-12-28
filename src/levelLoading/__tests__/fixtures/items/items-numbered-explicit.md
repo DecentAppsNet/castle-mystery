@@ -14,7 +14,7 @@ H
 
 ```
 ABCD
-..S.
+E.S.
 ....
 ```
 
@@ -22,23 +22,30 @@ ABCD
 * B=Chair#3
 * C=Chair #2 #3
 * D=Chair #4
+* E=Stool #1
 * S=Sam
 
 # characters
 ## Sam
 
 # items
+## Chair #2
+* description=Explicit description.
+* image=
+* drawOffsetX=0
+
 ## Chair
 * title=Wooden Seat
 * description=Base description.
 * visible=false
 * image=chair.png
-
-## Chair #2
-* description=Explicit replacement.
+* drawOffsetX=1
+* drawOffsetY=2
 
 ## Chair#3
 
 ## Chair #2 #3
+
+## Stool #1
 
 # itinerary

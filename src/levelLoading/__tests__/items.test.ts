@@ -207,12 +207,19 @@ describe('loading levels - items', () => {
       expect(level.itemsById.has('chair')).toBe(false);
     });
 
-    it('uses explicit numbered definitions as complete replacements', () => {
+    it('inherits omitted fields while applying explicit numbered overrides', () => {
       const level = loadValidLevelForTest(explicitNumberedItemsText);
 
       expect(level.itemsById.get('chair #2')).toMatchObject({
-        title:'Chair #2', description:'Explicit replacement.', isVisible:true, imageUrl:null
+        title:'Wooden Seat', description:'Explicit description.', isVisible:false, imageUrl:null,
+        drawOffset:{ x:0, y:2, z:0 }
       });
+    });
+
+    it('accepts a standalone numbered definition without a base', () => {
+      const level = loadValidLevelForTest(explicitNumberedItemsText);
+
+      expect(level.itemsById.get('stool #1')).toMatchObject({ title:'Stool #1', imageUrl:null, isVisible:true });
     });
 
     it('accepts exact authored IDs outside the generation grammar', () => {
