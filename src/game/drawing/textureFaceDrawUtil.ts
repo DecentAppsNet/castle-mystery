@@ -139,7 +139,8 @@ function _textureNeedsFrequentPixelReads(imageSet:ImageSet, texture:Texture):boo
 }
 
 export function createTiledTextureFaceCanvas(imageSet:ImageSet, texture:Texture, totalHorizontalCount:number,
-  totalVerticalCount:number, textureLightness:number, seedText:string):TextureFaceImage|null {
+  totalVerticalCount:number, textureLightness:number, seedText:string,
+  onContextCreated?:(context:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D) => void):TextureFaceImage|null {
   if (totalHorizontalCount <= 0 || totalVerticalCount <= 0) return null;
   const textureImageOperation = findTexturePrimaryImageOperation(texture);
   if (!textureImageOperation) return null;
@@ -158,6 +159,7 @@ export function createTiledTextureFaceCanvas(imageSet:ImageSet, texture:Texture,
   const faceCanvas = createScratchCanvas(faceWidth, faceHeight);
   const faceContext = getScratchCanvasContext2d(faceCanvas, _textureNeedsFrequentPixelReads(imageSet, texture));
   if (!faceContext) return null;
+  onContextCreated?.(faceContext);
 
   texture.operations.forEach((operation, operationIndex) => {
     if (isTextureImageOperation(operation)) {

@@ -15,6 +15,7 @@ import { COLOR_BLACK } from "./drawColorConstants";
 import { canvasToGamePosition, gameToCanvasPosition } from "./drawUtil";
 import { drawTextPopover } from "./popoverDrawUtil";
 import { createTiledTextureFaceCanvas, drawClippedTransformedTextureFace, TextureFaceImage } from "./textureFaceDrawUtil";
+import { logCachedCanvasContextEvents } from "./canvasSurfaceUtil";
 import { findTexturePrimaryImageOperation } from "@/game/textureUtil";
 import {
   createProjectedRightWallDoorOutlinePoints,
@@ -105,7 +106,9 @@ function _findDoorTextureFaceImage(room:Room, imageSet:ImageSet|null, doorHeight
     horizontalCount,
     verticalCount,
     textureLightness,
-    `${room.id}|doorTexture|${horizontalCount}|${verticalCount}`
+    `${room.id}|doorTexture|${horizontalCount}|${verticalCount}`,
+    context => logCachedCanvasContextEvents(context, 'door', cacheKey,
+      () => _doorTextureFaceImageCache.get(cacheKey)?.image === context.canvas)
   );
   _doorTextureFaceImageCache.set(cacheKey, faceImage);
   return faceImage;

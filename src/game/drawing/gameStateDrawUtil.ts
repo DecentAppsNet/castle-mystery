@@ -16,7 +16,7 @@ import Room from "../types/Room";
 import { createEmptyRoomShellVariantImages, RoomShellVariantImage } from "../types/RoomShellCache";
 import { drawCharacterPopover } from "./characterDrawUtil";
 import { COLOR_BLACK, COLOR_DARK_GRAY } from "./drawColorConstants";
-import { createScratchCanvas, getScratchCanvasContext2d } from "./canvasSurfaceUtil";
+import { createScratchCanvas, getScratchCanvasContext2d, logCachedCanvasContextEvents } from "./canvasSurfaceUtil";
 import { drawExitPopover, getProjectedExitCanvasRect } from "./exitDrawUtil";
 import { drawObscuredRoom } from "./obscureDrawUtil";
 import { drawCacheableRoomShell, drawRoomCharactersAndEffects, drawRoomShellExits, drawRoomTitle } from "./roomDrawUtil";
@@ -164,6 +164,7 @@ function _calcProjectedRoomShellBounds(room:Room, rooms:ReadonlyArray<Room>, gro
 }
 
 function _createRoomVisualCanvas(room:Room, gameState:GameState, destWidth:number, destHeight:number,
+  variant:'active'|'inactive'|'silhouette'|'roof',
   draw:(scalingFactors:ScalingFactors, context:CanvasRenderingContext2D) => void):RoomShellVariantImage {
   const visualScalingFactors = _calcRoomShellScalingFactors(room, gameState, destWidth, destHeight);
   const visualBounds = _calcProjectedRoomShellBounds(room, gameState.baseRooms, gameState.groundFloorY, visualScalingFactors);
@@ -172,6 +173,9 @@ function _createRoomVisualCanvas(room:Room, gameState:GameState, destWidth:numbe
   const canvasHeight = Math.max(1, Math.ceil(visualBounds.height) + padding * 2);
   const visualCanvas = createScratchCanvas(canvasWidth, canvasHeight);
   const visualContext = getScratchCanvasContext2d(visualCanvas);
+  const cacheKey = `${_calcRoomShellCacheKey(destWidth, destHeight)}|${room.id}|${variant}`;
+  logCachedCanvasContextEvents(visualContext, 'room-shell', cacheKey,
+    () => gameState.roomShellCacheByRoomId.get(room.id)?.[variant].image === visualCanvas);
 
   const localScalingFactors = {
     ...visualScalingFactors,
@@ -193,14 +197,14 @@ function _createRoomVisualCanvas(room:Room, gameState:GameState, destWidth:numbe
 
 function _createRoomShellCanvas(room:Room, gameState:GameState, destWidth:number, destHeight:number,
   isActive:boolean):RoomShellVariantImage {
-  return _createRoomVisualCanvas(room, gameState, destWidth, destHeight, (scalingFactors, context) => {
+  return _createRoomVisualCanvas(room, gameState, destWidth, destHeight, isActive ? 'active' : 'inactive', (scalingFactors, context) => {
     drawCacheableRoomShell(room, gameState.baseRooms, isActive, gameState.groundFloorY,
       scalingFactors, context, false, true, gameState.imageSet, false, false, false);
   });
 }
 
 function _createRoomSilhouetteCanvas(room:Room, gameState:GameState, destWidth:number, destHeight:number):RoomShellVariantImage {
-  return _createRoomVisualCanvas(room, gameState, destWidth, destHeight, (scalingFactors, context) => {
+  return _createRoomVisualCanvas(room, gameState, destWidth, destHeight, 'silhouette', (scalingFactors, context) => {
     drawCacheableRoomShell(room, gameState.baseRooms, false, gameState.groundFloorY,
       scalingFactors, context, false, true, null, true, false, false);
     context.globalCompositeOperation = 'source-in';
@@ -211,7 +215,7 @@ function _createRoomSilhouetteCanvas(room:Room, gameState:GameState, destWidth:n
 }
 
 function _createRoomRoofCanvas(room:Room, gameState:GameState, destWidth:number, destHeight:number):RoomShellVariantImage {
-  return _createRoomVisualCanvas(room, gameState, destWidth, destHeight, (scalingFactors, context) => {
+  return _createRoomVisualCanvas(room, gameState, destWidth, destHeight, 'roof', (scalingFactors, context) => {
     drawRoomRoofs(room, gameState.baseRooms, gameState.groundFloorY, scalingFactors, context);
   });
 }

@@ -57,11 +57,12 @@ class StubOffscreenCanvasRenderingContext2D {
   putImageData() {}
 }
 
-class StubOffscreenCanvas {
+class StubOffscreenCanvas extends EventTarget {
   width:number;
   height:number;
 
   constructor(width:number, height:number) {
+    super();
     this.width = width;
     this.height = height;
   }
