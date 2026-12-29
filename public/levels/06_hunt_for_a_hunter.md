@@ -3,7 +3,7 @@
 * title=Hunt for a Hunter
 * activeCharacter=Toro
 * time=0:00:00
-* background=daySky.png
+* background=huntingGroundsMorning.png
 * imports=items.md | characters.md | roomStyles.md
 * description=Dinner would be served when the sun held its highest point. King Frederick's guests arrived with aims to persuade him. He wanted only to play with his magnificent bird. But even at a young age, with power to do as he pleased, Frederick knew better than to neglect his affairs.
 * winSynopsis=Frederick personally oversaw the investigation of Furia's disappearance and swiftly arrived at the truth. Roberto lost his job and reputation. And Benedetto received the exact treatment he had given to the King's beloved pet - plucked, skinned, gutted, and trimmed.
@@ -115,7 +115,7 @@ RAMNNOBLLS
 
 ## Royal Reception Hall
 * style=Finished
-* exits=North Stairwell
+* exits=North Stairwell (closed)
 * obscured=true
 
 ```
@@ -152,15 +152,15 @@ RAMNNOBLLS
 * obscured=true
 
 ```
-oktc
+ok.c
 ....
-....
+..l.
 ```
 
 * o=Lidded Basket
-* k=Kitchen Table | Wood Pigeon Chunks
+* k=Kitchen Table | Wood Pigeon Chunks | Falcon's Hood
 * c=Broth Cauldron | Flue
-* t=Falcon's Hood
+* l=Kitchen Table #2 | Mortar and Pestle
 
 ## Pantry
 * style=Old Castle
@@ -229,7 +229,7 @@ oktc
 * exits=North Stairwell (Locked, Unlockable)
 
 ```
-....m...
+..m.....
 ......F.
 ........
 ```
@@ -272,7 +272,7 @@ r...
 * items=Kitchen Knife | Furia Feathers | Furia Bones
 
 ## Garsenda
-* description=A 28-year-old woman with mostly dry hair.
+* description=A charming woman with mostly dry hair.
 * appearsAs=Asleep
 * orientation=laying
 * facing=left
@@ -342,7 +342,7 @@ r...
 * visible=false
 * imageScale=30
 * stackOffsetY=2
-* stackOffsetX=1
+* drawOffsetY=2.6
 
 ## Geometry Book
 * title=Principles of Measurement by Thales of Maletus
@@ -425,17 +425,30 @@ r...
 * description=Contains onion skins.
 * imageScale=60
 
+## Lidded Basket Hood
+* title=Offal Basket
+* image=liddedBasket.png
+* description=Contains onion skins, and a tiny leather hood.
+* imageScale=60
+
 ## Lidded Basket Full
 * title=Offal Basket (Full)
 * image=liddedBasket.png
-* description=Contains onion skins, gristle, feathers.
+* description=Contains onion skins, gristle, feathers, and a tiny leather hood.
 * imageScale=60
 
 ## Lidded Basket Empty
 * title=Offal Basket (Empty)
 * image=liddedBasket.png
-* description=Contains nothing.
+* description=It smells less awfully of offal now.
 * imageScale=60
+
+## Mortar and Pestle
+* image=mortarAndPestle.png
+* description=The marble mortar contains yellow residue of saffron ground with the pestle.
+* imageScale=60
+* stackOffsetY=1
+* stackOffsetX=2
 
 ## Net
 * image=falconNet.png
@@ -487,7 +500,7 @@ r...
 
 ## Unfinished Manuscript 2
 * title=Unfinished Manuscript
-* description=ANATOMY OF BIRDS OF PREY | “My dissection of several birds of prey showed consistency in the breast flesh of darkened color. From goshawk, gyrfalcon, and peregrine, I observe this. I suspect a bird's musculature allowing sustained flight contributes. Though in some smaller birds the same coloration may also be found.”
+* description=ANATOMY OF BIRDS OF PREY | “My dissection of several birds of prey (goshawk, gyrfalcon, peregrine) showed consistency in the breast flesh of darkened color. I suspect a bird's musculature allowing sustained flight contributes. Though in some smaller birds the same coloration may also be found.”
 * image=letter.png
 
 ## Wood Pigeon Chunks
@@ -586,7 +599,6 @@ r...
 : Glove becomes Glove Stained
 : show Falcon's Hood
 : thinks "I must point blame away from me."
-: takes Falcon's Hood
 : goes to Guest Chamber (90%)
 
 0:00:33 Roberto @ Library
@@ -617,7 +629,6 @@ r...
 : Benedetto goes to Bathing Chamber
 
 0:00:48 Benedetto @ Bathing Chamber
-: drops Falcon's Hood on Small Rug
 : drops Glove Stained on Small Rug
 : goes to Kitchen
 
@@ -638,7 +649,7 @@ r...
 : goes to Study
 
 0:00:41 Maryam @ Game Room
-: thinks, "There he goes upstairs."
+: thinks, "I see Benedetto going upstairs."
 : thinks, "For a book in the library?"
 : takes Geometry Book in right hand
 : goes to Library
@@ -660,7 +671,7 @@ r...
 : Guard 4 says, "Maybe we don't want to."
 : Roberto goes to Equipment Store
 
-0:00:55 Maryam @ Library
+0:00:56 Maryam @ Library
 : drops Geometry Book
 : thinks, "He is not here."
 : thinks, "My job is so dull, I am drawn..."
@@ -672,6 +683,11 @@ r...
 : thinks, "I think noone saw me."
 : faces right
 : thinks, "And now to prepare a meal for six!"
+: takes Falcon's Hood in left hand
+: drops Falcon's Hood on Lidded Basket
+: hide Falcon's Hood
+: Lidded Basket becomes Lidded Basket Hood
+: goes (50%)
 : points at Broth Cauldron quickly
 : points at Broth Cauldron quickly
 : points at Broth Cauldron quickly
@@ -680,9 +696,9 @@ r...
 : takes Furia Feathers in left hand
 : show Furia Feathers
 : faces left
-: drops Furia Feathers on Lidded Basket
+: drops Furia Feathers on Lidded Basket Hood
 : hide Furia Feathers
-: Lidded Basket becomes Lidded Basket Full
+: Lidded Basket Hood becomes Lidded Basket Full
 : faces right
 : takes Kitchen Knife in right hand
 : points at Broth Cauldron quickly
@@ -707,6 +723,11 @@ r...
 : Furia Gutted becomes Furia Chunked
 : goes to Pantry
 
+0:01:17 Benedetto @ Pantry
+: thinks, "I could have used only the lesser amount of pigeon meat."
+: thinks, "But these nobles and high clergy..."
+: thinks, "They complain of everything, especially stinginess."
+: thinks, "And the King would find a new cook."
 
 0:01:20 Roberto @ Equipment Store
 : faces right
@@ -810,13 +831,14 @@ r...
 : waits .5
 : goes to Staff Quarters
 
-0:01:53 Maryam @ Kitchen
-0:01:53 Benedetto @ Pantry
+0:01:49 Maryam @ Kitchen
+0:01:49 Benedetto @ Pantry
 : goes to Kitchen (80%)
+: waits 2
 : Maryam says, "The basket smells awful."
 : Benedetto says, "It is an [emphasis]offal[/] basket, after all."
 : Maryam says, "Shall I empty it?"
-: Benedetto says, "Yes! You should already have done that."
+: Benedetto says, "Immediately!"
 : Maryam takes Lidded Basket Full in left hand
 : Maryam goes to Outside
 : hide Maryam
@@ -852,6 +874,10 @@ r...
 : thinks "Disappointment."
 : goes to Library
 
+0:02:03 Benedetto @ Kitchen
+: thinks, "She will cast it into the refuse pit."
+: thinks, "Mixed with everyone's garbage."
+
 0:02:07 Toro @ Library
 : faces right
 : waits .5
@@ -865,8 +891,9 @@ r...
 : goes to Kitchen
 
 0:02:10 Benedetto @ Kitchen
-: says, "Your soup is brewing, hungry dog." to Roberto
-: says, "But you must wait for supper elsewhere."
+: says, "Supper soup is brewing, hungry dog." to Roberto
+: waits 1
+: says, "But you must wait for it elsewhere."
 
 0:02:11 Roberto @ Kitchen
 : faces left
@@ -883,6 +910,36 @@ r...
 : waits .5
 : goes to Guest Chamber
 
+(no point to movements below other than to show Benedetto busy with meal preparation.)
+0:02:21 Benedetto @ Kitchen
+: goes to Pantry
+: points to Storage Rack #3
+: faces left
+: waits
+: faces right
+: waits
+: goes to Kitchen (20%)
+: goes to Kitchen (50%)
+: faces left
+: waits
+: goes to Pantry
+: waits
+: faces left
+: waits
+: faces right
+: points to Storage Rack #3
+: goes to Kitchen (80%)
+: thinks, "I look guilty brandishing this knife."
+: drops Kitchen Knife on Kitchen Table #2
+: goes to Pantry
+: thinks, "But I am a cook!"
+: thinks, "It is not suspicious to have knife in hand."
+: thinks, "And I really like my knife."
+: goes to Kitchen (80%)
+: takes Kitchen Knife in right hand
+: goes (80%)
+: faces left
+
 (Witnessable by Roberto, just coming in to the Guest Chamber.)
 0:02:22 Garsenda says, "[whisper]Zzzzz[/]"
 
@@ -894,8 +951,6 @@ r...
 0:02:25 Roberto @ Bathing Chamber
 : says "[tense]The glove![/]"
 : Roberto takes Glove Stained
-: says "[tense]The hood![/]"
-: Roberto takes Falcon's Hood
 : Roberto goes (30%)
 : Roberto faces Garsenda
 : Garsenda appears as default
@@ -911,7 +966,7 @@ r...
 : thinks, "The refuse remains."
 : thinks, "But perhaps the maidservant shall [tense]not[/]!"
 : thinks, "...remain ...in the King's service?"
-: thinks, "Hmm. It could be worded better."
+: thinks, "Hmm. I could word it better."
 : Gualtiero sits in Chair Right #5
 : faces right
 
@@ -920,14 +975,14 @@ r...
 : faces left
 : says "And?"
 : Toro says "Nowhere."
-: Roberto says "Guard the Countess."
-: says "She must not leave the bathing chamber."
-: says "I will keep searching."
-: Toro goes to Guest Chamber (80%)
+: Roberto says "[tense]How could we miss her?[/]"
+: says "Falcons are too noisy to hide."
+: says "I fear her escape, but I must keep searching."
+: Toro goes to Guest Chamber
 
-0:02:53 Maryam @ Kitchen
-0:02:53 Benedetto @ Kitchen
-: says, "You look to me for your next task."
+0:02:52 Maryam @ Kitchen
+0:02:52 Benedetto @ Kitchen
+: says, "You look to me for your next task." to Maryam
 : says, "But at all times, you [emphasis]must[/] know..."
 : says, "five or fifty more things to do."
 : says, "There shall be no fairness in..."
@@ -945,7 +1000,7 @@ r...
 : faces right
 
 0:03:10 fade out with "Some Hours Later..."
-: set background to "nightSky.png"
+: set background to "huntingGroundsNoon.png"
 : Roberto teleports to Falconry Chamber
 : sits
 : Gualtiero teleports to Dining Hall (80%)
@@ -1015,5 +1070,5 @@ r...
 * unlockConclusions=The Investigation
 
 ## The Investigation
-* conclusion=Your investigation differed from [King Frederick]'s, as he could not see all that you do. Still, examining the [glove] found by [Roberto di Monreale] would show that [Benedetto di Monreale] had used it. Scrutiny of the [broth cauldron] might follow. With the investigator's specialized knowledge, the contents would be quickly identified.
+* conclusion=Your investigation differed from [King Frederick]'s, as he could not see all that you do. Still, examining the [glove] found by [Roberto di Monreale] would show that [Benedetto di Monreale] had used it. Scrutiny of the [broth cauldron]'s contents might follow. With the investigator's specialized knowledge, the ingredients would be quickly identified.
 * isOptional=true
