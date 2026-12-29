@@ -5,8 +5,8 @@
 * time=0:00:00
 * background=daySky.png
 * imports=items.md | characters.md | roomStyles.md
-* description=There was one pursuit the King favored above all others - falconry. His love for these birds of prey never waned.
-* winSynopsis=Frederick found the falcon, of course. And he found a new falconer as well.
+* description=Dinner would be served when the sun held its highest point. King Frederick's guests arrived with aims to persuade him. He wanted only to play with his magnificent bird. But even at a young age, with power to do as he pleased, Frederick knew better than to neglect his affairs.
+* winSynopsis=Frederick personally oversaw the investigation of Furia's disappearance and swiftly arrived at the truth. Roberto lost his job and reputation. And Benedetto received the exact treatment he had given to the King's beloved pet - plucked, skinned, gutted, and trimmed.
 
 # Map
 
@@ -137,7 +137,7 @@ RAMNNOBLLS
 ...GPU..
 ```
 
-* t=Dining Table
+* t=Dining Table | A Dinner Finished
 * r=Right Dining Table
 * J=Chair Right #1
 * K=Chair Left #1
@@ -152,12 +152,13 @@ RAMNNOBLLS
 * obscured=true
 
 ```
-o.tc
+oktc
 ....
 ....
 ```
 
 * o=Lidded Basket
+* k=Kitchen Table | Wood Pigeon Chunks
 * c=Broth Cauldron | Flue
 * t=Falcon's Hood
 
@@ -211,7 +212,6 @@ o.tc
 ## Equipment Store
 * style=Old Castle
 * exits=North Stairwell
-* obscured=true
 
 ```
 ..fr
@@ -268,6 +268,9 @@ r...
 
 # Characters
 
+## Benedetto
+* items=Kitchen Knife | Furia Feathers | Furia Bones
+
 ## Garsenda
 * description=A 28-year-old woman with mostly dry hair.
 * appearsAs=Asleep
@@ -280,6 +283,7 @@ r...
 
 ## Gualtiero
 * isTitleKnown=true
+* description=He always looks about to say something clever.
 * items=Discarded Note
 * orientation=sitting
 
@@ -293,15 +297,18 @@ r...
 * description=Sleeping peacefully late into the day.
 
 ## Pope
+* description=His eyes gleam with the fire of inner machinations.
 * isTitleKnown=true
 * orientation=sitting
 * visible=false
 
 ## Toro
+* description=Toro's limp shall heal no further. Perhaps his days of pushing heavy things to the ground are behind him.
 * isTitleKnown=true
 * facing=left
 
 ## Ugolino
+* description=A careful and pleasant man who offers advice only when asked.
 * isTitleKnown=true
 * orientation=sitting
 * visible=false
@@ -315,6 +322,7 @@ r...
 * drawOffsetX=2
 
 ## Bathtub
+* description=
 * drawOffsetY=1
 
 ## Broth Cauldron
@@ -328,7 +336,7 @@ r...
 
 ## Discarded Note
 * image=letter.png
-* description=“For the reception of Lord Alfonso, Count of Provence, and Lady Garsenda, his wife: | * Guest chambers prepared. | * One bed furnished with linen. | * Four wood pigeons, plucked, skinned, gutted and trimmed. | * Eight bottles of wine. | * Barley for four horses."
+* description=“For the reception of Lord Alfonso, Count of Provence, and Lady Garsenda, his wife: | * Guest chambers prepared. | * One bed furnished with linen. | * Four wood pigeons, plucked, skinned, gutted, and trimmed. | * Eight bottles of wine. | * Barley for four horses.”
 
 ## Falcon's Hood
 * visible=false
@@ -347,12 +355,57 @@ r...
 * description=“A falcon may be moved on the arm, even by the untrained, provided the bird is well-manned and hooded. The bearer must be gloved to prevent injury. We do, of course, recommend only handlement by a trained and familiar falconer.”
 
 ## Flue
+* description=
 * drawOffsetY=-6
 
 ## Furia Dead
 * title=Corpse of Furia
 * description=Sadly, the King's prized falcon is dead. Her hood has been removed.
 * image=furiaDead.png
+* imageScale=60
+* drawOffsetY=2.5
+* drawOffsetX=-1.7
+
+## Furia Plucked
+* description=
+* image=furiaPlucked.png
+* imageScale=60
+* drawOffsetY=2.5
+* drawOffsetX=-1.7
+
+## Furia Trimmed
+* description=
+* image=furiaTrimmed.png
+* imageScale=60
+* drawOffsetY=2.5
+* drawOffsetX=-1.7
+
+## Furia Gutted
+* description=
+* image=furiaGutted.png
+* imageScale=60
+* drawOffsetY=2.5
+* drawOffsetX=-1.7
+
+## Furia Chunked
+* title=Furia (Chunked)
+* description=Slightly darker than the wood pigeon meat, but similar texture.
+* image=furiaChunked.png
+* imageScale=60
+* drawOffsetY=2.5
+* drawOffsetX=-1.7
+
+## Furia Feathers
+* description=
+* image=furiaFeathers.png
+* imageScale=60
+* visible=false
+
+## Furia Bones
+* description=
+* image=furiaBones.png
+* imageScale=40
+* visible=false
 
 ## Glove Stained
 * title=Falconer's Glove (Stained)
@@ -360,9 +413,28 @@ r...
 * image=gloveYellowStained.png
 * imageScale=50
 
+## Kitchen Knife
+* description=A beautiful knife - the kind a cook never lends.
+* imageScale=70
+
+## Kitchen Table
+* description=
+
 ## Lidded Basket
 * title=Offal Basket
+* description=Contains onion skins.
+* imageScale=60
+
+## Lidded Basket Full
+* title=Offal Basket (Full)
+* image=liddedBasket.png
 * description=Contains onion skins, gristle, feathers.
+* imageScale=60
+
+## Lidded Basket Empty
+* title=Offal Basket (Empty)
+* image=liddedBasket.png
+* description=Contains nothing.
 * imageScale=60
 
 ## Net
@@ -373,6 +445,14 @@ r...
 * title=Parts of Animals by Aristotle
 * image=codex.png
 * description=“Dwarf-like again is the race of birds and fishes; and so in fact, as already has been said, is every animal that has blood. This is the reason why no other animal is so intelligent as man.”
+
+## A Dinner Finished
+* image=pigeonPieRemains.png
+* description=Judging by the few morsels left, everyone enjoyed the meal.
+* drawOffsetX=4
+* drawOffsetY=-.5
+* imageScale=80
+* visible=false
 
 ## Right Dining Table
 * image=diningTable.png
@@ -409,6 +489,13 @@ r...
 * title=Unfinished Manuscript
 * description=ANATOMY OF BIRDS OF PREY | “My dissection of several birds of prey showed consistency in the breast flesh of darkened color. From goshawk, gyrfalcon, and peregrine, I observe this. I suspect a bird's musculature allowing sustained flight contributes. Though in some smaller birds the same coloration may also be found.”
 * image=letter.png
+
+## Wood Pigeon Chunks
+* description=The remains of four wood pigeons.
+* image=woodPigeonChunks.png
+* imageScale=60
+* drawOffsetZ=-.18
+* drawOffsetX=3
 
 # itinerary
 
@@ -488,14 +575,14 @@ r...
 : faces left
 0:00:32 Maryam faces right
 : says, "[whisper](gasp)[/]"
-: thinks, "A wood pigeon?"
+: thinks, "Was it a pigeon?"
 : thinks, "Odd."
 
 0:00:30 Benedetto @ Kitchen
 : thinks, "One snap will do it."
 : Furia Perched emits "[yell]SHRIEK![/]" loudly
 : Furia Perched becomes Furia Dead
-: Benedetto drops Furia Dead
+: Benedetto drops Furia Dead on Kitchen Table
 : Glove becomes Glove Stained
 : show Falcon's Hood
 : thinks "I must point blame away from me."
@@ -580,8 +667,46 @@ r...
 : thinks, "to the barest hint of intrigue."
 : goes to Staff Quarters
 
-0:01:07 Benedetto @ Kitchen
+0:01:00 Benedetto @ Kitchen
+: faces left
+: thinks, "I think noone saw me."
+: faces right
 : thinks, "And now to prepare a meal for six!"
+: points at Broth Cauldron quickly
+: points at Broth Cauldron quickly
+: points at Broth Cauldron quickly
+: points at Broth Cauldron quickly
+: Furia Dead becomes Furia Plucked
+: takes Furia Feathers in left hand
+: show Furia Feathers
+: faces left
+: drops Furia Feathers on Lidded Basket
+: hide Furia Feathers
+: Lidded Basket becomes Lidded Basket Full
+: faces right
+: takes Kitchen Knife in right hand
+: points at Broth Cauldron quickly
+: points at Broth Cauldron quickly
+: Furia Plucked becomes Furia Trimmed
+: goes (20%)
+: goes (50%)
+: points at Broth Cauldron quickly
+: points at Broth Cauldron quickly
+: Furia Trimmed becomes Furia Gutted
+: takes Furia Bones in left hand
+: show Furia Bones
+: goes (80%)
+: faces left
+: points at Broth Cauldron quickly
+: hide Furia Bones
+: drops Furia Bones on Broth Cauldron
+: goes (50%)
+: faces right
+: points at Broth Cauldron quickly
+: points at Broth Cauldron quickly
+: Furia Gutted becomes Furia Chunked
+: goes to Pantry
+
 
 0:01:20 Roberto @ Equipment Store
 : faces right
@@ -601,8 +726,8 @@ r...
 : Storage Rack Fallen emits "[yell]Smash![/]" loudly.
 : Roberto takes Net in right hand
 : Toro faces Roberto
-: Roberto says, "Furia is missing!" to Toro
-: Toro says, "[yell]Shock![/]"
+: Roberto says, "[whisper]Furia is missing[/]." to Toro
+: Toro says, "[tense]Shock![/]"
 : Roberto says, "Go up the stairwell and..."
 : says, "wait for me in the Upper Hall."
 : says, "Search every room along the way."
@@ -652,17 +777,16 @@ r...
 : King Frederick says, "My cook, my falconer, even you..."
 : faces Gualtiero
 : says, "all men of the cloth."
-: says, "Formerly, in your case."
 : Gualtiero says, "But my King, educated men are scarce."
 : King Frederick says, "Must every man in my service be provided by the Church?" to Gualtiero
 : Gualtiero says, "Where else can be found men learned in letters?"
 : King Frederick says, "Capua, Salerno, across the sea..."
-: says, "The World is large, Gualtiero!"
+: says, "[flourish]The World is large[/], Gualtiero!"
 : Gualtiero says, "Or Barcelona. Perhaps speak with the Count."
 : King Frederick says, "Alfonso speaks of naught but my marriage."
 : Gualtiero says, "A marriage is a negotiation."
 : King Frederick says, "I could broaden the topic."
-: Gualtiero says, "Surely. But perhaps on that specific point of staffing..."
+: Gualtiero says, "Surely. But on that specific point of staffing..."
 : King Frederick says, "I should not speak of it before the Holy Father."
 : Gualtiero says, "Such a master of tact you are, Sire!"
 : King Frederick faces right
@@ -685,6 +809,25 @@ r...
 : faces right
 : waits .5
 : goes to Staff Quarters
+
+0:01:53 Maryam @ Kitchen
+0:01:53 Benedetto @ Pantry
+: goes to Kitchen (80%)
+: Maryam says, "The basket smells awful."
+: Benedetto says, "It is an [emphasis]offal[/] basket, after all."
+: Maryam says, "Shall I empty it?"
+: Benedetto says, "Yes! You should already have done that."
+: Maryam takes Lidded Basket Full in left hand
+: Maryam goes to Outside
+: hide Maryam
+: Lidded Basket Full becomes Lidded Basket Empty
+: Maryam waits 17
+: faces left
+: show Maryam
+: Maryam goes to Kitchen (20%)
+: faces left
+: drops Lidded Basket Empty
+: goes (40%)
 
 0:01:55 Roberto @ Staff Quarters
 : faces right
@@ -721,6 +864,10 @@ r...
 : waits .5
 : goes to Kitchen
 
+0:02:10 Benedetto @ Kitchen
+: says, "Your soup is brewing, hungry dog." to Roberto
+: says, "But you must wait for supper elsewhere."
+
 0:02:11 Roberto @ Kitchen
 : faces left
 : waits .5
@@ -754,8 +901,7 @@ r...
 : Garsenda appears as default
 : Roberto says "[yell]What have you done with her?[/]"
 : Garsenda says, "You dare disturb my private bath?"
-: Roberto says, "A bird's life is at stake, Madam."
-: Roberto says, "Remain here in the bathing tub."
+: Roberto says, "Remain here in the bathing tub!"
 : Garsenda says, "I was already going to do that."
 : Roberto says, "Then continue to do so."
 : Garsenda says, "[yell]Get out![/]"
@@ -769,8 +915,8 @@ r...
 : Gualtiero sits in Chair Right #5
 : faces right
 
-0:02:53 Toro faces right
-0:02:54 Roberto @ Upper Hall
+0:02:50 Toro faces right
+0:02:51 Roberto @ Upper Hall
 : faces left
 : says "And?"
 : Toro says "Nowhere."
@@ -778,6 +924,15 @@ r...
 : says "She must not leave the bathing chamber."
 : says "I will keep searching."
 : Toro goes to Guest Chamber (80%)
+
+0:02:53 Maryam @ Kitchen
+0:02:53 Benedetto @ Kitchen
+: says, "You look to me for your next task."
+: says, "But at all times, you [emphasis]must[/] know..."
+: says, "five or fifty more things to do."
+: says, "There shall be no fairness in..."
+: says, "how you or I are measured."
+: says, "So be busy! [tense]And be afraid.[/]"
 
 0:03:05 Roberto goes to Library
 : faces left
@@ -812,19 +967,26 @@ r...
 : Toro teleports to Entrance Vestibule (20%)
 : Maryam teleports to South Stairwell
 : faces right
+: hide Wood Pigeon Chunks
+: hide Furia Chunked
+: show A Dinner Finished
 : fade in
 
 0:03:17 Ugolino @ Dining Hall
 : says, "The monks from Monreale shave the tops of their heads."
 : Alfonso says, "Then I fear I must have insulted the poor falconer!"
-: Pope says, "Dear Count, I don't approve of clergymen pursuing hunting."
+: Pope goes (90%)
+: Pope says, "Dear Count, I don't approve of clergymen pursuing hunting." to Alfonso
 : says, "But Roberto's skill is my gift to his Highness."
-: Garsenda says, "I have always admired falcons."
+0:03:28 Garsenda goes (20%)
+: faces right
+: waits 8
+: Garsenda says, "I have [emphasis]always[/] adored falcons!"
 : King Frederick says, "Then I shall show you my best!" 
 : King Frederick says, "[yell]Maidservant![/]"
-: Maryam goes to Dining Hall (20%)
+: Maryam goes to Dining Hall (10%)
 
-0:03:47 Maryam @ Dining Hall (20%)
+0:03:48 Maryam @ Dining Hall (10%)
 : King Frederick says, "Fetch the falconer, and..." to Maryam
 : says, "have him bring Furia."
 : Maryam says, "Yes, Highness."
@@ -836,11 +998,22 @@ r...
 
 * characters=King Frederick | Maryam bint Yūsuf | Matteo il Toro | Furia | Gualtiero of Masala | Pope Innocent III | Garsenda II de Sabran | Alfonso of Aragon | Roberto di Monreale | Ugolino di Conti | Benedetto di Monreale
 * senses=the overhead rafters | a manner of speaking | fear of recapture | a gilded cage | an unexpected disguise | the Chancellor's custody | the King's secret hiding place | a fit of rage
+* items=glove | net | discarded note | kitchen knife | broth cauldron | manuscript
 
 ## A Furious Sound
 * conclusion=[Furia] was in the [Kitchen] when people heard her cry.---A second loud noise emanated from the [Equipment Store] later.
-
-* revealRooms=Dining Hall | Guest Chamber | Royal Reception Hall | Pantry
+* revealRooms=Dining Hall | Guest Chamber | Pantry | Falconer's Quarters | Royal Reception Hall
+* unlockConclusions=Whereabouts
 
 ## Whereabouts
 * conclusion=At dinner's end, Furia was located in the [Dining Hall] (in [a manner of speaking]).
+* revealRooms=Bathing Chamber | Kitchen | Falconry Chamber
+* unlockConclusions=A Loose End
+
+## A Loose End
+* conclusion=To remain employed, [Maryam bint Yūsuf] should examine the [Royal Reception Hall].
+* unlockConclusions=The Investigation
+
+## The Investigation
+* conclusion=Your investigation differed from [King Frederick]'s, as he could not see all that you do. Still, examining the [glove] found by [Roberto di Monreale] would show that [Benedetto di Monreale] had used it. Scrutiny of the [broth cauldron] might follow. With the investigator's specialized knowledge, the contents would be quickly identified.
+* isOptional=true

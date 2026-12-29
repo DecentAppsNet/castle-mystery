@@ -102,6 +102,18 @@
 ## Horse Mask
 * image=horseMask.png
 
+## Kitchen Knife
+* description=One all-purpose kitchen knife in fine shape.
+* image=kitchenKnife.png
+* imageScale=50
+
+## Kitchen Table
+* description=A sturdy table for preparing meals.
+* image=kitchenTable.png
+* drawOffsetZ=.2
+* drawOffsetX=1
+* stackOffsetY=-2
+
 ## Letter
 * description=The faded writing on the letter is ilegible.
 * image=letter.png

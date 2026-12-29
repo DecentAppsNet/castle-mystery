@@ -12,7 +12,7 @@ ethnicityBackground=Sicilian Muslim
 
 ## Alfonso
 * title=Alfonso of Aragon
-* description=What a noble countenance! He transcends trivialities with no effort at all.
+* description=He transcends trivialities with no effort at all.
 * headImage=alfonso.png
 
 ## Amos
