@@ -222,6 +222,8 @@ function _generateSpeechRanges(keyframes:TimelineKeyframe[], characterI:number, 
     obscuredRanges:TimeRange[]):TimeRange[] {
 
   const speechRanges:TimeRange[] = [];
+  const hiddenRanges:TimeRange[] = [];
+  let hiddenStartTime:number|undefined;
 
   let pendingSpeechMarkerStartTime:number = -1;
   function _isSpeechMarkerOpen() { return pendingSpeechMarkerStartTime !== -1; }
@@ -237,6 +239,12 @@ function _generateSpeechRanges(keyframes:TimelineKeyframe[], characterI:number, 
   // Open and close a pending speech marker at boundaries. Closing the marker updates speechRanges.
   for(let keyframeI = 0; keyframeI < keyframes.length; ++keyframeI) {
     const keyframe = keyframes[keyframeI];
+    if (!keyframe.characters[characterI].isVisible) {
+      hiddenStartTime ??= keyframe.time;
+    } else if (hiddenStartTime !== undefined) {
+      hiddenRanges.push({ startTime:hiddenStartTime, endTime:keyframe.time });
+      hiddenStartTime = undefined;
+    }
     if (doesKeyframeHaveSpeechObservedByCharacter(keyframe, characterI, rooms)) {
       if (!_isSpeechMarkerOpen()) _openSpeechMarker(keyframe.time);
     } else {
@@ -248,7 +256,8 @@ function _generateSpeechRanges(keyframes:TimelineKeyframe[], characterI:number, 
   // to close out all speech markers.
   assert(!_isSpeechMarkerOpen()); 
 
-  return subtractRanges(speechRanges, obscuredRanges);
+  if (hiddenStartTime !== undefined) hiddenRanges.push({ startTime:hiddenStartTime, endTime:Infinity });
+  return subtractRanges(speechRanges, [...obscuredRanges, ...hiddenRanges]);
 }
   
 

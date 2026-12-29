@@ -27,13 +27,13 @@ function _createMarkerModel(obscuredRoomIds:Set<string>, hiddenAtTime:Readonly<R
       ...createCharacterKeyframeForTest(), position:{ x, y:5, z:0 },
       isVisible:!hiddenAtTime[time]?.includes(characterIds[characterI]),
       skinId:characterI === 2 ? guardSkin : `${characterIds[characterI]}-default`,
-      effects:characterI === 0 && time < speech.endTime ? [speech] : []
+      effects:characterIds[characterI] === 'host' && time < speech.endTime ? [speech] : []
     })),
     rooms:rooms.map(() => ({ items:[], exits:[exit] }))
   });
   const timeline = { ...createDefaultTimeline(), characterIds, characterIdToI:{ active:0, walker:1, guard:2, host:3 },
     startTime:0, endTime:3_001, keyframes:[frame(0, 5, 5, 'guard-default'), frame(1_000, 5, 5, 'guard-default'),
-      frame(2_000, 10, 5, 'guard-uniform'), frame(3_001, 10, 15, 'guard-uniform')] };
+      frame(1_250, 5, 5, 'guard-default'), frame(2_000, 10, 5, 'guard-uniform'), frame(3_001, 10, 15, 'guard-uniform')] };
   const inputs = [timeline, baseCharacters, 'active', 'active-default', rooms,
     { 'active-default':new Set(['active-default']) }, obscuredRoomIds] as const;
   return createCanvasMarkerModel(...inputs);
@@ -120,6 +120,18 @@ describe('itineraryMarkerUtil', () => {
       expect(canvas.obscuredRanges).toEqual([{ startTime:0, endTime:2_000 }]);
       expect(canvas.speechRanges).toEqual([{ startTime:2_000, endTime:3_001 }]);
       expect(canvas.encounters.map(({ time }) => time)).toEqual([2_000, 2_000, 2_500.5]);
+    });
+
+    it('splits continuous speech at a brief hide and show of the active character', () => {
+      const { speechRanges } = _createMarkerModel(new Set(), { 1_000:['active'] });
+
+      expect(speechRanges).toEqual([{ startTime:0, endTime:1_000 }, { startTime:1_250, endTime:3_001 }]);
+    });
+
+    it('ends the speech marker when the active character hides and never reappears', () => {
+      const { speechRanges } = _createMarkerModel(new Set(), { 2_000:['active'], 3_001:['active'] });
+
+      expect(speechRanges).toEqual([{ startTime:0, endTime:2_000 }]);
     });
 
     it('keeps exact encounter times and identities and uses the new skin on a keyframe boundary', () => {
