@@ -7,6 +7,7 @@ import { createGameState } from '@/game/gameUtil';
 import levelText from '@/game/__tests__/fixtures/discovery-state.md?raw';
 import { createRoomContentDisplayLayout } from '@/game/roomContentDisplayPositionUtil';
 import { createCharacterKeyframeForTest } from '@/game/test/keyframeTestUtil';
+import { placeRenderedCharacterForTest } from '@/game/test/renderedCharacterTestUtil';
 import { createInitialTimelineSnapshot } from '@/game/timeline';
 import { createDefaultCharacter } from '@/game/types/Character';
 import { createDefaultItem } from '@/game/types/Item';
@@ -14,6 +15,7 @@ import { createDefaultRoom } from '@/game/types/Room';
 import Timeline from '@/game/types/Timeline';
 import { loadValidLevelForTest } from '@/levelLoading/__tests__/testLevelUtil';
 import { findHoveredItem, findHoveredVisibleContent } from '../hoverStateUtil';
+import { updateGameStateForMouseDown } from '../mouseDownHandler';
 import { updateGameStateForMouseMove } from '../mouseMoveHandler';
 import PlayerEventType from '../types/PlayerEventType';
 
@@ -88,7 +90,9 @@ describe('hoverStateUtil', () => {
         occupancyGrid:{ columnCount:2, rowCount:1, occupiedCells:new Uint32Array([0b11]) } };
       vi.spyOn(state.imageSet, 'findImage').mockImplementation(url => url === limbUrl
         ? { ...asset, occupancyGrid:{ ...asset.occupancyGrid, occupiedCells:new Uint32Array([0b01]) } } : asset);
-      state.timelineSnapshot.activeRoom = { ...room, items:[item] };
+      const targetRoom = { ...room, items:[item] };
+      state.timelineSnapshot.activeRoom = targetRoom;
+      state.timelineSnapshot.rooms = state.timelineSnapshot.rooms.map(candidate => candidate.id === room.id ? targetRoom : candidate);
       const { x, y, width, height } = getItemCanvasRectInRoom(item, item.position, state.scalingFactors, state.imageSet);
       const [inkX, inkY] = canvasToGamePosition(x + width / 8, y + height / 2, state.scalingFactors);
       const [gapX, gapY] = canvasToGamePosition(x + width * 3 / 8, y + height / 2, state.scalingFactors);
@@ -96,15 +100,33 @@ describe('hoverStateUtil', () => {
       expect(x + width / 8).toBeLessThan(base.x);
       expect(findHoveredVisibleContent(state, [character], inkX, inkY)).toMatchObject({ item:{ id:item.id } });
 
-      state.renderedCharacterPartsById.set(character.id, [{
-        part:{ ...character.rootBodyPart, kind:'nearArm', width:width / 2, height, imageUrl:limbUrl },
+      const limb = {
+        part:{ ...character.rootBodyPart, kind:'nearArm' as const, width:width / 2, height, imageUrl:limbUrl },
         transform:{ horizontalX:1, horizontalY:0, verticalX:0, verticalY:1, translateX:x, translateY:y }
-      }]);
+      };
+      state.renderedCharacterPartsById.set(character.id, [limb]);
       expect(findHoveredVisibleContent(state, [character], inkX, inkY)).toMatchObject({ character:{ id:character.id } });
       expect(findHoveredVisibleContent(state, [character], gapX, gapY)).toMatchObject({ item:{ id:item.id } });
 
-      state.renderedCharacterPartsById.clear();
-      expect(findHoveredVisibleContent(state, [character], inkX, inkY)).toMatchObject({ item:{ id:item.id } });
+      updateGameStateForMouseMove(state, [character], { type:PlayerEventType.MOUSEMOVE, x:inkX, y:inkY });
+      expect(state.hoveredCharacterId).toBe(character.id);
+      expect(state.viewedItemIds.size).toBe(0);
+      updateGameStateForMouseDown(state, [character], { type:PlayerEventType.MOUSEDOWN, x:inkX, y:inkY }, 100);
+      expect(state.characterMetaTimeEffectsByCharacterId.get(character.id)).toEqual([
+        expect.objectContaining({ kind:'characterSelection', startTime:100 })
+      ]);
+
+      state.renderedCharacterPartsById.set(character.id, [{
+        ...limb, transform:{ ...limb.transform, translateX:x + width / 4 }
+      }]);
+      updateGameStateForMouseMove(state, [character], { type:PlayerEventType.MOUSEMOVE, x:inkX, y:inkY });
+      expect(state.hoveredCharacterId).toBeNull();
+      expect(state.hoveredItemId).toBe(item.id);
+      expect(state.viewedItemIds).toEqual(new Set([item.id, item.title]));
+      updateGameStateForMouseDown(state, [character], { type:PlayerEventType.MOUSEDOWN, x:inkX, y:inkY }, 200);
+      expect(state.characterMetaTimeEffectsByCharacterId.get(character.id)).toHaveLength(1);
+      updateGameStateForMouseMove(state, [character], { type:PlayerEventType.MOUSEMOVE, x:gapX, y:gapY });
+      expect(state.hoveredCharacterId).toBe(character.id);
     });
 
     it('picks through empty cells of a scaled foreground unknown-item icon', () => {
@@ -173,6 +195,34 @@ describe('hoverStateUtil', () => {
       expect(findHoveredVisibleContent(state, [], x, y))
         .toMatchObject({ type:'item', item:{ id:backItem.id } });
     });
+  });
+
+  it('only lets both handlers target another room’s rendered character after completion and discovery', () => {
+    const state = createGameState(loadValidLevelForTest(levelText));
+    state.scalingFactors = calcScalingFactorsForRect({ x:0, y:0, width:100, height:100 }, 1000, 1000);
+    const { characters } = state.timelineSnapshot;
+    const pat = characters.find(character => character.id === 'pat');
+    expect(pat).toBeDefined();
+    const point = placeRenderedCharacterForTest(state, pat!);
+    const hover = { type:PlayerEventType.MOUSEMOVE, ...point };
+    const press = { type:PlayerEventType.MOUSEDOWN, ...point };
+
+    updateGameStateForMouseMove(state, characters, hover);
+    updateGameStateForMouseDown(state, characters, press, 100);
+    expect(state.hoveredCharacterId).toBeNull();
+    expect(state.activeCharacterId).toBe('sam');
+
+    state.isLevelComplete = true;
+    updateGameStateForMouseMove(state, characters, hover);
+    updateGameStateForMouseDown(state, characters, press, 200);
+    expect(state.hoveredCharacterId).toBeNull();
+    expect(state.activeCharacterId).toBe('sam');
+
+    state.discoveryState.discoveredRoomIds.add('study');
+    updateGameStateForMouseMove(state, characters, hover);
+    expect(state.hoveredCharacterId).toBe('pat');
+    updateGameStateForMouseDown(state, characters, press, 300);
+    expect(state.activeCharacterId).toBe(state.hoveredCharacterId);
   });
 
   describe('findHoveredItem()', () => {
