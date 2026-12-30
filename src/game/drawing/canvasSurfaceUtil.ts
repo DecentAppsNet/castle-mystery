@@ -28,27 +28,18 @@ export function getScratchCanvasContext2d(canvas:HTMLCanvasElement|OffscreenCanv
   return context;
 }
 
-export function logCachedCanvasContextEvents(context:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,
-  cacheKind:string, cacheKey:string, isCurrent:() => boolean):void {
+export function watchCachedCanvasContext(context:CanvasRenderingContext2D|OffscreenCanvasRenderingContext2D,
+  cacheKind:string, cacheKey:string, isCurrent:() => boolean, invalidate:() => void):void {
   const { canvas } = context;
   const surfaceId = ++nextSurfaceId;
-  function _log(event:Event):void {
+  function _handleContextEvent(event:Event):void {
     const { width, height } = canvas;
     const details = { eventType:event.type, metaTime:findMetaTimeNow(), cacheKind, cacheKey, surfaceId,
       width, height, isCurrent:isCurrent(), isContextLost:context.isContextLost?.() ?? null };
-    if (event.type === 'contextlost') {
-      console.warn('[cached canvas context]', details);
-      return;
-    }
-    try {
-      const { data } = context.getImageData(0, 0, width, height);
-      const allBytesZero = data.every(value => value === 0);
-      const allAlphaZero = allBytesZero || !data.some((value, index) => index % 4 === 3 && value !== 0);
-      console.warn('[cached canvas context]', { ...details, allBytesZero, allAlphaZero });
-    } catch (error) {
-      console.warn('[cached canvas context]', { ...details, readbackError:String(error) });
-    }
+    const invalidated = event.type === 'contextrestored' && details.isCurrent;
+    if (invalidated) invalidate();
+    console.warn('[cached canvas context]', { ...details, invalidated });
   }
-  canvas.addEventListener('contextlost', _log);
-  canvas.addEventListener('contextrestored', _log);
+  canvas.addEventListener('contextlost', _handleContextEvent);
+  canvas.addEventListener('contextrestored', _handleContextEvent);
 }

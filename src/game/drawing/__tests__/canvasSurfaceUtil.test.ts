@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createScratchCanvas } from '../canvasSurfaceUtil';
+import { createScratchCanvas, watchCachedCanvasContext } from '../canvasSurfaceUtil';
 
 class FakeOffscreenCanvas {
   width:number;
@@ -15,6 +15,29 @@ class FakeOffscreenCanvas {
 describe('canvasSurfaceUtil', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('invalidates a current cached surface only on restoration, without reading pixels', () => {
+    const canvas = Object.assign(new EventTarget(), { width:12, height:10 });
+    const getImageData = vi.fn();
+    const context = { canvas, getImageData } as unknown as OffscreenCanvasRenderingContext2D;
+    const cache = new Map([['face', canvas]]);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    watchCachedCanvasContext(context, 'stair', 'face', () => cache.get('face') === canvas, () => cache.delete('face'));
+
+    canvas.dispatchEvent(new Event('contextlost'));
+    expect(cache.get('face')).toBe(canvas);
+    canvas.dispatchEvent(new Event('contextrestored'));
+    expect(cache.has('face')).toBe(false);
+    expect(warn).toHaveBeenLastCalledWith('[cached canvas context]', expect.objectContaining({ invalidated:true }));
+
+    const replacement = Object.assign(new EventTarget(), { width:12, height:10 });
+    cache.set('face', replacement);
+    canvas.dispatchEvent(new Event('contextrestored'));
+    expect(cache.get('face')).toBe(replacement);
+    expect(warn).toHaveBeenLastCalledWith('[cached canvas context]', expect.objectContaining({ invalidated:false }));
+    expect(getImageData).not.toHaveBeenCalled();
   });
 
   describe('createScratchCanvas()', () => {

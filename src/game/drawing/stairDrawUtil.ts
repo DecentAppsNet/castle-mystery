@@ -9,7 +9,7 @@ import { STAIR_POSITION_TOLERANCE } from "../stairUtil";
 import { calcPanelOffset } from "./roomPanelProjectionUtil";
 import { drawProjectedCuboid } from "./cuboidDrawUtil";
 import { createTiledTextureFaceCanvas, TextureFaceImage } from "./textureFaceDrawUtil";
-import { logCachedCanvasContextEvents } from "./canvasSurfaceUtil";
+import { watchCachedCanvasContext } from "./canvasSurfaceUtil";
 import Position from "../types/Position";
 import Room from "../types/Room";
 import ScalingFactors from "../types/ScalingFactors";
@@ -76,8 +76,9 @@ function _findStairTextureFaceImage(room:Room, imageSet:ImageSet|null, faceName:
     verticalCount,
     textureLightness,
     `${room.id}|stairTexture|${faceName}|${horizontalCount}|${verticalCount}`,
-    context => logCachedCanvasContextEvents(context, 'stair', cacheKey,
-      () => _stairTextureFaceImageCache.get(cacheKey)?.image === context.canvas)
+    context => watchCachedCanvasContext(context, 'stair', cacheKey,
+      () => _stairTextureFaceImageCache.get(cacheKey)?.image === context.canvas,
+      () => _stairTextureFaceImageCache.delete(cacheKey))
   );
   _stairTextureFaceImageCache.set(cacheKey, faceImage);
   return faceImage;

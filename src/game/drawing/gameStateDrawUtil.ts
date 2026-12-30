@@ -16,7 +16,7 @@ import Room from "../types/Room";
 import { createEmptyRoomShellVariantImages, RoomShellVariantImage } from "../types/RoomShellCache";
 import { drawCharacterPopover } from "./characterDrawUtil";
 import { COLOR_BLACK, COLOR_DARK_GRAY } from "./drawColorConstants";
-import { createScratchCanvas, getScratchCanvasContext2d, logCachedCanvasContextEvents } from "./canvasSurfaceUtil";
+import { createScratchCanvas, getScratchCanvasContext2d, watchCachedCanvasContext } from "./canvasSurfaceUtil";
 import { drawExitPopover, getProjectedExitCanvasRect } from "./exitDrawUtil";
 import { drawObscuredRoom } from "./obscureDrawUtil";
 import { drawCacheableRoomShell, drawRoomCharactersAndEffects, drawRoomShellExits, drawRoomTitle } from "./roomDrawUtil";
@@ -174,8 +174,9 @@ function _createRoomVisualCanvas(room:Room, gameState:GameState, destWidth:numbe
   const visualCanvas = createScratchCanvas(canvasWidth, canvasHeight);
   const visualContext = getScratchCanvasContext2d(visualCanvas);
   const cacheKey = `${_calcRoomShellCacheKey(destWidth, destHeight)}|${room.id}|${variant}`;
-  logCachedCanvasContextEvents(visualContext, 'room-shell', cacheKey,
-    () => gameState.roomShellCacheByRoomId.get(room.id)?.[variant].image === visualCanvas);
+  watchCachedCanvasContext(visualContext, 'room-shell', cacheKey,
+    () => gameState.roomShellCacheByRoomId.get(room.id)?.[variant].image === visualCanvas,
+    () => gameState.roomShellCacheByRoomId.delete(room.id));
 
   const localScalingFactors = {
     ...visualScalingFactors,
