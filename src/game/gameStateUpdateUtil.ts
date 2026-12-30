@@ -63,14 +63,19 @@ function _seekCanvasScrub(gameState:GameState, fraction:number|undefined, metaTi
   updateGameStateForChangeTime(gameState, { type:PlayerEventType.CHANGE_TIME, time }, metaTime);
 }
 
-function _finishScrub(gameState:GameState, event:MouseMoveEvent, metaTime:number, isSliderHovered:boolean) {
+function _finishScrub(gameState:GameState, event:MouseMoveEvent, metaTime:number, isSliderHovered:boolean,
+  hasDisplayedSnapshot:boolean) {
   const slider = gameState.canvasTimeSlider;
   if (!slider.isScrubbing) return;
   slider.endScrub(metaTime);
   slider.setState(isSliderHovered && !event.outsideCanvas ? 'Active' : 'Inactive', metaTime);
   if (event.outsideCanvas || event.releasedOverSlider || slider.state === 'Active') return;
-  gameState.timelineSnapshot = createTimelineSnapshot(gameState, gameState.time);
-  updateGameStateForMouseMove(gameState, gameState.timelineSnapshot.characters, event);
+
+  // Reuse the displayed snapshot when it still matches the requested time. Otherwise,
+  // refresh item and exit hover from the new snapshot, but skip characters: their retained
+  // parts still belong to the previous draw and may not match the new pose or room.
+  if (!hasDisplayedSnapshot) gameState.timelineSnapshot = createTimelineSnapshot(gameState, gameState.time);
+  updateGameStateForMouseMove(gameState, hasDisplayedSnapshot ? gameState.timelineSnapshot.characters : [], event);
 }
 
 /** Applies a frame and observes final authoritative state independently of UI notifications. */
@@ -82,7 +87,10 @@ export function updateGameState(gameState:GameState, events:PlayerEvent[], metaT
   slider.setState(isSliderHovered || slider.isScrubbing ? 'Active' : 'Inactive', metaTime);
   if (slider.state === 'Active') clearHoverTargets(gameState);
 
-  // Apply current-frame player events.
+  // Remember what was displayed before this event batch. A seek can change time
+  // without replacing the snapshot until later, so scrub release checks both.
+  const displayedSnapshot = gameState.timelineSnapshot;
+  const displayedTime = gameState.time;
   events.forEach(event => {
     const scrubPress = event.type === PlayerEventType.MOUSEDOWN ? (event as MouseDownEvent).scrubFraction : undefined;
     if (scrubPress !== undefined && !slider.isScrubbing) {
@@ -97,16 +105,18 @@ export function updateGameState(gameState:GameState, events:PlayerEvent[], metaT
       return;
     }
     const snapshotCharacters = gameState.timelineSnapshot.characters;
+    const pointerCharacters = gameState.timelineSnapshot === displayedSnapshot ? snapshotCharacters : [];
     switch(event.type) {
       case PlayerEventType.CHANGE_TIME: updateGameStateForChangeTime(gameState, event as ChangeTimeEvent, metaTime); break;
       case PlayerEventType.NEXT_CHARACTER: updateGameStateForNextCharacter(gameState, snapshotCharacters, metaTime); break;
       case PlayerEventType.PLAY_PAUSE: updateGameStateForPlayPause(gameState, event as PlayPauseEvent, metaTime); break;
-      case PlayerEventType.MOUSEDOWN: updateGameStateForMouseDown(gameState, snapshotCharacters, event as MouseDownEvent, metaTime); break;
+      case PlayerEventType.MOUSEDOWN: updateGameStateForMouseDown(gameState, pointerCharacters, event as MouseDownEvent, metaTime); break;
       case PlayerEventType.MOUSEMOVE:
-        if (!(event as MouseMoveEvent).outsideCanvas) updateGameStateForMouseMove(gameState, snapshotCharacters, event as MouseMoveEvent);
+        if (!(event as MouseMoveEvent).outsideCanvas) updateGameStateForMouseMove(gameState, pointerCharacters, event as MouseMoveEvent);
         break;
       case PlayerEventType.MOUSEUP:
-        _finishScrub(gameState, event as MouseMoveEvent, metaTime, isSliderHovered);
+        _finishScrub(gameState, event as MouseMoveEvent, metaTime, isSliderHovered,
+          gameState.timelineSnapshot === displayedSnapshot && gameState.time === displayedTime);
         break;
       case PlayerEventType.MOUSEWHEEL: updateGameStateForMouseWheel(gameState, event as MouseWheelEvent); break;
       default: botch();

@@ -6,6 +6,6 @@ export { createRasterCharacterBody } from './rasterBodyDefinitionUtil';
 export { getArmThickness } from './characterArmGeometryUtil';
 export { createBodyCanvasLayout, createVisualBodyLayout } from './characterBodyLayoutUtil';
 export { fitHeadImage, calcHeadImageBounds } from './characterHeadGeometryUtil';
-export { createCanvasAttachmentTransform, transformBodyPoint, transformBodyRect } from './characterBodyTransformUtil';
+export { createCanvasAttachmentTransform, invertBodyTransform, transformBodyPoint, transformBodyRect } from './characterBodyTransformUtil';
 export { createBodyPose, getBodyPaintOrder, getBodyBounds, getResolvedBodyPart, getViewerArmPartKind, getHandArmPartKind } from './characterBodyPoseUtil';
 export { sampleWalkPose } from './walkPoseUtil';

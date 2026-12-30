@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createGameState } from '@/game/gameUtil';
-import { getCharacterHoverRect } from '@/game/drawing/characterDrawUtil';
+import { placeRenderedCharacterForTest } from '@/game/test/renderedCharacterTestUtil';
 import { calcScalingFactorsForRect } from '@/game/drawing/drawUtil';
 import { drawGameState } from '@/game/drawing/gameStateDrawUtil';
 import * as overlay from '@/game/drawing/overlay';
@@ -168,8 +168,7 @@ describe('gameUtil', () => {
       const seek = (time:number) => ({ type:PlayerEventType.CHANGE_TIME, time });
       updateGameState(gameState, [seek(4_000)], 100, 1);
       const pat = gameState.timelineSnapshot.characters.find(character => character.id === 'pat')!;
-      const rect = getCharacterHoverRect(pat, pat.position, gameState.scalingFactors, gameState.time, gameState.imageSet);
-      const move = { type:PlayerEventType.MOUSEMOVE, x:rect.x + rect.width / 2, y:rect.y + rect.height / 2 };
+      const move = { type:PlayerEventType.MOUSEMOVE, ...placeRenderedCharacterForTest(gameState, pat) };
       updateGameState(gameState, [move], 200, 1);
       expect(gameState.hoveredCharacterId).toBe('pat');
 

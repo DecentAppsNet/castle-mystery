@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { calcScalingFactorsForRect, canvasToGamePosition } from '@/game/drawing/drawUtil';
 import { getItemCanvasRectInRoom } from '@/game/drawing/itemDrawUtil';
+import { getCharacterCanvasRect } from '@/game/drawing/characterDrawUtil';
 import { createGameState } from '@/game/gameUtil';
 import levelText from '@/game/__tests__/fixtures/discovery-state.md?raw';
 import { createRoomContentDisplayLayout } from '@/game/roomContentDisplayPositionUtil';
@@ -74,6 +75,38 @@ describe('hoverStateUtil', () => {
   });
 
   describe('findHoveredVisibleContent()', () => {
+    it('lets an extended foreground limb win on artwork and exposes the item through its gaps', () => {
+      const state = createGameState(loadValidLevelForTest(levelText));
+      const room = state.timelineSnapshot.activeRoom;
+      state.scalingFactors = calcScalingFactorsForRect(room.rect, 1000, 800);
+      const character = { ...state.timelineSnapshot.activeCharacter, description:'Interactive.' };
+      const item = { ...createDefaultItem(), id:'behind', description:'Interactive.',
+        imageUrl:'/assets/items/back.png', imageScale:8, position:character.position };
+      const limbUrl = '/assets/bodies/arm.png';
+      const asset = { image:{ width:256, height:256, close() {} }, punchMaskImage:null,
+        visibleSourceRect:{ x:0, y:0, width:256, height:256 },
+        occupancyGrid:{ columnCount:2, rowCount:1, occupiedCells:new Uint32Array([0b11]) } };
+      vi.spyOn(state.imageSet, 'findImage').mockImplementation(url => url === limbUrl
+        ? { ...asset, occupancyGrid:{ ...asset.occupancyGrid, occupiedCells:new Uint32Array([0b01]) } } : asset);
+      state.timelineSnapshot.activeRoom = { ...room, items:[item] };
+      const { x, y, width, height } = getItemCanvasRectInRoom(item, item.position, state.scalingFactors, state.imageSet);
+      const [inkX, inkY] = canvasToGamePosition(x + width / 8, y + height / 2, state.scalingFactors);
+      const [gapX, gapY] = canvasToGamePosition(x + width * 3 / 8, y + height / 2, state.scalingFactors);
+      const base = getCharacterCanvasRect(character, character.position, state.scalingFactors, state.time);
+      expect(x + width / 8).toBeLessThan(base.x);
+      expect(findHoveredVisibleContent(state, [character], inkX, inkY)).toMatchObject({ item:{ id:item.id } });
+
+      state.renderedCharacterPartsById.set(character.id, [{
+        part:{ ...character.rootBodyPart, kind:'nearArm', width:width / 2, height, imageUrl:limbUrl },
+        transform:{ horizontalX:1, horizontalY:0, verticalX:0, verticalY:1, translateX:x, translateY:y }
+      }]);
+      expect(findHoveredVisibleContent(state, [character], inkX, inkY)).toMatchObject({ character:{ id:character.id } });
+      expect(findHoveredVisibleContent(state, [character], gapX, gapY)).toMatchObject({ item:{ id:item.id } });
+
+      state.renderedCharacterPartsById.clear();
+      expect(findHoveredVisibleContent(state, [character], inkX, inkY)).toMatchObject({ item:{ id:item.id } });
+    });
+
     it('picks through empty cells of a scaled foreground unknown-item icon', () => {
       const state = createGameState(loadValidLevelForTest(levelText));
       const room = state.timelineSnapshot.activeRoom;

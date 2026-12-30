@@ -36,7 +36,7 @@ function _navigateToRoom(gameState:GameState, room:Room, event:MouseDownEvent, m
   updateGameStateForChangeTime(gameState, { type:PlayerEventType.CHANGE_TIME, time:target.time }, metaTime);
   gameState.timelineSnapshot = snapshot;
   if (changesIdentity) selectCharacter(gameState, snapshot.characters, snapshot.activeCharacter, metaTime);
-  updateGameStateForMouseMove(gameState, snapshot.characters, { type:PlayerEventType.MOUSEMOVE, x:event.x, y:event.y });
+  updateGameStateForMouseMove(gameState, [], { type:PlayerEventType.MOUSEMOVE, x:event.x, y:event.y });
 }
 
 export function updateGameStateForMouseDown(gameState:GameState, snapshotCharacters:CharacterWithEffects[], event:MouseDownEvent, metaTime:number) {

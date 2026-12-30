@@ -3,7 +3,6 @@
 
 import { assertNonNullable } from "decent-portal";
 import { getExitHoverRect } from "../drawing/exitDrawUtil";
-import { getCharacterHoverRect } from "../drawing/characterDrawUtil";
 import { gameToCanvasPosition } from "../drawing/drawUtil";
 import { isRoomItemPositionOccupied } from "../drawing/itemDrawUtil";
 import { createDrawableContents } from "../drawing/roomDrawUtil";
@@ -17,6 +16,8 @@ import { findCharactersWithEffectsInRoom, findRoom, findRoomAtPosition } from ".
 import CharacterWithEffects from "../types/CharacterWithEffects";
 import { createRoomContentDisplayLayout } from "../roomContentDisplayPositionUtil";
 import Item from "../types/Item";
+import Point from "../types/Point";
+import { isCharacterPositionOccupied } from "./characterHitUtil";
 
 export function findHoveredItem(rooms:ReadonlyArray<Room>, hoveredItemId:string|null,
     isLevelComplete:boolean, discoveredRoomIds:ReadonlySet<string>):{room:Room, item:Item}|null {
@@ -31,7 +32,7 @@ export function findHoveredItem(rooms:ReadonlyArray<Room>, hoveredItemId:string|
   return null;
 }
 
-function _findHoveredRoomContent(gameState:GameState, room:Room, characters:CharacterWithEffects[], x:number, y:number) {
+function _findHoveredRoomContent(gameState:GameState, room:Room, characters:CharacterWithEffects[], canvasPoint:Point) {
   // Resolve the same movement-aware geometry used by room drawing.
   const charactersInRoom = findCharactersWithEffectsInRoom(room, characters);
   const displayLayout = createRoomContentDisplayLayout(room, charactersInRoom,
@@ -40,14 +41,15 @@ function _findHoveredRoomContent(gameState:GameState, room:Room, characters:Char
     gameState.discoveryState.discoveredItemIds, true, displayLayout);
 
   // Hit-test from front to back using the resolved drawable ordering.
-  const [canvasX, canvasY] = gameToCanvasPosition(x, y, gameState.scalingFactors);
+  const [canvasX, canvasY] = canvasPoint;
   for (let i = contents.length - 1; i >= 0; --i) {
     const content = contents[i];
     if (content.type === 'item' && isItemInteractive(content.item) && isRoomItemPositionOccupied(
       content.item, content.displayPosition, canvasX, canvasY, gameState.scalingFactors, gameState.imageSet)) return content;
-    if (content.type === 'character' && isCharacterInteractive(content.character)
-      && isPositionInOrOnRect(x, y, getCharacterHoverRect(
-        content.character, content.displayPosition, gameState.scalingFactors, gameState.time, gameState.imageSet))) return content;
+    if (content.type === 'character' && isCharacterInteractive(content.character)) {
+      const parts = gameState.renderedCharacterPartsById.get(content.character.id);
+      if (parts && isCharacterPositionOccupied(parts, canvasPoint, gameState.imageSet)) return content;
+    }
   }
   return null;
 }
@@ -76,16 +78,17 @@ export function findActiveVisibleRoom(gameState:GameState):Room|null {
 }
 
 export function findHoveredVisibleContent(gameState:GameState, characters:CharacterWithEffects[], x:number, y:number) {
+  const canvasPoint = gameToCanvasPosition(x, y, gameState.scalingFactors);
   if (!gameState.isLevelComplete) {
     const room = findActiveVisibleRoom(gameState);
-    return room ? _findHoveredRoomContent(gameState, room, characters, x, y) : null;
+    return room ? _findHoveredRoomContent(gameState, room, characters, canvasPoint) : null;
   }
 
   const { rooms } = gameState.timelineSnapshot;
   for (let roomI = rooms.length - 1; roomI >= 0; --roomI) {
     const room = rooms[roomI];
     if (!gameState.discoveryState.discoveredRoomIds.has(room.id)) continue;
-    const content = _findHoveredRoomContent(gameState, room, characters, x, y);
+    const content = _findHoveredRoomContent(gameState, room, characters, canvasPoint);
     if (content) return content;
   }
   return null;

@@ -19,8 +19,7 @@ import { COLOR_ACTIVE_CHARACTER_HIGHLIGHT, COLOR_BLACK } from "./drawColorConsta
 import { drawPopover, PopoverBodyEntry } from "./popoverDrawUtil";
 import { drawCharacterAttachmentMarkers, drawCharacterBody } from './characters/characterBodyDrawUtil';
 import { drawHeldItemsBehindCharacter, drawHeldItemsInFrontOfCharacter } from "./characters/characterHeldItemDrawUtil";
-import { createRect, extendRectToContainRect } from "@/game/rectUtil";
-import { canvasToGamePosition } from "./drawUtil";
+import { extendRectToContainRect } from "@/game/rectUtil";
 import { UNKNOWN_ITEM_ICON_URL } from "./overlay";
 import { createScratchCanvas } from "./canvasSurfaceUtil";
 import { projectRoomPointWithDepth } from "./roomPanelProjectionUtil";
@@ -202,14 +201,6 @@ export function getCharacterCanvasRect(character:Character, displayPosition:Posi
       character.rootBodyPart.imageUrl !== null)
     : null;
   return headRect ? extendRectToContainRect(bodyRect, headRect) : bodyRect;
-}
-
-export function getCharacterHoverRect(character:Character, displayPosition:Position,
-  scalingFactors:ScalingFactors, time:number, imageSet:ImageSet):Rect {
-  const canvasRect = getCharacterCanvasRect(character, displayPosition, scalingFactors, time, imageSet);
-  const [left, top] = canvasToGamePosition(canvasRect.x, canvasRect.y, scalingFactors);
-  const [right, bottom] = canvasToGamePosition(canvasRect.x + canvasRect.width, canvasRect.y + canvasRect.height, scalingFactors);
-  return createRect(left, top, right - left, bottom - top);
 }
 
 export function getCharacterSpeechAnchor(character:Character, displayPosition:Position,

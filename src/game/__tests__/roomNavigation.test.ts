@@ -5,7 +5,7 @@ import { updateGameState } from '@/game/gameStateUpdateUtil';
 import { completeLevel } from '@/game/worldProgressUtil';
 import PlayerEventType from '@/game/playerEvents/types/PlayerEventType';
 import GameState from '@/game/types/GameState';
-import { getCharacterHoverRect } from '@/game/drawing/characterDrawUtil';
+import { placeRenderedCharacterForTest } from '@/game/test/renderedCharacterTestUtil';
 import { getExitHoverRect } from '@/game/drawing/exitDrawUtil';
 import { calcScalingFactorsForRect } from '@/game/drawing/drawUtil';
 import { loadValidLevelForTest } from '@/levelLoading/__tests__/testLevelUtil';
@@ -209,8 +209,7 @@ describe('room navigation events', () => {
     const gameState = createGameState(loadValidLevelForTest(characterCyclingText, 'character-cycling.md'));
     gameState.scalingFactors = calcScalingFactorsForRect({ x:0, y:0, width:100, height:100 }, 1000, 1000);
     const pat = gameState.timelineSnapshot.characters.find(character => character.id === 'pat')!;
-    const rect = getCharacterHoverRect(pat, pat.position, gameState.scalingFactors, gameState.time, gameState.imageSet);
-    const point = { x:rect.x + rect.width / 2, y:rect.y + rect.height / 2 };
+    const point = placeRenderedCharacterForTest(gameState, pat);
 
     updateGameState(gameState, [{ type:PlayerEventType.MOUSEDOWN, ...point }], 100, 1);
 

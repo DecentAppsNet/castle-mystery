@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createGameState } from '@/game/gameUtil';
 import { calcLevelCameraRect } from '@/game/cameraUtil';
 import { cancelCanvasScrub, updateGameState } from '@/game/gameStateUpdateUtil';
-import { getCharacterHoverRect } from '@/game/drawing/characterDrawUtil';
+import { placeRenderedCharacterForTest } from '@/game/test/renderedCharacterTestUtil';
 import { calcScalingFactorsForRect } from '@/game/drawing/drawUtil';
 import { changeTime, mouseDown, mouseMove, mouseUp, mouseWheel, nextCharacter, playPause, popPlayerEvents } from '@/game/playerEventUtil';
 import PlayerEventType from '@/game/playerEvents/types/PlayerEventType';
@@ -85,8 +85,7 @@ function _createScrubScene() {
   const gameState = createGameState({ ...level, initialTime:4_000 });
   gameState.scalingFactors = calcScalingFactorsForRect({ x:0, y:0, width:100, height:100 }, 1000, 1000);
   const pat = gameState.timelineSnapshot.characters.find(character => character.id === 'pat')!;
-  const rect = getCharacterHoverRect(pat, pat.position, gameState.scalingFactors, gameState.time, gameState.imageSet);
-  return { gameState, patPoint:{ x:rect.x + rect.width / 2, y:rect.y + rect.height / 2 } };
+  return { gameState, patPoint:placeRenderedCharacterForTest(gameState, pat) };
 }
 
 describe('canvas timeline scrubbing', () => {
