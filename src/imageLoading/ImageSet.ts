@@ -2,9 +2,15 @@
   If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
 import { assert, assertNonNullable } from 'decent-portal';
+import { UNKNOWN_ITEM_ICON_URL } from '@/common/builtInImageUrls';
 import { baseUrl } from '@/common/urlUtil';
 import { createImageAsset } from './imageAssetUtil';
 import ImageAsset from './types/ImageAsset';
+
+function doesImageNeedOccupancyGrid(url:string):boolean {
+  if (url.toLowerCase().endsWith('.punch.png')) return false;
+  return url === UNKNOWN_ITEM_ICON_URL || url.startsWith('/assets/bodies/') || url.startsWith('/assets/items/');
+}
 
 async function _loadOptionalPunchMaskImage(url:string):Promise<ImageBitmap|null> {
   if (!url.toLowerCase().endsWith('.png')) return null;
@@ -54,7 +60,7 @@ class ImageSet {
    * Callers deduplicate URLs, choose mask options once, and await all loading before use.
    *
     * ImageAsset.visibleSourceRect uses original-image pixels.
-    * Analyze alpha >= 16 once; null means fully transparent.
+    * Read primary pixels once for visible bounds and any required occupancy grid.
    * Preserve the original bitmap and punch mask, including their padding.
    */
   async loadImage(url:string, usePunchMaskIfAvailable:boolean = false):Promise<ImageAsset> {
@@ -62,9 +68,10 @@ class ImageSet {
 
     // Analyze the primary image before optionally completing it with a sidecar.
     try {
+      const needsOccupancyGrid = doesImageNeedOccupancyGrid(url);
       const response = await fetch(baseUrl(url));
       if (!response.ok) throw new Error(`Image fetch failed (${response.status})`);
-      const imageAsset = createImageAsset(await createImageBitmap(await response.blob()));
+      const imageAsset = createImageAsset(await createImageBitmap(await response.blob()), null, needsOccupancyGrid);
       const punchMaskImage = usePunchMaskIfAvailable ? await _loadOptionalPunchMaskImage(url) : null;
       const completeAsset = { ...imageAsset, punchMaskImage };
       this._imagesByUrl.set(url, completeAsset);

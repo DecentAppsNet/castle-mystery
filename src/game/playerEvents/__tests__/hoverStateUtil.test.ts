@@ -24,7 +24,7 @@ describe('hoverStateUtil', () => {
       state.scalingFactors = calcScalingFactorsForRect(room.rect, 1000, 800);
       vi.spyOn(state.imageSet, 'findImage').mockReturnValue({
         image:{ width:256, height:256, close() {} }, punchMaskImage:null,
-        visibleSourceRect:{ x:20, y:30, width:200, height:170 }
+        visibleSourceRect:{ x:20, y:30, width:200, height:170 }, occupancyGrid:null
       });
       const position = { x:room.rect.x + room.rect.width / 2, y:room.rect.y + room.rect.height - 0.1, z:0.85 };
       const item = { ...createDefaultItem(), id:'scaled-item', description:'Interactive.', position, imageScale:0.5 };
@@ -50,7 +50,7 @@ describe('hoverStateUtil', () => {
       state.scalingFactors = calcScalingFactorsForRect(room.rect, 1000, 800);
       vi.spyOn(state.imageSet, 'findImage').mockReturnValue({
         image:{ width:256, height:256, close() {} }, punchMaskImage:null,
-        visibleSourceRect:{ x:20, y:30, width:200, height:170 }
+        visibleSourceRect:{ x:20, y:30, width:200, height:170 }, occupancyGrid:null
       });
       const position = { x:room.rect.x + room.rect.width / 2, y:room.rect.y + room.rect.height - 0.1, z:0.85 };
       const item = { ...createDefaultItem(), id:'scaled-item', description:'Interactive.', position, imageScale:0.5 };
@@ -77,7 +77,7 @@ describe('hoverStateUtil', () => {
       const room = state.timelineSnapshot.activeRoom;
       state.scalingFactors = calcScalingFactorsForRect(room.rect, 1000, 1000);
       vi.spyOn(state.imageSet, 'findImage').mockReturnValue({
-        image:{ width:256, height:512, close() {} }, punchMaskImage:null, visibleSourceRect:null
+        image:{ width:256, height:512, close() {} }, punchMaskImage:null, visibleSourceRect:null, occupancyGrid:null
       });
       const position = { x:room.rect.x + room.rect.width / 2, y:room.rect.y + room.rect.height, z:0.5 };
       const backItem = { ...createDefaultItem(), id:'behind', description:'Interactive.', position };

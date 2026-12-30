@@ -156,6 +156,36 @@ describe('ImageSet', () => {
       expect(imageSet.findImage('/castle-mystery/assets/items/test.png')).toBeNull();
     });
 
+    it('prepares occupancy only for canonical picking artwork URLs', async () => {
+      const getImageData = vi.fn(() => ({ data:new Uint8ClampedArray([0, 0, 0, 255, 0, 0, 0, 0]) }));
+      vi.stubGlobal('OffscreenCanvas', class {
+        getContext() {
+          return { drawImage() {}, getImageData };
+        }
+      });
+      const imageSet = new ImageSet();
+      const itemUrl = '/assets/items/test.png';
+      const item = await imageSet.loadImage(itemUrl, true);
+
+      expect(item.occupancyGrid?.occupiedCells).toEqual(new Uint32Array([1]));
+      expect(item.punchMaskImage).not.toBeNull();
+      expect(getImageData).toHaveBeenCalledOnce();
+      expect(createImageBitmap).toHaveBeenCalledTimes(2);
+      expect(imageSet.findImage(itemUrl)).toBe(item);
+      expect(imageSet.findImage(itemUrl)?.occupancyGrid).toBe(item.occupancyGrid);
+      expect((await imageSet.loadImage('/assets/bodies/test.png')).occupancyGrid).not.toBeNull();
+      expect((await imageSet.loadImage('/assets/ui/unknownItem.png')).occupancyGrid).not.toBeNull();
+
+      const otherUiAsset = await imageSet.loadImage('/assets/ui/bookIcon.png');
+      expect(otherUiAsset.visibleSourceRect).toEqual({ x:0, y:0, width:1, height:1 });
+      expect(otherUiAsset.occupancyGrid).toBeNull();
+      expect((await imageSet.loadImage('/assets/ui/unknownItem.png.backup')).occupancyGrid).toBeNull();
+      expect((await imageSet.loadImage('/assets/items-backup/test.png')).occupancyGrid).toBeNull();
+      expect((await imageSet.loadImage('/assets/bodiesBackup/test.png')).occupancyGrid).toBeNull();
+      expect((await imageSet.loadImage('/other/assets/items/test.png')).occupancyGrid).toBeNull();
+      expect((await imageSet.loadImage('/assets/items/test.punch.png')).occupancyGrid).toBeNull();
+    });
+
     it('rejects unsuccessful primary responses with the URL and no registration', async () => {
       vi.mocked(fetch).mockResolvedValue(new Response(null, { status:404 }));
       const imageSet = new ImageSet();
