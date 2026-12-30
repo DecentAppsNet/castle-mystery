@@ -7,7 +7,7 @@ import { prepareLevelState } from '../levelPreparation';
 import { loadLevelFromUrl } from "@/levelLoading";
 import { ImageSet, updateImageSetForLevel } from '@/imageLoading';
 import InitResults from '../types/InitResults';
-import { DEFAULT_BOOK_URL, decodeBookSaveState, findBookImageUrls, loadBookFromUrl } from '@/book';
+import { DEFAULT_BOOK_URL, decodeBookSaveState, findBookImageUrls, loadAuthoredBookLevelUrls, loadBookFromUrl } from '@/book';
 import BookState from '@/book/types/BookState';
 import { getBookSaveState } from '@/persistence/bookSaveState';
 import { urlToFilename } from '@/common/urlUtil';
@@ -30,6 +30,7 @@ async function _loadInitialBook(bookUrl:string):Promise<InitialBook> {
   if (saved.kind === 'found') {
     const bookState = decodeBookSaveState(saved.saveState);
     if (bookState && [...findBookImageUrls(bookState)].every(_isCanonicalBookImageUrl)) {
+      bookState.levelUrls = await loadAuthoredBookLevelUrls(bookUrl, { cache:'no-store' });
       return { bookState, bookUrl, bookLoadKind:'restored' };
     }
   }
