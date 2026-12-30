@@ -411,7 +411,6 @@ function _drawRoomContents(room:Room, charactersInRoom:CharacterWithEffects[], a
           isFarArmHoldingItem:(leftArm === 'farArm' ? content.character.leftHandItem : content.character.rightHandItem) !== null,
           roomContentDisplayLayout:displayLayout
         };
-        result.characterEffectDrawEntries.push({ character:content.character, characterContext });
         result.characterBubbleAnchorById.set(content.character.id, characterAnatomy);
         const isHighlighted = content.character.id === activeCharacter.id || content.character.id === hoveredCharacterId;
         const anatomyOverrides = collectAnatomyOverrides(content.character.effects, {
@@ -431,6 +430,7 @@ function _drawRoomContents(room:Room, charactersInRoom:CharacterWithEffects[], a
         });
         const spriteOverrides = aggregateSpriteOverrides(anatomyOverrides, content.character);
         const visualLayout = createVisualBodyLayout(characterCanvasLayout.layout, spriteOverrides, content.character.facingDirection);
+        result.characterEffectDrawEntries.push({ character:content.character, characterContext, renderedParts:visualLayout.parts });
         const heldItems = [
           { item:content.character.leftHandItem, hand:'left' as const },
           { item:content.character.rightHandItem, hand:'right' as const }

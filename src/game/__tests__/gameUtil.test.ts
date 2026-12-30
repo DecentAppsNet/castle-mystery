@@ -19,6 +19,16 @@ describe('gameUtil', () => {
   });
 
   describe('createGameState()', () => {
+    it('starts each game state with independent empty rendered character geometry', () => {
+      const level = loadValidLevelForTest(levelTimesBaseText);
+      const firstState = createGameState(level);
+      const secondState = createGameState(level);
+
+      expect(firstState.renderedCharacterPartsById.size).toBe(0);
+      expect(secondState.renderedCharacterPartsById.size).toBe(0);
+      expect(secondState.renderedCharacterPartsById).not.toBe(firstState.renderedCharacterPartsById);
+    });
+
     it('synchronously creates independent empty image sets without image I/O', () => {
       vi.stubGlobal('fetch', vi.fn());
       vi.stubGlobal('createImageBitmap', vi.fn());

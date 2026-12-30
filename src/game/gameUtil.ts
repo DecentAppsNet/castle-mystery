@@ -88,6 +88,10 @@ export function updateAndDraw(gameState:GameState|null, context:CanvasRenderingC
   const metaTime = findMetaTimeNow();
   initializeDiscoveryCounterAnimations(gameState);
 
+  if (gameState.scalingFactors.destWidth !== context.canvas.width
+    || gameState.scalingFactors.destHeight !== context.canvas.height) {
+    gameState.renderedCharacterPartsById.clear();
+  }
   updateGameState(gameState, popPlayerEvents(), metaTime, calcCanvasAspectRatio(context), onStateChanged, isSliderHovered);
   _drawBackground(gameState, context);
   const activeVisibleRoom = _findActiveVisibleRoom(gameState);
@@ -137,6 +141,7 @@ export function createGameState(level:GameStateLevelInputs, imageSet:ImageSet = 
     isPlaying:false,
     metaTimeEffects:[],
     metaTimeToGameTimeOffset:0,
+    renderedCharacterPartsById:new Map(),
     roomShellCacheByRoomId:createEmptyRoomShellCache(),
     roomShellCacheKey:'',
     roomTitleWrapsByRoomId:new Map<string, string[]>(),

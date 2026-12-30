@@ -10,6 +10,7 @@ import TimelineSnapshot from "./TimelineSnapshot";
 import DiscoveryState from "./DiscoveryState";
 import Effect from "../effects/types/Effect";
 import type { CanvasTimeSlider } from "../drawing/overlay";
+import ResolvedBodyPart from "../characterBody/types/ResolvedBodyPart";
 
 // Unless otherwise noted, "readonly" is intended deeply despite shallow Typescript checks.
 type GameState = {
@@ -35,6 +36,7 @@ type GameState = {
   readonly timeline:Timeline;
   metaTimeEffects:Effect[], // Effects in this collection interpret startTime and endTime as meta-time.
   metaTimeToGameTimeOffset:number,
+  readonly renderedCharacterPartsById:Map<string, readonly ResolvedBodyPart[]>,
   roomShellCacheByRoomId:RoomShellCache,
   roomShellCacheKey:string,
   roomTitleWrapsByRoomId:Map<string, string[]>,

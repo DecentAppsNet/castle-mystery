@@ -486,4 +486,9 @@ export function drawGameState(gameState:GameState, context:CanvasRenderingContex
 
   // Draw optional developer layout diagnostics last.
   _drawReservedRects(layoutPlanner, context);
+
+  gameState.renderedCharacterPartsById.clear();
+  for (const { character, renderedParts } of characterEffectDrawEntries) {
+    gameState.renderedCharacterPartsById.set(character.id, renderedParts);
+  }
 }

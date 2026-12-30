@@ -282,6 +282,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
     if (frame.canRenderScene && currentGameState) {
       _updateAndDrawScene(currentGameState, context);
     } else {
+      acceptedGameStateRef.current?.renderedCharacterPartsById.clear();
       clearLevelView(context);
     }
     if (isCurtainVisible(frame)) drawCurtainOverlay(context, frame, hasLoadingFailed);
@@ -407,16 +408,15 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
         if (notePressRef.current && !_isClickDistance(notePressRef.current, e.clientX, e.clientY)) notePressRef.current = null;
         if (_isInputDisabled()) return;
         const rect = (e.currentTarget as HTMLCanvasElement).getBoundingClientRect();
+        const canvasX = (e.clientX - rect.left) * e.currentTarget.width / rect.width;
+        const canvasY = (e.clientY - rect.top) * e.currentTarget.height / rect.height;
         if (bookState?.isVisible) {
-          const canvasX = (e.clientX - rect.left) * e.currentTarget.width / rect.width;
-          const canvasY = (e.clientY - rect.top) * e.currentTarget.height / rect.height;
           onBookMouseOver(canvasX, canvasY, findMetaTimeNow(), bookState);
           return;
         }
-        const x = Math.round(e.clientX - rect.left);
-        const y = Math.round(e.clientY - rect.top);
         assertNonNullable(acceptedGameStateRef.current);
-        const [gameX, gameY] = canvasToGamePosition(x, y, acceptedGameStateRef.current.scalingFactors);
+        const [gameX, gameY] = canvasToGamePosition(Math.round(canvasX), Math.round(canvasY),
+          acceptedGameStateRef.current.scalingFactors);
         mouseMove(gameX, gameY);
       }}
       onWheel={(e) => {
