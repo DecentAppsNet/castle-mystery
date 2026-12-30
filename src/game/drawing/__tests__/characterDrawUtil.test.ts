@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { drawObscuredActiveCharacter, getCharacterCanvasRect } from '../characterDrawUtil';
+import { drawCharacterPopover, drawObscuredActiveCharacter, getCharacterCanvasRect } from '../characterDrawUtil';
+import { drawPopover } from '../popoverDrawUtil';
 import { drawEmitBubble } from '../characters/characterBubbleDrawUtil';
 import { ImageSet } from '@/imageLoading';
 import { createDefaultCharacter } from '@/game/types/Character';
@@ -10,6 +11,8 @@ import type ScalingFactors from '@/game/types/ScalingFactors';
 import { stubOffscreenCanvas } from '@/game/test/stubOffscreenCanvas';
 import { createRoomContentDisplayLayout } from '@/game/roomContentDisplayPositionUtil';
 import { createDefaultCharacterBody, replaceHeadImage } from '@/game/characterBody';
+
+vi.mock('../popoverDrawUtil', () => ({ drawPopover:vi.fn() }));
 
 const SCALING_FACTORS:ScalingFactors = {
   sourceX:0,
@@ -37,6 +40,39 @@ describe('characterDrawUtil', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  describe('drawCharacterPopover()', () => {
+    it.each([
+      { isVisible:true, carryText:'Carrying 1 other hidden item.' },
+      { isVisible:false, carryText:'Carrying nothing.' }
+    ])('omits invisible items when the other items have isVisible=$isVisible', ({ isVisible, carryText }) => {
+      const character = {
+        ...createDefaultCharacter(),
+        description:'Test character',
+        items:[
+          { ...createDefaultItem(), id:'pocket-item', isVisible },
+          { ...createDefaultItem(), id:'invisible-pocket-item', isVisible:false }
+        ],
+        leftHandItem:{ ...createDefaultItem(), title:'Invisible hand item', isVisible:false },
+        rightHandItem:{ ...createDefaultItem(), title:'Hand item', isVisible }
+      };
+
+      drawCharacterPopover(character, SCALING_FACTORS, {} as CanvasRenderingContext2D, 0, new ImageSet(), true, new Set());
+
+      expect(drawPopover).toHaveBeenCalledWith(expect.objectContaining({
+        bodyEntries:[
+          { type:'text', text:character.description },
+          ...(isVisible ? [
+            { type:'separator' },
+            expect.objectContaining({ type:'imageTextRow', text:'Hand item (right hand)|' })
+          ] : []),
+          { type:'separator' },
+          { type:'text', text:carryText }
+        ]
+      }));
+    });
   });
 
   describe('getCharacterCanvasRect()', () => {

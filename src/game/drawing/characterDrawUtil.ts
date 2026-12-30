@@ -132,13 +132,8 @@ function _drawObscuredActiveHeadFallback(centerX:number, centerY:number, widthPi
   context.restore();
 }
 
-function _countInHandItems(character:Character):number {
-  return (character.leftHandItem ? 1 : 0) + (character.rightHandItem ? 1 : 0);
-}
-
-function _createHiddenCarryText(character:Character):string|null {
-  const hiddenItemCount = character.items.length;
-  const inHandItemCount = _countInHandItems(character);
+function _createHiddenCarryText(character:Character, inHandItemCount:number):string|null {
+  const hiddenItemCount = character.items.filter(item => item.isVisible).length;
   if (inHandItemCount === 0) {
     if (hiddenItemCount === 0) return "Carrying nothing.";
     if (hiddenItemCount === 1) return "Carrying 1 hidden item.";
@@ -160,9 +155,9 @@ function _createHeldItemPopoverEntry(item:Item, handLabel:'left hand'|'right han
 function _createCharacterPopoverBodyEntries(character:Character):PopoverBodyEntry[] {
   const bodyEntries:PopoverBodyEntry[] = [{ type:'text', text:character.description }];
   const heldItemEntries:PopoverBodyEntry[] = [];
-  if (character.rightHandItem) heldItemEntries.push(_createHeldItemPopoverEntry(character.rightHandItem, 'right hand'));
-  if (character.leftHandItem) heldItemEntries.push(_createHeldItemPopoverEntry(character.leftHandItem, 'left hand'));
-  const hiddenCarryText = _createHiddenCarryText(character);
+  if (character.rightHandItem?.isVisible) heldItemEntries.push(_createHeldItemPopoverEntry(character.rightHandItem, 'right hand'));
+  if (character.leftHandItem?.isVisible) heldItemEntries.push(_createHeldItemPopoverEntry(character.leftHandItem, 'left hand'));
+  const hiddenCarryText = _createHiddenCarryText(character, heldItemEntries.length);
   if (heldItemEntries.length) {
     bodyEntries.push({ type:'separator' });
     bodyEntries.push(...heldItemEntries);
