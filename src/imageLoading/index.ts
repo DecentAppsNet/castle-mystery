@@ -3,4 +3,5 @@
 
 export { default as ImageSet } from './ImageSet';
 export { findVisibleImageSourceRect } from './imageBoundsUtil';
+export { isImagePositionOccupied } from './imageOccupancyUtil';
 export { createImageSet, updateImageSetForLevel, removeUnrequiredImagesForLevel } from './levelImageUtil';

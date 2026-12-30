@@ -4,7 +4,8 @@
 import { assertNonNullable } from "decent-portal";
 import { getExitHoverRect } from "../drawing/exitDrawUtil";
 import { getCharacterHoverRect } from "../drawing/characterDrawUtil";
-import { getItemHoverRect } from "../drawing/itemDrawUtil";
+import { gameToCanvasPosition } from "../drawing/drawUtil";
+import { isRoomItemPositionOccupied } from "../drawing/itemDrawUtil";
 import { createDrawableContents } from "../drawing/roomDrawUtil";
 import { isCharacterInteractive, isItemInteractive } from "../interactivityUtil";
 import { isPositionInOrOnRect } from "../rectUtil";
@@ -39,10 +40,11 @@ function _findHoveredRoomContent(gameState:GameState, room:Room, characters:Char
     gameState.discoveryState.discoveredItemIds, true, displayLayout);
 
   // Hit-test from front to back using the resolved drawable ordering.
+  const [canvasX, canvasY] = gameToCanvasPosition(x, y, gameState.scalingFactors);
   for (let i = contents.length - 1; i >= 0; --i) {
     const content = contents[i];
-    if (content.type === 'item' && isItemInteractive(content.item) && isPositionInOrOnRect(x, y,
-      getItemHoverRect(content.item, content.displayPosition, gameState.scalingFactors, gameState.imageSet))) return content;
+    if (content.type === 'item' && isItemInteractive(content.item) && isRoomItemPositionOccupied(
+      content.item, content.displayPosition, canvasX, canvasY, gameState.scalingFactors, gameState.imageSet)) return content;
     if (content.type === 'character' && isCharacterInteractive(content.character)
       && isPositionInOrOnRect(x, y, getCharacterHoverRect(
         content.character, content.displayPosition, gameState.scalingFactors, gameState.time, gameState.imageSet))) return content;

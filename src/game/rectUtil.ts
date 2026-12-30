@@ -29,3 +29,11 @@ export function isPositionInOrOnRect(x:number, y:number, rect:Rect):boolean {
 export function isPositionInRect(x:number, y:number, rect:Rect):boolean {
   return x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
 }
+
+export function mapDestinationToSource(x:number, y:number, destination:Rect, source:Rect):[number, number]|null {
+  if (!isPositionInRect(x, y, destination)) return null;
+  return [
+    source.x + (x - destination.x) / destination.width * source.width,
+    source.y + (y - destination.y) / destination.height * source.height
+  ];
+}

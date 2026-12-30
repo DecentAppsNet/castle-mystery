@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { calcScalingFactorsForRect, canvasToGamePosition } from '@/game/drawing/drawUtil';
-import { getItemCanvasRectInRoom, getItemHoverRect } from '@/game/drawing/itemDrawUtil';
+import { getItemCanvasRectInRoom } from '@/game/drawing/itemDrawUtil';
 import { createGameState } from '@/game/gameUtil';
 import levelText from '@/game/__tests__/fixtures/discovery-state.md?raw';
 import { createRoomContentDisplayLayout } from '@/game/roomContentDisplayPositionUtil';
@@ -24,7 +24,8 @@ describe('hoverStateUtil', () => {
       state.scalingFactors = calcScalingFactorsForRect(room.rect, 1000, 800);
       vi.spyOn(state.imageSet, 'findImage').mockReturnValue({
         image:{ width:256, height:256, close() {} }, punchMaskImage:null,
-        visibleSourceRect:{ x:20, y:30, width:200, height:170 }, occupancyGrid:null
+        visibleSourceRect:{ x:20, y:30, width:200, height:170 },
+        occupancyGrid:{ columnCount:1, rowCount:1, occupiedCells:new Uint32Array([1]) }
       });
       const position = { x:room.rect.x + room.rect.width / 2, y:room.rect.y + room.rect.height - 0.1, z:0.85 };
       const item = { ...createDefaultItem(), id:'scaled-item', description:'Interactive.', position, imageScale:0.5 };
@@ -50,7 +51,8 @@ describe('hoverStateUtil', () => {
       state.scalingFactors = calcScalingFactorsForRect(room.rect, 1000, 800);
       vi.spyOn(state.imageSet, 'findImage').mockReturnValue({
         image:{ width:256, height:256, close() {} }, punchMaskImage:null,
-        visibleSourceRect:{ x:20, y:30, width:200, height:170 }, occupancyGrid:null
+        visibleSourceRect:{ x:20, y:30, width:200, height:170 },
+        occupancyGrid:{ columnCount:1, rowCount:1, occupiedCells:new Uint32Array([1]) }
       });
       const position = { x:room.rect.x + room.rect.width / 2, y:room.rect.y + room.rect.height - 0.1, z:0.85 };
       const item = { ...createDefaultItem(), id:'scaled-item', description:'Interactive.', position, imageScale:0.5 };
@@ -72,19 +74,64 @@ describe('hoverStateUtil', () => {
   });
 
   describe('findHoveredVisibleContent()', () => {
+    it('picks through empty cells of a scaled foreground unknown-item icon', () => {
+      const state = createGameState(loadValidLevelForTest(levelText));
+      const room = state.timelineSnapshot.activeRoom;
+      state.scalingFactors = calcScalingFactorsForRect(room.rect, 1000, 800);
+      const position = { x:room.rect.x + room.rect.width / 2, y:room.rect.y + room.rect.height, z:0.5 };
+      const backItem = { ...createDefaultItem(), id:'behind', title:'Behind', description:'Interactive.',
+        imageUrl:'/assets/items/back.png', imageScale:0.75, position };
+      const frontItem = { ...backItem, id:'in-front', title:'In front', imageUrl:null };
+      const backAsset = {
+        image:{ width:256, height:640, close() {} }, punchMaskImage:null,
+        visibleSourceRect:{ x:90, y:27, width:128, height:512 },
+        occupancyGrid:{ columnCount:2, rowCount:1, occupiedCells:new Uint32Array([0b11]) }
+      };
+      const frontAsset = { ...backAsset, occupancyGrid:{ ...backAsset.occupancyGrid, occupiedCells:new Uint32Array([0b10]) } };
+      const findImage = vi.spyOn(state.imageSet, 'findImage').mockImplementation(url => {
+        if (url === '/assets/ui/unknownItem.png') return frontAsset;
+        return url === backItem.imageUrl ? backAsset : null;
+      });
+      const targetRoom = { ...room, items:[backItem, frontItem] };
+      state.timelineSnapshot.activeRoom = targetRoom;
+      const { itemLayoutById } = createRoomContentDisplayLayout(targetRoom, []);
+      const frontPosition = itemLayoutById.get(frontItem.id)?.displayPosition;
+      expect(frontPosition).toBeDefined();
+      const frontRect = getItemCanvasRectInRoom(frontItem, frontPosition!, state.scalingFactors, state.imageSet);
+      const backRect = getItemCanvasRectInRoom(backItem, position, state.scalingFactors, state.imageSet);
+      const overlapTop = Math.max(frontRect.y, backRect.y);
+      const overlapBottom = Math.min(frontRect.y + frontRect.height, backRect.y + backRect.height);
+      expect(overlapBottom).toBeGreaterThan(overlapTop);
+      const canvasY = (overlapTop + overlapBottom) / 2;
+      const [gapX, gapY] = canvasToGamePosition(frontRect.x + frontRect.width / 4, canvasY, state.scalingFactors);
+      const [inkX, inkY] = canvasToGamePosition(frontRect.x + frontRect.width * 0.75, canvasY, state.scalingFactors);
+
+      updateGameStateForMouseMove(state, [], { type:PlayerEventType.MOUSEMOVE, x:gapX, y:gapY });
+      expect(state.hoveredItemId).toBe(backItem.id);
+      expect(state.viewedItemIds).toEqual(new Set([backItem.id, backItem.title]));
+      expect(findImage).toHaveBeenCalledWith('/assets/ui/unknownItem.png');
+      expect(findHoveredVisibleContent(state, [], inkX, inkY)).toMatchObject({ item:{ id:frontItem.id } });
+
+      findImage.mockReturnValue({ ...frontAsset, visibleSourceRect:null, occupancyGrid:null });
+      expect(findHoveredVisibleContent(state, [], inkX, inkY)).toBeNull();
+      findImage.mockReturnValue(null);
+      expect(findHoveredVisibleContent(state, [], inkX, inkY)).toBeNull();
+    });
+
     it('hits an interactive item behind an overlapping decorative item', () => {
       const state = createGameState(loadValidLevelForTest(levelText));
       const room = state.timelineSnapshot.activeRoom;
       state.scalingFactors = calcScalingFactorsForRect(room.rect, 1000, 1000);
       vi.spyOn(state.imageSet, 'findImage').mockReturnValue({
-        image:{ width:256, height:512, close() {} }, punchMaskImage:null, visibleSourceRect:null, occupancyGrid:null
+        image:{ width:256, height:512, close() {} }, punchMaskImage:null,
+        visibleSourceRect:{ x:0, y:0, width:256, height:512 },
+        occupancyGrid:{ columnCount:1, rowCount:1, occupiedCells:new Uint32Array([1]) }
       });
       const position = { x:room.rect.x + room.rect.width / 2, y:room.rect.y + room.rect.height, z:0.5 };
       const backItem = { ...createDefaultItem(), id:'behind', description:'Interactive.', position };
       const frontItem = { ...backItem, id:'in-front' };
-      const rect = getItemHoverRect(backItem, position, state.scalingFactors, state.imageSet);
-      const x = rect.x + rect.width / 2;
-      const y = rect.y + rect.height / 4;
+      const rect = getItemCanvasRectInRoom(backItem, position, state.scalingFactors, state.imageSet);
+      const [x, y] = canvasToGamePosition(rect.x + rect.width / 2, rect.y + rect.height / 4, state.scalingFactors);
 
       state.timelineSnapshot.activeRoom = { ...room, items:[backItem, frontItem] };
       expect(findHoveredVisibleContent(state, [], x, y))

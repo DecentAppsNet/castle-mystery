@@ -10,12 +10,12 @@ import { calcItemCuboidHeightPixels, calcItemCuboidWidthPixels } from "@/game/it
 import { isItemInteractive } from "@/game/interactivityUtil";
 import { COLUMN_WIDTH } from "../roomGridUtil";
 import Rect from "../types/Rect";
-import { canvasToGamePosition } from "./drawUtil";
 import { COLOR_ITEM_POPOVER_HIGHLIGHT } from "./drawColorConstants";
 import Item from "../types/Item";
 import Room from "../types/Room";
 import ScalingFactors from "../types/ScalingFactors";
-import { ImageSet } from "@/imageLoading";
+import { ImageSet, isImagePositionOccupied } from "@/imageLoading";
+import { mapDestinationToSource } from "../rectUtil";
 import { drawPopover } from "./popoverDrawUtil";
 import { calcPanelOffset, projectRoomPointWithDepth } from "./roomPanelProjectionUtil";
 import { UNKNOWN_ITEM_ICON_URL } from "./overlay";
@@ -88,13 +88,17 @@ function _calcItemDrawRect(scalingFactors:ScalingFactors):ItemImageRect {
   return createItemDrawRect(baseWidthPixels, baseHeightPixels, projectionOutsetXPixels, projectionOutsetYPixels);
 }
 
-// Converts the item's projected canvas anchor back into game-space coordinates for hover math.
-function _getRoomItemGamePosition(displayPosition:Position, scalingFactors:ScalingFactors):[number, number] {
-  return canvasToGamePosition(...getItemCanvasPositionInRoom(displayPosition, scalingFactors), scalingFactors);
-}
-
 export function getItemCanvasPositionInRoom(displayPosition:Position, scalingFactors:ScalingFactors):[number, number] {
   return projectRoomPointWithDepth(displayPosition.x, displayPosition.y, displayPosition.z, scalingFactors);
+}
+
+function _getItemImageDestination(x:number, y:number, imageRect:ItemImageRect):Rect {
+  return {
+    x:x + imageRect.leftOffsetPixels,
+    y:y + imageRect.topOffsetPixels,
+    width:imageRect.widthPixels,
+    height:imageRect.heightPixels
+  };
 }
 
 // Returns the canvas-space rectangle occupied by an item image at a caller-supplied anchor.
@@ -102,13 +106,7 @@ export function getItemCanvasRectAtCanvasPosition(item:Item, x:number, y:number,
     itemDrawRect:ItemImageRect, imageSet:ImageSet):Rect {
   const image = _findItemImage(item, imageSet);
   if (!image) return { x:0, y:0, width:0, height:0 }; // Headless.
-  const imageRect = _calcItemImageRect(itemDrawRect, image, item.imageScale);
-  return {
-    x:x + imageRect.leftOffsetPixels,
-    y:y + imageRect.topOffsetPixels,
-    width:imageRect.widthPixels,
-    height:imageRect.heightPixels
-  };
+  return _getItemImageDestination(x, y, _calcItemImageRect(itemDrawRect, image, item.imageScale));
 }
 
 // Returns the canvas-space rectangle occupied by the item's image in a room.
@@ -125,22 +123,6 @@ function _getItemBubbleAnchorInRoom(item:Item, displayPosition:Position,
   return { anchorX:rect.x + rect.width / 2, anchorTopY:rect.y };
 }
 
-// Returns the game-space hover rectangle for item hit-testing.
-export function getItemHoverRect(item:Item, displayPosition:Position,
-  scalingFactors:ScalingFactors, imageSet:ImageSet):Rect {
-  const image = _findItemImage(item, imageSet);
-  if (!image) return {x:0, y:0, width:0, height:0}; // Headless call.
-  const itemDrawRect = _calcItemDrawRect(scalingFactors);
-  const [x, y] = _getRoomItemGamePosition(displayPosition, scalingFactors);
-  const imageRect = _calcItemImageRect(itemDrawRect, image, item.imageScale);
-  return {
-    x: x + (imageRect.leftOffsetPixels ?? itemDrawRect.leftOffsetPixels) / scalingFactors.scaleX,
-    y: y + (imageRect.topOffsetPixels ?? itemDrawRect.topOffsetPixels) / scalingFactors.scaleY,
-    width: (imageRect.widthPixels ?? itemDrawRect.widthPixels) / scalingFactors.scaleX,
-    height: (imageRect.heightPixels ?? itemDrawRect.heightPixels) / scalingFactors.scaleY
-  };
-}
-
 // Resolves the image to draw for an item, falling back to the unknown-item asset.
 function _findItemImage(item:Item, imageSet:ImageSet):ImageAsset|null {
   if (!item.imageUrl) return imageSet.findImage(UNKNOWN_ITEM_ICON_URL);
@@ -151,13 +133,25 @@ function _findItemImage(item:Item, imageSet:ImageSet):ImageAsset|null {
   return image;
 }
 
+export function isRoomItemPositionOccupied(item:Item, displayPosition:Position, canvasX:number, canvasY:number,
+    scalingFactors:ScalingFactors, imageSet:ImageSet):boolean {
+  const image = _findItemImage(item, imageSet);
+  if (!image?.visibleSourceRect) return false;
+  assertNonNullable(image.occupancyGrid, `Missing occupancy grid for item ${item.id}`);
+
+  const [x, y] = getItemCanvasPositionInRoom(displayPosition, scalingFactors);
+  const imageRect = _calcItemImageRect(_calcItemDrawRect(scalingFactors), image, item.imageScale);
+  const sourcePoint = mapDestinationToSource(canvasX, canvasY,
+    _getItemImageDestination(x, y, imageRect), image.visibleSourceRect);
+  return sourcePoint !== null && isImagePositionOccupied(image, ...sourcePoint);
+}
+
 // Draws an item image at the supplied projected anchor point.
 function _drawItemImage(image:ImageAsset, x:number, y:number, imageRect:ItemImageRect,
     context:CanvasRenderingContext2D, imageSet:ImageSet) {
   if (!image.image.width || !image.image.height) return;
-  const drawX = x + imageRect.leftOffsetPixels;
-  const drawY = y + imageRect.topOffsetPixels;
-  imageSet.drawImage(image, drawX, drawY, imageRect.widthPixels, imageRect.heightPixels, context);
+  const { x:drawX, y:drawY, width, height } = _getItemImageDestination(x, y, imageRect);
+  imageSet.drawImage(image, drawX, drawY, width, height, context);
   if (DRAW_ITEM_DIAGNOSTICS && imageRect.widthPixels > 0 && imageRect.heightPixels > 0) {
     context.strokeStyle = '#f00';
     context.lineWidth = 1;
