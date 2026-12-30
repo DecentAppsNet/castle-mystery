@@ -418,6 +418,7 @@ r...
 ## Kitchen Knife
 * description=A beautiful knife - the kind a cook never lends.
 * imageScale=70
+* visible=false
 
 ## Kitchen Table
 * description=
@@ -591,7 +592,6 @@ r...
 0:00:32 Maryam faces right
 : says, "[whisper](gasp)[/]"
 : thinks, "Was it a pigeon?"
-: thinks, "Odd."
 
 0:00:30 Benedetto @ Kitchen
 : thinks, "One snap will do it."
@@ -650,10 +650,14 @@ r...
 : drops Cookbook
 : goes to Study
 
-0:00:41 Maryam @ Game Room
-: thinks, "I see Benedetto going upstairs."
-: thinks, "For a book in the library?"
+0:00:36 Maryam @ Game Room
+: faces left
+: thinks, "An item out of place."
 : takes Geometry Book in right hand
+: faces right
+: waits 1
+: thinks, "There goes Benedetto up the stairs."
+: thinks, "For a book in the library?"
 : goes to Library
 
 (As Benedetto leaves the Bathing Chamber)
@@ -702,6 +706,7 @@ r...
 : hide Furia Feathers
 : Lidded Basket Hood becomes Lidded Basket Full
 : faces right
+: show Kitchen Knife
 : takes Kitchen Knife in right hand
 : points at Broth Cauldron quickly
 : points at Broth Cauldron quickly
@@ -726,7 +731,7 @@ r...
 : goes to Pantry
 
 0:01:17 Benedetto @ Pantry
-: thinks, "I could have used only the lesser amount of pigeon meat."
+: thinks, "I could have used only the lesser amount."
 : thinks, "But these nobles and high clergy..."
 : thinks, "They complain of everything, especially stinginess."
 : thinks, "And the King would find a new cook."
@@ -777,6 +782,9 @@ r...
 0:01:36 Gualtiero goes to King's Quarters
 : King Frederick locks North Stairwell
 : goes (80%)
+
+0:01:33 Benedetto @ Pantry
+: thinks, "What is happening down there?"
 
 (Alfonso must be in Study to establish positioning of the 2nd crash)
 0:01:35 Alfonso @ Study
@@ -964,13 +972,19 @@ r...
 : Garsenda says, "[yell]Get out![/]"
 : Roberto goes to Upper Hall
 
-0:02:49 Gualtiero @ Royal Reception Hall
+0:02:46 Gualtiero @ Royal Reception Hall
+: points to Discarded Note quickly
 : thinks, "The refuse remains."
 : thinks, "But perhaps the maidservant shall [tense]not[/]!"
 : thinks, "...remain ...in the King's service?"
-: thinks, "Hmm. I could word it better."
+: thinks, "Hmm. The best wording eludes me."
 : Gualtiero sits in Chair Right #5
 : faces right
+: thinks, "But perhaps, with respect to the remainment..."
+: thinks, "in service to the King,..."
+: thinks, "the maidservant shall not!"
+: waits
+: thinks, "Yes, that phrasing is perfect."
 
 0:02:50 Toro faces right
 0:02:51 Roberto @ Upper Hall
