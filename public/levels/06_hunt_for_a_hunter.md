@@ -291,6 +291,8 @@ r...
 * description=A 13-year-old boy that acts nothing like one.
 * isTitleKnown=true
 * appearsAs=Asleep
+* orientation=laying
+* facing=left
 
 ### Asleep
 * headImage=kingFrederickAsleep.png
