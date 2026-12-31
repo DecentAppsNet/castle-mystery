@@ -2,6 +2,7 @@
   If this module grows beyond 500 lines of code, read the "Refactoring Large Modules" section in CONTRIBUTING.md before making changes. */
 
 import GameState from "./types/GameState";
+import Point from "./types/Point";
 import Room from "./types/Room";
 import { popPlayerEvents } from "./playerEventUtil";
 import Level from "@/levelLoading/types/Level";
@@ -78,7 +79,7 @@ function _findCharacterSkinIdAtTime(timeline:Timeline, time:number, characterId:
 }
 
 export function updateAndDraw(gameState:GameState|null, context:CanvasRenderingContext2D,
-  onStateChanged?:(gameState:GameState) => void, isSliderHovered = false) {
+  onStateChanged?:(gameState:GameState) => void, isSliderHovered = false, canvasPointer:Point|null = null) {
   
   if (!gameState) {
     context.canvas.style.cursor = "default";
@@ -100,7 +101,7 @@ export function updateAndDraw(gameState:GameState|null, context:CanvasRenderingC
     : gameState.hoveredRoomId ? "pointer" : "default";
 
   updateScalingFactorsAsNeeded(gameState, context);
-  drawGameState(gameState, context, metaTime);
+  drawGameState(gameState, context, metaTime, canvasPointer);
 }
 
 export function createGameState(level:GameStateLevelInputs, imageSet:ImageSet = new ImageSet()):GameState {

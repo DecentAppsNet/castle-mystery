@@ -11,6 +11,36 @@ import { assertNonNullable } from "decent-portal";
 import { NO_SKIN_DEFAULT } from "@/levelLoading/activityLoading/activitySchedulers/appearsScheduler";
 import { getHeadImageUrl } from './characterBody';
 
+const DISCOVERY_DWELL_MSECS = 500;
+const pendingHoverDiscoveries = new WeakMap<GameState, Map<string, number>>();
+
+export function updateHoverDiscoveries(gameState:GameState, metaTime:number, item:Item|null, character:Character|null) {
+  if (!item && !character) {
+    pendingHoverDiscoveries.delete(gameState);
+    return;
+  }
+  const previous = pendingHoverDiscoveries.get(gameState);
+  const pending = new Map<string, number>();
+  const hasDwelled = (key:string) => {
+    const since = previous?.get(key) ?? metaTime;
+    pending.set(key, since);
+    return metaTime - since >= DISCOVERY_DWELL_MSECS;
+  };
+  if (item && hasDwelled(`item:${item.id}`)) _markItemDiscovered(gameState, item);
+  if (character) {
+    const hoverKey = `skin:${character.skinId}`;
+    if (hasDwelled(hoverKey)) _markCharacterDiscovered(gameState, character);
+    for (const heldItem of [character.rightHandItem, character.leftHandItem]) {
+      if (heldItem && hasDwelled(`${hoverKey}:item:${heldItem.id}`)) _markItemDiscovered(gameState, heldItem);
+    }
+  }
+  pendingHoverDiscoveries.set(gameState, pending);
+}
+
+export function clearHoverDiscoveryDwell(gameState:GameState) {
+  pendingHoverDiscoveries.delete(gameState);
+}
+
 function _skinIdsToCharacterIconUrls(skinIdSet:Set<string>, baseCharacters:Character[]):string[] {
   const skinIds = [...skinIdSet];
   return skinIds.map(skinId => {
@@ -26,12 +56,12 @@ function _skinIdsToCharacterIconUrls(skinIdSet:Set<string>, baseCharacters:Chara
 
 // Each potential appearance (skin) of a character is treated as a separate "character" for discovery purposes.
 // For characters without skins, the default appearance has its own skin ID.
-export function markCharacterDiscovered(gameState:GameState, character:Character) {
+function _markCharacterDiscovered(gameState:GameState, character:Character) {
   if (!isCharacterInteractive(character)) return;
   gameState.discoveryState.discoveredSkinIds.add(character.skinId);
 }
 
-export function markItemDiscovered(gameState:GameState, item:Item) {
+function _markItemDiscovered(gameState:GameState, item:Item) {
   if (!isItemInteractive(item)) return;
   gameState.discoveryState.discoveredItemIds.add(item.id);
 }

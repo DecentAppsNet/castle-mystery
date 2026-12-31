@@ -68,7 +68,7 @@ describe('gameUtil', () => {
   });
 
   describe('updateGameState()', () => {
-    it('observes final snapshot and discoveries after frame updates', () => {
+    it('observes final snapshot and immediate room discovery after frame updates', () => {
       const gameState = createGameState(loadValidLevelForTest(levelTimesBaseText));
       gameState.discoveryState.discoveredRoomIds.clear();
       let observations = 0;

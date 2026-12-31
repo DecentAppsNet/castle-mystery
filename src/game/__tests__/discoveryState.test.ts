@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createDiscoveries, markCharacterDiscovered, markItemDiscovered } from '@/game/discoveriesUtil';
+import { createDiscoveries, updateHoverDiscoveries } from '@/game/discoveriesUtil';
 import { createGameState } from '@/game/gameUtil';
 import { createKeyframeAtTime, createTimelineSnapshot, updateTimelineSnapshotActiveContext } from '@/game/timeline';
 import { loadValidLevelForTest } from '@/levelLoading/__tests__/testLevelUtil';
@@ -64,8 +64,10 @@ describe('discovery state', () => {
     const pat = gameState.baseCharacters.find(character => character.id === 'pat')!;
     const brassKey = gameState.baseItemsById.get('brass key')!;
 
-    markItemDiscovered(gameState, brassKey);
-    markCharacterDiscovered(gameState, pat);
+    updateHoverDiscoveries(gameState, 100, brassKey, null);
+    updateHoverDiscoveries(gameState, 600, brassKey, null);
+    updateHoverDiscoveries(gameState, 700, null, pat);
+    updateHoverDiscoveries(gameState, 1200, null, pat);
 
     expect(gameState.discoveryState.discoveredItemIds).toEqual(new Set(['brass key']));
     expect(gameState.discoveryState.discoveredSkinIds).toEqual(new Set(['pat-default']));
@@ -76,6 +78,33 @@ describe('discovery state', () => {
       discoveredCharacterIconUrls:[''],
       discoveredRoomCount:1
     });
+  });
+
+  it('requires 500 ms of uninterrupted item hover', () => {
+    const gameState = _createGameState();
+    const item = gameState.baseItemsById.get('brass key')!;
+    updateHoverDiscoveries(gameState, 100, item, null);
+    updateHoverDiscoveries(gameState, 450, null, null);
+    updateHoverDiscoveries(gameState, 500, item, null);
+    updateHoverDiscoveries(gameState, 999, item, null);
+    expect(gameState.discoveryState.discoveredItemIds.size).toBe(0);
+    updateHoverDiscoveries(gameState, 1000, item, null);
+    expect(gameState.discoveryState.discoveredItemIds).toEqual(new Set(['brass key']));
+  });
+
+  it('times a character appearance and an item that enters its popover independently', () => {
+    const gameState = _createGameState();
+    const pat = gameState.baseCharacters.find(character => character.id === 'pat')!;
+    const item = gameState.baseItemsById.get('brass key')!;
+    const holdingItem = { ...pat, rightHandItem:item };
+    updateHoverDiscoveries(gameState, 100, null, pat);
+    updateHoverDiscoveries(gameState, 599, null, holdingItem);
+    expect(gameState.discoveryState.discoveredSkinIds.size).toBe(0);
+    updateHoverDiscoveries(gameState, 600, null, holdingItem);
+    expect(gameState.discoveryState.discoveredSkinIds).toEqual(new Set(['pat-default']));
+    expect(gameState.discoveryState.discoveredItemIds.size).toBe(0);
+    updateHoverDiscoveries(gameState, 1099, null, holdingItem);
+    expect(gameState.discoveryState.discoveredItemIds).toEqual(new Set(['brass key']));
   });
 
   it('preserves discovery state when replacing the timeline snapshot', () => {

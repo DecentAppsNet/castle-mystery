@@ -27,6 +27,7 @@ import { removeExpiredCharacterMetaTimeEffects, removeExpiredMetaTimeEffects } f
 import { createPauseEffect } from "./effects/playPauseEffectUtil";
 import { prepareCanvasTimeSlider, TIME_SLIDER_BOTTOM_RATIO } from "./drawing/overlay";
 import { discardCanvasScrubEvents } from "./playerEventUtil";
+import { clearHoverDiscoveryDwell } from "./discoveriesUtil";
 
 function _pauseGameState(gameState:GameState, metaTime:number) {
   const wasPlaying = gameState.isPlaying;
@@ -38,6 +39,7 @@ function _pauseGameState(gameState:GameState, metaTime:number) {
 // Use only when playback must stop synchronously because the RAF update loop is about to be suspended.
 // Normal gameplay changes must use player events so game state remains owned by the RAF update loop.
 export function pauseGameState(gameState:GameState, onStateChanged?:(gameState:GameState) => void) {
+  clearHoverDiscoveryDwell(gameState);
   _pauseGameState(gameState, findMetaTimeNow());
   onStateChanged?.(gameState);
 }

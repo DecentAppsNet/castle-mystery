@@ -11,6 +11,7 @@ import { pauseGameState, updateAndDraw } from '@/game/gameUtil';
 import { cancelCanvasScrub } from '@/game/gameStateUpdateUtil';
 import styles from './LevelView.module.css';
 import GameState from '@/game/types/GameState';
+import type Point from '@/game/types/Point';
 import { drawCurtainOverlay, isCurtainVisible } from './curtains';
 import { announceInitialClosedFrame, clearLevelView, prepareLevelViewCache, prepareLevelViewFrame } from './levelViewFrameUtil';
 import type LevelViewFrameState from './types/LevelViewFrameState';
@@ -245,21 +246,22 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
     cancelScrubTrackingRef.current = _cancel;
   }
 
-  function _findPointedOverlayControl(canvas:HTMLCanvasElement) {
+  function _findCanvasPointer(canvas:HTMLCanvasElement):Point|null {
     const pointer = pointerClientPositionRef.current;
     if (!pointer || _isInputDisabled() || bookState?.isVisible) return null;
     const rect = canvas.getBoundingClientRect();
-    const canvasX = (pointer[0] - rect.left) * canvas.width / rect.width;
-    const canvasY = (pointer[1] - rect.top) * canvas.height / rect.height;
-    const { sliderRect } = calcBottomControlGeometry(canvas.width, canvas.height);
-    if (isPositionInRect(canvasX, canvasY, sliderRect)) return 'timeSlider';
-    return findOverlayControlAtPoint(canvasX, canvasY);
+    if (!rect.width || !rect.height) return null;
+    return [(pointer[0] - rect.left) * canvas.width / rect.width,
+      (pointer[1] - rect.top) * canvas.height / rect.height];
   }
 
   function _updateAndDrawScene(currentGameState:GameState, context:CanvasRenderingContext2D) {
     if (!isGameDisabled()) beforeWorldFrame(currentGameState);
-    const pointedControl = _findPointedOverlayControl(context.canvas);
-    updateAndDraw(currentGameState, context, onStateChanged, pointedControl === 'timeSlider');
+    const { canvas } = context;
+    const pointer = _findCanvasPointer(canvas);
+    const sliderHovered = pointer !== null && isPositionInRect(...pointer, calcBottomControlGeometry(canvas.width, canvas.height).sliderRect);
+    const pointedControl = sliderHovered ? 'timeSlider' : pointer && findOverlayControlAtPoint(...pointer);
+    updateAndDraw(currentGameState, context, onStateChanged, sliderHovered, pointedControl ? null : pointer);
     if (pointedControl && (pointedControl === 'timeSlider' || currentGameState.canvasTimeSlider.state !== 'Active')) {
       context.canvas.style.cursor = 'pointer';
     }

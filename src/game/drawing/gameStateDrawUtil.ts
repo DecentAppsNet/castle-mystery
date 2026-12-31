@@ -13,6 +13,7 @@ import TimelineSnapshot from "../types/TimelineSnapshot";
 import RoomExit from "../types/RoomExit";
 import ScalingFactors from "../types/ScalingFactors";
 import Room from "../types/Room";
+import Point from "../types/Point";
 import { createEmptyRoomShellVariantImages, RoomShellVariantImage } from "../types/RoomShellCache";
 import { drawCharacterPopover } from "./characterDrawUtil";
 import { COLOR_BLACK, COLOR_DARK_GRAY } from "./drawColorConstants";
@@ -21,17 +22,18 @@ import { drawExitPopover, getProjectedExitCanvasRect } from "./exitDrawUtil";
 import { drawObscuredRoom } from "./obscureDrawUtil";
 import { drawCacheableRoomShell, drawRoomCharactersAndEffects, drawRoomShellExits, drawRoomTitle } from "./roomDrawUtil";
 import { drawRoomRoofs } from "./roomRoofDrawUtil";
-import { calcScalingFactorsForRect, gameToCanvasPosition } from "./drawUtil";
+import { calcScalingFactorsForRect, canvasToGamePosition, gameToCanvasPosition } from "./drawUtil";
 import { drawItemPopover } from "./itemDrawUtil";
 import { calcLevelCameraRect, calcRoomCameraRect } from "../cameraUtil";
 import { MAP_TILE_SIZE } from "../roomGridUtil";
 import { getGroundImageAssetUrl } from "../imageUrlUtil";
-import { markCharacterDiscovered, markItemDiscovered } from "../discoveriesUtil";
+import { updateHoverDiscoveries } from "../discoveriesUtil";
 import LevelEffectDrawContext from "../effects/types/LevelEffectDrawContext";
 import LevelEffectCharacterLocation from "../effects/types/LevelEffectCharacterLocation";
 import CharacterWithEffects from "../types/CharacterWithEffects";
 import { calcPanelOffset, projectRoomPointWithDepth } from "./roomPanelProjectionUtil";
 import { findHoveredItem } from "../playerEvents";
+import { findHoveredVisibleContent } from "../playerEvents/hoverStateUtil";
 import { handleAfterLevelDrawEffects } from "./levelEffectDispatchUtil";
 import CharacterEffectDrawEntry from "./characters/types/CharacterEffectDrawEntry";
 import { handleCharacterAfterLevelDrawEffects } from "./characters/characterEffectDispatchUtil";
@@ -370,7 +372,7 @@ export function updateScalingFactorsAsNeeded(gameState:GameState, context:Canvas
 }
 
 /** Renders the current game snapshot, effects, discovery state, and interactive popovers. */
-export function drawGameState(gameState:GameState, context:CanvasRenderingContext2D, metaTime:number) {
+export function drawGameState(gameState:GameState, context:CanvasRenderingContext2D, metaTime:number, canvasPointer:Point|null = null) {
   // Prepare shared frame state and hover eligibility.
   prepareRoomShellCache(gameState, context.canvas.width, context.canvas.height);
   const { activeCharacter, activeRoom, characters, rooms, movingCharacterIds, fadeOutAmount } = gameState.timelineSnapshot;
@@ -451,26 +453,35 @@ export function drawGameState(gameState:GameState, context:CanvasRenderingContex
     context
   );
 
-  // Draw and apply discovery side effects for the active hover popover.
+  gameState.renderedCharacterPartsById.clear();
+  for (const { character, renderedParts } of characterEffectDrawEntries) {
+    gameState.renderedCharacterPartsById.set(character.id, renderedParts);
+  }
+
+  // Confirm the hover using the displayed frame, even when the pointer has not moved.
+  const hoveredContent = canShowHoverPopovers && canvasPointer && (gameState.hoveredItemId || gameState.hoveredCharacterId)
+    ? findHoveredVisibleContent(gameState, characters, ...canvasToGamePosition(...canvasPointer, gameState.scalingFactors))
+    : null;
+  const item = hoveredContent?.type === 'item' && hoveredContent.item.id === gameState.hoveredItemId
+    ? hoveredContent.item : null;
+  const character = hoveredContent?.type === 'character' && hoveredContent.character.id === gameState.hoveredCharacterId
+    ? hoveredContent.character : null;
+  updateHoverDiscoveries(gameState, metaTime, item, character);
   if (canShowHoverPopovers && gameState.hoveredItemId) {
-    const hoveredItem = findHoveredItem(rooms, gameState.hoveredItemId,
+    const hoveredItem = item && findHoveredItem(rooms, item.id,
       gameState.isLevelComplete, gameState.discoveryState.discoveredRoomIds);
-    if (hoveredItem && isItemInteractive(hoveredItem.item)) {
-      markItemDiscovered(gameState, hoveredItem.item);
+    if (hoveredItem) {
       drawItemPopover(hoveredItem.room, hoveredItem.item, gameState.scalingFactors, context, gameState.imageSet, layoutPlanner);
     }
   } else if (canShowHoverPopovers && gameState.hoveredCharacterId) {
-    const hoveredCharacter = characters.find(character => character.id === gameState.hoveredCharacterId) || null;
-    if (hoveredCharacter && isCharacterInteractive(hoveredCharacter)) {
+    const hoveredCharacter = character;
+    if (hoveredCharacter) {
       const hoveredCharacterRoom = findRoomAtPosition(gameState.baseRooms, hoveredCharacter.position.x, hoveredCharacter.position.y);
-      markCharacterDiscovered(gameState, hoveredCharacter);
-      if (hoveredCharacter.rightHandItem) markItemDiscovered(gameState, hoveredCharacter.rightHandItem);
-      if (hoveredCharacter.leftHandItem) markItemDiscovered(gameState, hoveredCharacter.leftHandItem);
       drawCharacterPopover(hoveredCharacter, gameState.scalingFactors, context, gameState.time, gameState.imageSet,
         gameState.discoveryState.titleKnownCharacterIds.has(hoveredCharacter.id), movingCharacterIds,
         layoutPlanner, hoveredCharacterRoom);
     }
-  } else if (canShowHoverPopovers && gameState.hoveredExitKey) {
+  } else if (canShowHoverPopovers && canvasPointer && gameState.hoveredExitKey) {
     const hoveredExit = _findHoveredExit(gameState);
     if (hoveredExit) {
       const room1 = findRoom(gameState.baseRooms, hoveredExit.room1Id);
@@ -487,9 +498,4 @@ export function drawGameState(gameState:GameState, context:CanvasRenderingContex
 
   // Draw optional developer layout diagnostics last.
   _drawReservedRects(layoutPlanner, context);
-
-  gameState.renderedCharacterPartsById.clear();
-  for (const { character, renderedParts } of characterEffectDrawEntries) {
-    gameState.renderedCharacterPartsById.set(character.id, renderedParts);
-  }
 }
