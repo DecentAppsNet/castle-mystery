@@ -6,6 +6,9 @@ import { DISPLAY_SLIDER_TIME } from "@/developer/config";
 import { COLOR_BLACK, COLOR_SPEECH_BUBBLE_FILL } from "@/game/drawing/drawColorConstants";
 import { drawPlayPauseGlyph } from "@/game/effects/playPauseEffectUtil";
 import Rect from "@/game/types/Rect";
+import Point from "@/game/types/Point";
+import { isPositionInRect } from "@/game/rectUtil";
+import { drawTooltip, isTooltipReady } from "../../tooltipUtil";
 import Timeline from "@/game/types/Timeline";
 import { formatMsecsAsTimestamp } from "@/levelLoading/activityLoading/timestampUtil";
 import { BOTTOM_CONTROL_STROKE_RATIO, calcBottomControlGeometry } from "./bottomControlGeometry";
@@ -33,6 +36,17 @@ const SCENE_HATCH_STYLE = {
 };
 
 type FindEncounterHead = (characterId:string, skinId:string) => ImageBitmap|null;
+type CheckTooltip = (rect:Rect, id:string, label:string) => void;
+type SliderTooltip = { rect:Rect, id:string, label:string };
+const sliderHover = new WeakMap<CanvasTimeSlider, { id:string, startedAt:number }>();
+
+function _drawSliderTooltip(slider:CanvasTimeSlider, target:SliderTooltip|null, metaTime:number, context:CanvasRenderingContext2D) {
+  const hover = sliderHover.get(slider);
+  if (!target) sliderHover.delete(slider);
+  else if (hover?.id !== target.id) sliderHover.set(slider, { id:target.id, startedAt:metaTime });
+  else if (isTooltipReady(hover.startedAt, metaTime)) drawTooltip(target.label, target.rect, context);
+}
+
 type SliderTimeline = Pick<Timeline, 'startTime'|'endTime'|'fadeMarkerTimes'>;
 const encounterLayouts = new WeakMap<CanvasMarkerModel, {
   width:number, height:number, startTime:number, endTime:number, encounters:ItineraryEncounter[]
@@ -62,13 +76,15 @@ function _drawHead(context:CanvasRenderingContext2D, headImage:ImageBitmap|null,
 
 function _drawMarkers(context:CanvasRenderingContext2D, markers:CanvasMarkerModel,
   timeToX:(time:number) => number, centerY:number, grooveStroke:number, unit:number,
-  timelineStartTime:number, timelineEndTime:number):void {
+  timelineStartTime:number, timelineEndTime:number, checkTooltip:CheckTooltip|undefined):void {
   const tickHeight = ROOM_ENTRY_HEIGHT_CHR * unit;
   const tickWidth = ROOM_ENTRY_WIDTH_CHR * unit;
   context.fillStyle = GROOVE_COLOR;
   for (const time of markers.roomEntryTimes) {
     if (time <= timelineStartTime || time >= timelineEndTime) continue;
-    context.fillRect(timeToX(time) - tickWidth / 2, centerY - tickHeight / 2, tickWidth, tickHeight);
+    const rect = { x:timeToX(time) - tickWidth / 2, y:centerY - tickHeight / 2, width:tickWidth, height:tickHeight };
+    context.fillRect(rect.x, rect.y, rect.width, rect.height);
+    checkTooltip?.(rect, `room:${time}`, 'Enters a room.');
   }
 
   const rangeHeight = RANGE_HEIGHT_CHR * unit;
@@ -77,6 +93,7 @@ function _drawMarkers(context:CanvasRenderingContext2D, markers:CanvasMarkerMode
   for (const { startTime, endTime } of markers.speechRanges) {
     const left = timeToX(startTime);
     const width = timeToX(endTime) - left;
+    checkTooltip?.({ x:left, y:rangeTop, width, height:rangeHeight }, `speech:${startTime}`, 'Speaks, thinks, or hears.');
     const radius = Math.min(SPEECH_CORNER_RADIUS_CHR * unit, width / 2);
     const outline = new Path2D();
     outline.roundRect(left, rangeTop, width, rangeHeight, radius);
@@ -99,7 +116,8 @@ function _drawMarkers(context:CanvasRenderingContext2D, markers:CanvasMarkerMode
 }
 
 function _drawEncounterPortraits(context:CanvasRenderingContext2D, encounters:ItineraryEncounter[],
-  timeToX:(time:number) => number, findHead:FindEncounterHead, grooveBottom:number, baseBottom:number, unit:number):void {
+  timeToX:(time:number) => number, findHead:FindEncounterHead, grooveBottom:number, baseBottom:number, unit:number,
+  checkTooltip:CheckTooltip|undefined):void {
   const height = ENCOUNTER_HEIGHT_CHR * unit;
   const nearestCenterY = grooveBottom + height / 2;
   const centerYSpan = baseBottom - height / 2 - nearestCenterY;
@@ -109,13 +127,18 @@ function _drawEncounterPortraits(context:CanvasRenderingContext2D, encounters:It
     let groupEndI = groupStartI + 1;
     while (groupEndI < encounters.length && encounters[groupEndI].time === time) ++groupEndI;
 
+    const count = groupEndI - groupStartI;
     const centerX = timeToX(time);
     const lastI = groupEndI - 1;
     const stepY = centerYSpan / Math.max(1, lastI - groupStartI);
     for (let encounterI = groupStartI; encounterI < groupEndI; ++encounterI) {
       const { characterId, skinId } = encounters[encounterI];
-      _drawHead(context, findHead(characterId, skinId), centerX, nearestCenterY + (lastI - encounterI) * stepY,
-        height, ENCOUNTER_OUTLINE_CHR * unit, ENCOUNTER_PORTRAIT_BRIGHTNESS);
+      const head = findHead(characterId, skinId);
+      const centerY = nearestCenterY + (lastI - encounterI) * stepY;
+      _drawHead(context, head, centerX, centerY, height, ENCOUNTER_OUTLINE_CHR * unit, ENCOUNTER_PORTRAIT_BRIGHTNESS);
+      const width = head ? height * head.width / head.height : height;
+      checkTooltip?.({ x:centerX - width / 2, y:centerY - height / 2, width, height }, `encounter:${time}`,
+        count === 1 ? 'Encounters this person.' : `Encounters ${count} people.`);
     }
     groupStartI = groupEndI;
   }
@@ -165,15 +188,29 @@ export function drawCanvasPlaybackButton(context:CanvasRenderingContext2D, rect:
 
 export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, { startTime, endTime, fadeMarkerTimes }:SliderTimeline,
   headImage:ImageBitmap|null, nimbusImage:ImageBitmap, markers:CanvasMarkerModel,
-  findEncounterHead:FindEncounterHead, slider:CanvasTimeSlider, metaTime:number):void {
+  findEncounterHead:FindEncounterHead, slider:CanvasTimeSlider, metaTime:number, pointer:Point|null):void {
   const { width, height } = context.canvas;
   const { sliderRect, grooveStartX, grooveEndX, centerY, unit, grooveStroke } = calcBottomControlGeometry(width, height);
   const { x:baseLeft, y:baseTop, width:baseWidth, height:baseHeight } = sliderRect;
-  if (baseHeight === 0) return;
+  if (baseHeight === 0) {
+    sliderHover.delete(slider);
+    return;
+  }
   const baseRadius = baseHeight / 2;
   const capRadius = baseRadius - grooveStroke;
   const timeToX = (markerTime:number) => _timeToGrooveX(markerTime, startTime, endTime, grooveStartX, grooveEndX);
   const thumbX = timeToX(time);
+  const pullOffset = slider.samplePullOffset(grooveEndX - grooveStartX, unit, metaTime);
+  let tooltip:SliderTooltip|null = null;
+  const hoverPoint:Point|null = pointer && !slider.isScrubbing ? [pointer[0] - pullOffset, pointer[1]] : null;
+  const checkTooltip:CheckTooltip|undefined = hoverPoint ? (rect, id, label) => {
+    if (isPositionInRect(...hoverPoint, rect)) tooltip = { rect:{ ...rect, x:rect.x + pullOffset }, id, label };
+  } : undefined;
+  if (hoverPoint && Math.hypot(hoverPoint[0] - Math.max(grooveStartX, Math.min(grooveEndX, hoverPoint[0])),
+    hoverPoint[1] - centerY) <= baseRadius) {
+    tooltip = { rect:{ ...sliderRect, x:hoverPoint[0] + pullOffset, width:0 }, id:'groove',
+      label:hoverPoint[0] < thumbX ? 'Move to this earlier point in time.' : 'Move to this later point in time.' };
+  }
   let layout = encounterLayouts.get(markers);
   if (!layout || layout.width !== width || layout.height !== height || layout.startTime !== startTime || layout.endTime !== endTime) {
     const encounters = layoutEncounterPortraits(markers.encounters, timeToX, ({ characterId, skinId }) => {
@@ -211,7 +248,7 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, { 
   context.save();
   context.resetTransform();
   context.globalAlpha *= slider.sampleOpacity(metaTime);
-  context.translate(slider.samplePullOffset(grooveEndX - grooveStartX, unit, metaTime), 0);
+  context.translate(pullOffset, 0);
   context.fillStyle = BASE_FILL;
   context.fill(base);
 
@@ -228,9 +265,11 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, { 
     const right = timeToX(fadeMarkerTimes[markerI + 1] ?? endTime);
     hatchRect({ x:left, y:baseTop, width:right - left, height:baseHeight }, SCENE_HATCH_STYLE, context);
   }
-  _drawMarkers(context, markers, timeToX, centerY, grooveStroke, unit, startTime, endTime);
+  _drawMarkers(context, markers, timeToX, centerY, grooveStroke, unit, startTime, endTime, checkTooltip);
   _drawEncounterPortraits(context, layout.encounters, timeToX, findEncounterHead,
-    centerY + grooveStroke / 2, baseTop + baseHeight, unit);
+    centerY + grooveStroke / 2, baseTop + baseHeight, unit, checkTooltip);
+  checkTooltip?.({ x:thumbX - baseRadius, y:baseTop, width:baseHeight, height:baseHeight }, 'thumb',
+    'The current point in time.');
 
   context.save();
   context.translate(thumbX, centerY);
@@ -244,4 +283,5 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, { 
       baseTop + baseHeight, baseWidth, grooveStroke);
   }
   context.restore();
+  _drawSliderTooltip(slider, tooltip, metaTime, context);
 }
