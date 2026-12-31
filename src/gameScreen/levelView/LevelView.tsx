@@ -261,7 +261,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
     const pointer = _findCanvasPointer(canvas);
     const sliderHovered = pointer !== null && isPositionInRect(...pointer, calcBottomControlGeometry(canvas.width, canvas.height).sliderRect);
     const pointedControl = sliderHovered ? 'timeSlider' : pointer && findOverlayControlAtPoint(...pointer);
-    updateAndDraw(currentGameState, context, onStateChanged, sliderHovered, pointedControl ? null : pointer);
+    updateAndDraw(currentGameState, context, onStateChanged, sliderHovered, pointedControl ? null : pointer, pointer);
     if (pointedControl && (pointedControl === 'timeSlider' || currentGameState.canvasTimeSlider.state !== 'Active')) {
       context.canvas.style.cursor = 'pointer';
     }

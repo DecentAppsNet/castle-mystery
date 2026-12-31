@@ -80,7 +80,8 @@ function _findCharacterSkinIdAtTime(timeline:Timeline, time:number, characterId:
 }
 
 export function updateAndDraw(gameState:GameState|null, context:CanvasRenderingContext2D,
-  onStateChanged?:(gameState:GameState) => void, isSliderHovered = false, canvasPointer:Point|null = null) {
+  onStateChanged?:(gameState:GameState) => void, isSliderHovered = false, canvasPointer:Point|null = null,
+  overlayPointer:Point|null = canvasPointer) {
   
   if (!gameState) {
     context.canvas.style.cursor = "default";
@@ -102,7 +103,7 @@ export function updateAndDraw(gameState:GameState|null, context:CanvasRenderingC
     : gameState.hoveredRoomId ? "pointer" : "default";
 
   updateScalingFactorsAsNeeded(gameState, context);
-  const { item, character } = drawGameState(gameState, context, metaTime, canvasPointer);
+  const { item, character } = drawGameState(gameState, context, metaTime, canvasPointer, overlayPointer);
   updateHoverDiscoveries(gameState, metaTime, item, character);
   onStateChanged?.(gameState);
 }

@@ -374,7 +374,8 @@ export function updateScalingFactorsAsNeeded(gameState:GameState, context:Canvas
 /** Renders the current frame and returns the confirmed item or character hover (both null if neither).
  * May update presentation state, but not gameplay or saved progress. See ADR 025.
  */
-export function drawGameState(gameState:GameState, context:CanvasRenderingContext2D, metaTime:number, canvasPointer:Point|null = null) {
+export function drawGameState(gameState:GameState, context:CanvasRenderingContext2D, metaTime:number,
+  canvasPointer:Point|null = null, overlayPointer:Point|null = canvasPointer) {
   // Prepare shared frame state and hover eligibility.
   prepareRoomShellCache(gameState, context.canvas.width, context.canvas.height);
   const { activeCharacter, activeRoom, characters, rooms, movingCharacterIds, fadeOutAmount } = gameState.timelineSnapshot;
@@ -495,7 +496,7 @@ export function drawGameState(gameState:GameState, context:CanvasRenderingContex
   }
 
   _drawSceneFade(context, gameState.timelineSnapshot);
-  drawOverlay(gameState, context, metaTime, canvasPointer);
+  drawOverlay(gameState, context, metaTime, canvasPointer, overlayPointer);
 
   // Draw optional developer layout diagnostics last.
   _drawReservedRects(layoutPlanner, context);

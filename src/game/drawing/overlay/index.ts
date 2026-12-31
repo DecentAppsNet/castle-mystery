@@ -10,12 +10,14 @@ import { getHeadImageUrlForSkin } from "@/game/characterBody";
 import { drawDiscoveryCounters, getPeakDiscoveryIconSize } from "./discoveryCounterDrawUtil";
 import { calcBottomControlGeometry, drawCanvasPlaybackButton, drawTimeSlider, getPreparedCanvasTimeSlider } from "./timeSlider";
 import { CHARACTER_SELECTION_NIMBUS_IMAGE_URL } from "@/common/builtInImageUrls";
+import { drawTooltip, isTooltipReady } from "../tooltipUtil";
 export { initializeDiscoveryCounterAnimations } from "./discoveryCounterDrawUtil";
 export { BOOK_ICON_IMAGE_URL, GEAR_ICON_IMAGE_URL, ROOM_DISCOVERY_ICON_URL, UNKNOWN_CHARACTER_ICON_URL, UNKNOWN_ITEM_ICON_URL } from "./overlayIconUrls";
 export { calcBottomControlGeometry, CanvasTimeSlider, prepareCanvasTimeSlider, TIME_SLIDER_BOTTOM_RATIO } from "./timeSlider";
 
 // The singleton is fine as long as the game isn't rendered with multiple instances.
 let theLayout:ControlLayout|null = null;
+const buttonHoverByGameState = new WeakMap<GameState, { id:OverlayControlId, startedAt:number }>();
 
 function _updateTheLayoutAsNeeded(canvasWidth:number, canvasHeight:number, imageSet:ImageSet) {
   // If canvas width/height the same, an existing layout can be reused.
@@ -46,7 +48,27 @@ function _findHeadImage(imageSet:ImageSet, url:string|null):ImageBitmap|null {
   return asset.image;
 }
 
-export function drawOverlay(gameState:GameState, context:CanvasRenderingContext2D, metaTime:number, canvasPointer:Point|null):void {
+function _drawButtonTooltip(gameState:GameState, layout:ControlLayout, pointer:Point|null, metaTime:number,
+  context:CanvasRenderingContext2D):void {
+  const id = pointer && findOverlayControlAtPoint(...pointer);
+  if (!id) {
+    buttonHoverByGameState.delete(gameState);
+    return;
+  }
+  const hover = buttonHoverByGameState.get(gameState);
+  if (hover?.id !== id) {
+    buttonHoverByGameState.set(gameState, { id, startedAt:metaTime });
+    return;
+  }
+  if (!isTooltipReady(hover.startedAt, metaTime)) return;
+  const label = id === 'book' ? 'Solve mysteries, uncover secrets, and travel between unlocked areas.'
+    : id === 'gear' ? 'Return to main menu and settings.'
+    : gameState.isPlaying ? 'Pause time.' : 'Set time in motion.';
+  drawTooltip(label, findControlRect(layout, id), context);
+}
+
+export function drawOverlay(gameState:GameState, context:CanvasRenderingContext2D, metaTime:number,
+  canvasPointer:Point|null, overlayPointer:Point|null):void {
   const { imageSet } = gameState;
   _updateTheLayoutAsNeeded(context.canvas.width, context.canvas.height, imageSet);
   assertNonNullable(theLayout);
@@ -65,6 +87,7 @@ export function drawOverlay(gameState:GameState, context:CanvasRenderingContext2
   drawOverlayIcons(theLayout, imageSet, context);
   drawDiscoveryCounters(gameState, findControlRect(theLayout, 'book'), context, metaTime,
     gameState.canvasTimeSlider.isScrubbing ? null : canvasPointer);
+  _drawButtonTooltip(gameState, theLayout, gameState.canvasTimeSlider.isScrubbing ? null : overlayPointer, metaTime, context);
 }
 
 export function findOverlayControlAtPoint(canvasX:number, canvasY:number):OverlayControlId|null {
