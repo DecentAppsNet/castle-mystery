@@ -12,6 +12,7 @@ const DISCOVERY_GROWTH_DURATION_MS = 100;
 const DISCOVERY_SHRINK_DURATION_MS = 500;
 const DISCOVERY_PEAK_SCALE = 4.5;
 const DISCOVERY_ICON_HEIGHT_RATIO = 0.8;
+const DISCOVERY_BASE_FILL = '#ffffff40';
 const counterAnimationsByGameState = new WeakMap<GameState, CounterAnimation[]>();
 
 export function getPeakDiscoveryIconSize(bookHeight:number):number {
@@ -75,9 +76,31 @@ export function drawDiscoveryCounters(gameState:GameState, bookRect:BookRect, co
   context.lineJoin = 'round';
   context.lineWidth = height * 0.04;
   context.strokeStyle = '#35271c';
+
+  const labelWidth = slotWidth - peakIconSize - 2 * padding;
+  const labels = counters.map(([, , count, total], counterIndex) => {
+    const text = `${count} of ${total}`;
+    const x = groupX + counterIndex * (slotWidth + gap) + peakIconSize + padding + labelWidth / 2;
+    context.font = `bold ${fontSize}px Georgia, serif`;
+    const measuredWidth = context.measureText(text).width;
+    if (labelWidth > 0 && measuredWidth > labelWidth) {
+      context.font = `bold ${fontSize * labelWidth / measuredWidth}px Georgia, serif`;
+    }
+    return { text, x, font:context.font, width:labelWidth > 0 ? Math.min(measuredWidth, labelWidth) : measuredWidth };
+  });
+  const iconLeft = groupX + (peakIconSize - iconSize) / 2;
+  const iconRight = iconLeft + 2 * (slotWidth + gap) + iconSize;
+  const capRadius = height / 2;
+  const baseInset = capRadius + padding;
+  const baseLeft = Math.min(iconLeft, ...labels.map(label => label.x - label.width / 2)) - baseInset;
+  const baseRight = Math.max(iconRight, ...labels.map(label => label.x + label.width / 2)) + baseInset;
+  const base = new Path2D();
+  base.roundRect(baseLeft, y, baseRight - baseLeft, height, capRadius);
+  context.fillStyle = DISCOVERY_BASE_FILL;
+  context.fill(base);
   context.fillStyle = '#fff5db';
 
-  counters.forEach(([iconUrl, fallbackUrl, count, total], counterIndex) => {
+  counters.forEach(([iconUrl, fallbackUrl], counterIndex) => {
     const slotX = groupX + counterIndex * (slotWidth + gap);
     const icon = (iconUrl && imageSet.findImage(iconUrl)) || imageSet.findImage(fallbackUrl);
     assertNonNullable(icon, `Missing discovery icon asset ${fallbackUrl}`);
@@ -88,14 +111,10 @@ export function drawDiscoveryCounters(gameState:GameState, bookRect:BookRect, co
     const iconHeight = sourceHeight * scale;
     imageSet.drawImage(icon, slotX + (peakIconSize - iconWidth) / 2, centerY - iconHeight / 2,
       iconWidth, iconHeight, context);
-    const label = `${count} of ${total}`;
-    const labelWidth = slotWidth - peakIconSize - 2 * padding;
-    const labelX = slotX + peakIconSize + padding + labelWidth / 2;
-    context.font = `bold ${fontSize}px Georgia, serif`;
-    const measuredWidth = context.measureText(label).width;
-    if (measuredWidth > labelWidth) context.font = `bold ${fontSize * labelWidth / measuredWidth}px Georgia, serif`;
-    context.strokeText(label, labelX, centerY);
-    context.fillText(label, labelX, centerY);
+    const { text, x, font } = labels[counterIndex];
+    context.font = font;
+    context.strokeText(text, x, centerY);
+    context.fillText(text, x, centerY);
   });
   context.restore();
 }
