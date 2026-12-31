@@ -10,7 +10,7 @@ type CounterAnimation = { count:number, startedAt:number };
 
 const DISCOVERY_GROWTH_DURATION_MS = 100;
 const DISCOVERY_SHRINK_DURATION_MS = 500;
-const DISCOVERY_PEAK_SCALE = 1.5;
+const DISCOVERY_PEAK_SCALE = 4.5;
 const DISCOVERY_ICON_HEIGHT_RATIO = 0.8;
 const counterAnimationsByGameState = new WeakMap<GameState, CounterAnimation[]>();
 
