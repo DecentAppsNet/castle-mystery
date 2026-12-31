@@ -495,7 +495,7 @@ export function drawGameState(gameState:GameState, context:CanvasRenderingContex
   }
 
   _drawSceneFade(context, gameState.timelineSnapshot);
-  drawOverlay(gameState, context, metaTime);
+  drawOverlay(gameState, context, metaTime, canvasPointer);
 
   // Draw optional developer layout diagnostics last.
   _drawReservedRects(layoutPlanner, context);

@@ -5,6 +5,7 @@ import { drawOverlayIcons, updateOverlayIconsLayout } from "./iconUtil";
 import { assert, assertNonNullable } from "decent-portal";
 import OverlayControlId from "./types/OverlayControlId";
 import GameState from "@/game/types/GameState";
+import Point from "@/game/types/Point";
 import { getHeadImageUrlForSkin } from "@/game/characterBody";
 import { drawDiscoveryCounters, getPeakDiscoveryIconSize } from "./discoveryCounterDrawUtil";
 import { calcBottomControlGeometry, drawCanvasPlaybackButton, drawTimeSlider, getPreparedCanvasTimeSlider } from "./timeSlider";
@@ -45,7 +46,7 @@ function _findHeadImage(imageSet:ImageSet, url:string|null):ImageBitmap|null {
   return asset.image;
 }
 
-export function drawOverlay(gameState:GameState, context:CanvasRenderingContext2D, metaTime:number):void {
+export function drawOverlay(gameState:GameState, context:CanvasRenderingContext2D, metaTime:number, canvasPointer:Point|null):void {
   const { imageSet } = gameState;
   _updateTheLayoutAsNeeded(context.canvas.width, context.canvas.height, imageSet);
   assertNonNullable(theLayout);
@@ -62,7 +63,8 @@ export function drawOverlay(gameState:GameState, context:CanvasRenderingContext2
     nimbus.image, markers, findEncounterHead, gameState.canvasTimeSlider, metaTime);
   drawCanvasPlaybackButton(context, findControlRect(theLayout, 'playPause'), gameState.isPlaying);
   drawOverlayIcons(theLayout, imageSet, context);
-  drawDiscoveryCounters(gameState, findControlRect(theLayout, 'book'), context, metaTime);
+  drawDiscoveryCounters(gameState, findControlRect(theLayout, 'book'), context, metaTime,
+    gameState.canvasTimeSlider.isScrubbing ? null : canvasPointer);
 }
 
 export function findOverlayControlAtPoint(canvasX:number, canvasY:number):OverlayControlId|null {

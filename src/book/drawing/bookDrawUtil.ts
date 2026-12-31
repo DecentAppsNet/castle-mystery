@@ -9,6 +9,7 @@ import { BOOK_ARTWORK_RECT, calcBookDrawRect, calcPageViewOffsetX, isLeftPageNo,
 import { getAnimationProgress } from "./bookAnimationUtil";
 import { drawPage, drawPageFlip } from "./pages";
 import Rect from "@/game/types/Rect";
+import { drawTooltip, isTooltipReady } from "@/game/drawing/tooltipUtil";
 import { drawBookPieces, preparePieceLayouts } from "./pieceDrawUtil";
 import { getVisibleBookPieces, prepareBookPieceSlotPresentations } from "../pieces";
 import PieceSlotLayout from "./types/PieceSlotLayout";
@@ -21,10 +22,6 @@ import { BOOK_IMAGE_URL } from '@/common/builtInImageUrls';
 
 const BACKGROUND_ALPHA = .7;
 const BOOK_CONTROL_ALPHA = .8;
-const BOOK_CONTROL_POPOVER_DELAY_MS = 500;
-const BOOK_CONTROL_POPOVER_FILL = '#fff6bf';
-const BOOK_CONTROL_POPOVER_BORDER = '#000';
-const BOOK_CONTROL_POPOVER_TEXT = '#000';
 const BOOK_CONTROL_LABELS:Record<BookControlId, string> = {
   prevPage:'Previous Page',
   closeBook:'Hide Book',
@@ -141,29 +138,6 @@ function _drawNextChapterIcon(context:CanvasRenderingContext2D) {
   context.lineTo(.05, .6);
 }
 
-function _drawControlPopover(label:string, rect:Rect, drawOffsetX:number, context:CanvasRenderingContext2D) {
-  const padding = 8;
-  const height = 24;
-  const gap = 6;
-  if (context.canvas.width <= 2 * padding + 2 || context.canvas.height < height + 2) return;
-  context.save();
-  context.font = '14px sans-serif';
-  const width = Math.min(context.canvas.width - 2, Math.ceil(context.measureText(label).width) + 2 * padding);
-  const centerX = rect.x + drawOffsetX + rect.width / 2;
-  const left = Math.max(1, Math.min(centerX - width / 2, context.canvas.width - width - 1));
-  const top = Math.max(1, rect.y - height - gap);
-  context.fillStyle = BOOK_CONTROL_POPOVER_FILL;
-  context.fillRect(left, top, width, height);
-  context.strokeStyle = BOOK_CONTROL_POPOVER_BORDER;
-  context.lineWidth = 1;
-  context.strokeRect(left, top, width, height);
-  context.fillStyle = BOOK_CONTROL_POPOVER_TEXT;
-  context.textAlign = 'center';
-  context.textBaseline = 'middle';
-  context.fillText(label, left + width / 2, top + height / 2, width - 2 * padding);
-  context.restore();
-}
-
 function _drawBookControls(bookState:BookState, metaTime:number, context:CanvasRenderingContext2D, loadedLevelUrl:string|null) {
   const { layout } = bookState;
   assertNonNullable(layout);
@@ -197,10 +171,10 @@ function _drawBookControls(bookState:BookState, metaTime:number, context:CanvasR
   context.restore();
 
   const { controlHoverStartedAt, controlLayout } = layout;
-  if (bookState.pieceDragState !== null || controlHoverStartedAt === undefined
-    || metaTime - controlHoverStartedAt < BOOK_CONTROL_POPOVER_DELAY_MS) return;
+  if (bookState.pieceDragState !== null || !isTooltipReady(controlHoverStartedAt, metaTime)) return;
   const hovered = controlLayout.controls.find(control => control.isVisible && control.id === controlLayout.hoveredControlId);
-  if (hovered) _drawControlPopover(BOOK_CONTROL_LABELS[hovered.id as BookControlId], hovered.rect, drawOffsetX, context);
+  if (hovered) drawTooltip(BOOK_CONTROL_LABELS[hovered.id as BookControlId],
+    { ...hovered.rect, x:hovered.rect.x + drawOffsetX }, context);
 }
 
 function _drawPageContent(bookState:BookState, metaTime:number, bookDrawRect:Rect, imageSet:ImageSet,

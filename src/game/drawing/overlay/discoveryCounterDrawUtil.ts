@@ -4,9 +4,14 @@ import { assertNonNullable } from "decent-portal";
 import { createDiscoveries } from "../../discoveriesUtil";
 import { ROOM_DISCOVERY_ICON_URL, UNKNOWN_CHARACTER_ICON_URL, UNKNOWN_ITEM_ICON_URL } from "./overlayIconUrls";
 import GameState from "../../types/GameState";
+import Point from "../../types/Point";
+import Rect from "../../types/Rect";
+import { isPositionInRect } from "../../rectUtil";
+import { drawTooltip, isTooltipReady } from "../tooltipUtil";
 
 type BookRect = { x:number, y:number, width:number, height:number };
 type CounterAnimation = { count:number, startedAt:number };
+type CounterTooltip = { category:string, text:string, anchor:Rect };
 
 const DISCOVERY_GROWTH_DURATION_MS = 100;
 const DISCOVERY_SHRINK_DURATION_MS = 500;
@@ -14,6 +19,7 @@ const DISCOVERY_PEAK_SCALE = 4.5;
 const DISCOVERY_ICON_HEIGHT_RATIO = 0.8;
 const DISCOVERY_BASE_FILL = '#ffffff40';
 const counterAnimationsByGameState = new WeakMap<GameState, CounterAnimation[]>();
+const counterHoverByGameState = new WeakMap<GameState, { category:string, startedAt:number }>();
 
 export function getPeakDiscoveryIconSize(bookHeight:number):number {
   return bookHeight * DISCOVERY_ICON_HEIGHT_RATIO * DISCOVERY_PEAK_SCALE;
@@ -36,8 +42,21 @@ function _getIconScale(elapsed:number):number {
   return 1 + (DISCOVERY_PEAK_SCALE - 1) * progress;
 }
 
+function _drawCounterTooltip(gameState:GameState, tooltip:CounterTooltip|null, metaTime:number, context:CanvasRenderingContext2D) {
+  if (!tooltip) {
+    counterHoverByGameState.delete(gameState);
+    return;
+  }
+  const hover = counterHoverByGameState.get(gameState);
+  if (hover?.category !== tooltip.category) {
+    counterHoverByGameState.set(gameState, { category:tooltip.category, startedAt:metaTime });
+  } else if (isTooltipReady(hover.startedAt, metaTime)) {
+    drawTooltip(tooltip.text, tooltip.anchor, context);
+  }
+}
+
 export function drawDiscoveryCounters(gameState:GameState, bookRect:BookRect, context:CanvasRenderingContext2D,
-    metaTime:number):void {
+    metaTime:number, canvasPointer:Point|null):void {
   const animations = counterAnimationsByGameState.get(gameState);
   assertNonNullable(animations);
   _getDiscoveryCounts(gameState).forEach((count, counterIndex) => {
@@ -53,15 +72,18 @@ export function drawDiscoveryCounters(gameState:GameState, bookRect:BookRect, co
   const groupX = (canvasWidth - groupWidth) / 2;
   const { y, height } = bookRect;
   if (height <= 0 || y < 0 || y + height > canvasHeight || groupX < 0 ||
-      groupX + groupWidth > canvasWidth || groupX < bookRect.x + bookRect.width) return;
+      groupX + groupWidth > canvasWidth || groupX < bookRect.x + bookRect.width) {
+    counterHoverByGameState.delete(gameState);
+    return;
+  }
 
   const discoveries = createDiscoveries(gameState);
   const counters = [
     [discoveries.discoveredCharacterIconUrls.at(-1), UNKNOWN_CHARACTER_ICON_URL,
-      discoveries.discoveredCharacterIconUrls.length, discoveries.characterCount],
-    [undefined, ROOM_DISCOVERY_ICON_URL, discoveries.discoveredRoomCount, discoveries.roomCount],
+      discoveries.discoveredCharacterIconUrls.length, discoveries.characterCount, 'character'],
+    [undefined, ROOM_DISCOVERY_ICON_URL, discoveries.discoveredRoomCount, discoveries.roomCount, 'room'],
     [discoveries.discoveredItemIconUrls.at(-1), UNKNOWN_ITEM_ICON_URL,
-      discoveries.discoveredItemIconUrls.length, discoveries.itemCount]
+      discoveries.discoveredItemIconUrls.length, discoveries.itemCount, 'item']
   ] as const;
   const { imageSet } = gameState;
   const iconSize = height * DISCOVERY_ICON_HEIGHT_RATIO;
@@ -100,7 +122,8 @@ export function drawDiscoveryCounters(gameState:GameState, bookRect:BookRect, co
   context.fill(base);
   context.fillStyle = '#fff5db';
 
-  counters.forEach(([iconUrl, fallbackUrl], counterIndex) => {
+  let tooltip:CounterTooltip|null = null;
+  counters.forEach(([iconUrl, fallbackUrl, count, total, category], counterIndex) => {
     const slotX = groupX + counterIndex * (slotWidth + gap);
     const icon = (iconUrl && imageSet.findImage(iconUrl)) || imageSet.findImage(fallbackUrl);
     assertNonNullable(icon, `Missing discovery icon asset ${fallbackUrl}`);
@@ -111,10 +134,25 @@ export function drawDiscoveryCounters(gameState:GameState, bookRect:BookRect, co
     const iconHeight = sourceHeight * scale;
     imageSet.drawImage(icon, slotX + (peakIconSize - iconWidth) / 2, centerY - iconHeight / 2,
       iconWidth, iconHeight, context);
-    const { text, x, font } = labels[counterIndex];
+    const { text, x, font, width:labelWidth } = labels[counterIndex];
     context.font = font;
     context.strokeText(text, x, centerY);
     context.fillText(text, x, centerY);
+
+    if (canvasPointer) {
+      const iconCenter = slotX + peakIconSize / 2;
+      const iconHalfWidth = iconSize * width / Math.max(width, sourceHeight) / 2;
+      const left = Math.min(iconCenter - iconHalfWidth, x - labelWidth / 2) - padding;
+      const right = Math.max(iconCenter + iconHalfWidth, x + labelWidth / 2) + padding;
+      const anchor = { x:left, y, width:right - left, height };
+      if (isPositionInRect(...canvasPointer, anchor)) {
+        const remaining = total - count;
+        const text = remaining <= 0 ? `All ${category}s discovered!`
+          : `${remaining} more ${remaining === 1 ? category : `${category}s`} left to discover.`;
+        tooltip = { category, text, anchor };
+      }
+    }
   });
   context.restore();
+  _drawCounterTooltip(gameState, tooltip, metaTime, context);
 }
