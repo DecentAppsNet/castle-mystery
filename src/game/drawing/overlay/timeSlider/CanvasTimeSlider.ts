@@ -9,7 +9,8 @@ const INACTIVE_OPACITY = .5;
 const ACTIVE_OPACITY = 1;
 const INACTIVE_FADE_MSECS = 1_000;
 const MAX_PULL_CHR = .01;
-const PULL_RETURN_MSECS = 100;
+const EXTRA_PULL_RESISTANCE = 100;
+const PULL_RETURN_MSECS = 50;
 
 export default class CanvasTimeSlider {
   isScrubbing = false;
@@ -39,7 +40,11 @@ export default class CanvasTimeSlider {
   samplePullOffset(grooveWidth:number, unit:number, metaTime:number):number {
     if (this.#scrubOvershoot === 0) return 0;
     const maxPull = MAX_PULL_CHR * unit;
-    const pull = clamp(this.#scrubOvershoot * grooveWidth / 2, -maxPull, maxPull);
+    if (maxPull === 0) return 0;
+    const linearPull = this.#scrubOvershoot * grooveWidth / 2;
+    const pullRatio = Math.tanh(linearPull / maxPull);
+    const magnitude = Math.abs(pullRatio);
+    const pull = maxPull * pullRatio / (1 + EXTRA_PULL_RESISTANCE * magnitude * (1 - magnitude));
     if (this.isScrubbing) return pull;
     if (this.#scrubEndedAt === null) return 0;
     const remaining = clamp(1 - (metaTime - this.#scrubEndedAt) / PULL_RETURN_MSECS, 0, 1);
