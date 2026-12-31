@@ -175,7 +175,7 @@ A.......
 * drawOffsetY=1.63
 
 ## Vase
-* description=A vase of water with "Amos" written on it.
+* description=A vase of water with “Amos” written on it.
 * image=amosVase.png
 
 ## Holy Binky
@@ -192,21 +192,21 @@ A.......
 
 ## Coffer
 
-* description=Contains a note, "And now we are promised an heir for both Sicily and Germany? An Emperor of this kind would be uncontrollable!"
+* description=Contains a note, “And now we are promised an heir for both Sicily and Germany? An Emperor of this kind would be uncontrollable!”
 ## Side Table
 
 ## Letter
 
-* description="His Holiness and Archbishop Ugolino di Conti shall arrive at your humble parish on Tuesday. Provide the most lavish accomodations you may manage. May God forgive your shortcomings as a host."
+* description=“His Holiness and Archbishop Ugolino di Conti shall arrive at your humble parish on Tuesday. Provide the most lavish acommodations you may manage. And God forgive your shortcomings as a host.”
 
 # Itinerary
 
 9:00:00 Constance I says "[tense]Aiiieeee![/]"
-: says "[tense](huff) (huff) (huff)[/]"
+: says "(huff) (huff) (huff)"
 : Sofia the Midwife says "My lady, let me send these common folk away."
 : Constance I says "*No!* [tense]They must all see[/]!"
 : Sofia the Midwife says "As you wish."
-9:00:15 Constance I says "[tense](huff) (huff)[/]"
+9:00:15 Constance I says "(huff) (huff)"
 
 9:00:00 Sticky Agatha says "Today, we may see our Queen."
 : takes infant in right hand.
@@ -230,14 +230,14 @@ A.......
 : Sofia the Midwife says, "My lady, [flourish]his Holiness[/] has arrived."
 : Constance I says, "I know! He reeks of frankincense."
 : Pope says, "Oh, beloved daughter, [flourish]Queen of Sicily[/]."
-: Constance I says, "[tense](huff) (huff)[/]"
+: Constance I says, "(huff) (huff)"
 : Pope says, "I bestow to your newborn a gift most-"
 : Constance I says, "[tense]Just leave it on the pile.[/]"
 : Pope says, "But-"
 : Constance I says, "[yell]Thank you![/] [tense]You can go.[/]"
 : Pope goes (80%)
 : drops Holy Binky
-: Constance I says, "[tense](huff) (huff)[/]"
+: Constance I says, "(huff) (huff)"
 
 9:00:21 Old Female Peasant 2 thinks, "The Queen is *much* too old for this."
 
