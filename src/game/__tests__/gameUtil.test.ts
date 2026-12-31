@@ -1,15 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createGameState } from '@/game/gameUtil';
+import { createGameState, updateAndDraw } from '@/game/gameUtil';
 import { placeRenderedCharacterForTest } from '@/game/test/renderedCharacterTestUtil';
 import { calcScalingFactorsForRect } from '@/game/drawing/drawUtil';
-import { drawGameState } from '@/game/drawing/gameStateDrawUtil';
+import * as gameStateDraw from '@/game/drawing/gameStateDrawUtil';
 import * as overlay from '@/game/drawing/overlay';
+import * as metaTime from '@/game/metaTimeUtil';
 import { ImageSet } from '@/imageLoading';
 import { pauseGameState, updateGameState } from '@/game/gameStateUpdateUtil';
 import PlayerEventType from '@/game/playerEvents/types/PlayerEventType';
 import { loadValidLevelForTest, replaceSection } from '@/levelLoading/__tests__/testLevelUtil';
 import levelTimesBaseText from '@/levelLoading/__tests__/fixtures/level-times-base.md?raw';
+import discoveryStateText from './fixtures/discovery-state.md?raw';
 import fadePlaytestText from './fixtures/fade-playtest.md?raw';
 
 describe('gameUtil', () => {
@@ -64,6 +66,33 @@ describe('gameUtil', () => {
       expect(gameState.time).toBe(level.initialTime);
       expect(gameState).not.toHaveProperty('startTime');
       expect(gameState).not.toHaveProperty('duration');
+    });
+  });
+
+  describe('updateAndDraw()', () => {
+    it('observes hover discovery in the frame that earns it', () => {
+      const gameState = createGameState(loadValidLevelForTest(discoveryStateText));
+      const itemId = 'brass key';
+      const item = gameState.baseItemsById.get(itemId)!;
+      const context = {
+        canvas:{ width:800, height:600, style:{} }, fillRect:vi.fn()
+      } as unknown as CanvasRenderingContext2D;
+      vi.spyOn(metaTime, 'findMetaTimeNow').mockReturnValueOnce(100).mockReturnValueOnce(600);
+      const discoveriesAtDraw:boolean[] = [];
+      vi.spyOn(gameStateDraw, 'drawGameState').mockImplementation(state => {
+        discoveriesAtDraw.push(state.discoveryState.discoveredItemIds.has(itemId));
+        return { item, character:null };
+      });
+      const discoveriesAtNotification:boolean[] = [];
+      const observe = (state:typeof gameState) => {
+        discoveriesAtNotification.push(state.discoveryState.discoveredItemIds.has(itemId));
+      };
+
+      updateAndDraw(gameState, context, observe);
+      updateAndDraw(gameState, context, observe);
+
+      expect(discoveriesAtDraw).toEqual([false, false]);
+      expect(discoveriesAtNotification).toEqual([false, true]);
     });
   });
 
@@ -212,7 +241,7 @@ describe('gameUtil', () => {
       vi.spyOn(overlay, 'getOverlayBottom').mockReturnValue(0);
       const drawingState = { ...gameState, baseRooms:[], timelineSnapshot:{ ...gameState.timelineSnapshot, rooms:[] } };
 
-      drawGameState(drawingState, context as unknown as CanvasRenderingContext2D, 100);
+      gameStateDraw.drawGameState(drawingState, context as unknown as CanvasRenderingContext2D, 100);
 
       expect(context.fillRect).toHaveBeenCalledOnce();
       expect(context.fillText).toHaveBeenCalledWith('Morning in the hall', expect.any(Number), expect.any(Number), expect.any(Number));

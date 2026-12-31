@@ -22,6 +22,7 @@ import Timeline from "./types/Timeline";
 import { findCharacterKeyframeForTime } from "./timeline/retrievalUtil";
 import Effect from "./effects/types/Effect";
 import { updateGameState } from "./gameStateUpdateUtil";
+import { updateHoverDiscoveries } from "./discoveriesUtil";
 export { pauseGameState } from "./gameStateUpdateUtil";
 
 type GameStateLevelInputs = Pick<Level, 'activeCharacterId' | 'backgroundImageUrl' | 'characters' |
@@ -93,7 +94,7 @@ export function updateAndDraw(gameState:GameState|null, context:CanvasRenderingC
     || gameState.scalingFactors.destHeight !== context.canvas.height) {
     gameState.renderedCharacterPartsById.clear();
   }
-  updateGameState(gameState, popPlayerEvents(), metaTime, calcCanvasAspectRatio(context), onStateChanged, isSliderHovered);
+  updateGameState(gameState, popPlayerEvents(), metaTime, calcCanvasAspectRatio(context), undefined, isSliderHovered);
   _drawBackground(gameState, context);
   const activeVisibleRoom = _findActiveVisibleRoom(gameState);
   context.canvas.style.cursor = activeVisibleRoom && gameState.hoveredCharacterId && gameState.hoveredCharacterId !== gameState.activeCharacterId
@@ -101,7 +102,9 @@ export function updateAndDraw(gameState:GameState|null, context:CanvasRenderingC
     : gameState.hoveredRoomId ? "pointer" : "default";
 
   updateScalingFactorsAsNeeded(gameState, context);
-  drawGameState(gameState, context, metaTime, canvasPointer);
+  const { item, character } = drawGameState(gameState, context, metaTime, canvasPointer);
+  updateHoverDiscoveries(gameState, metaTime, item, character);
+  onStateChanged?.(gameState);
 }
 
 export function createGameState(level:GameStateLevelInputs, imageSet:ImageSet = new ImageSet()):GameState {

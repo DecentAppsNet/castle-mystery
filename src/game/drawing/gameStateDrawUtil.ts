@@ -1,4 +1,5 @@
 /* This file groups top-level game-state drawing responsibilities, including scaling updates, full-scene rendering, and cursor-related popover drawing.
+  See docs/adr-025-rendering-and-gameplay-state.md for the boundary between rendering and gameplay state.
   If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
 import { assertNonNullable } from "decent-portal";
@@ -27,7 +28,6 @@ import { drawItemPopover } from "./itemDrawUtil";
 import { calcLevelCameraRect, calcRoomCameraRect } from "../cameraUtil";
 import { MAP_TILE_SIZE } from "../roomGridUtil";
 import { getGroundImageAssetUrl } from "../imageUrlUtil";
-import { updateHoverDiscoveries } from "../discoveriesUtil";
 import LevelEffectDrawContext from "../effects/types/LevelEffectDrawContext";
 import LevelEffectCharacterLocation from "../effects/types/LevelEffectCharacterLocation";
 import CharacterWithEffects from "../types/CharacterWithEffects";
@@ -371,7 +371,9 @@ export function updateScalingFactorsAsNeeded(gameState:GameState, context:Canvas
   return scalingFactors;
 }
 
-/** Renders the current game snapshot, effects, discovery state, and interactive popovers. */
+/** Renders the current frame and returns the confirmed item or character hover (both null if neither).
+ * May update presentation state, but not gameplay or saved progress. See ADR 025.
+ */
 export function drawGameState(gameState:GameState, context:CanvasRenderingContext2D, metaTime:number, canvasPointer:Point|null = null) {
   // Prepare shared frame state and hover eligibility.
   prepareRoomShellCache(gameState, context.canvas.width, context.canvas.height);
@@ -466,7 +468,6 @@ export function drawGameState(gameState:GameState, context:CanvasRenderingContex
     ? hoveredContent.item : null;
   const character = hoveredContent?.type === 'character' && hoveredContent.character.id === gameState.hoveredCharacterId
     ? hoveredContent.character : null;
-  updateHoverDiscoveries(gameState, metaTime, item, character);
   if (canShowHoverPopovers && gameState.hoveredItemId) {
     const hoveredItem = item && findHoveredItem(rooms, item.id,
       gameState.isLevelComplete, gameState.discoveryState.discoveredRoomIds);
@@ -498,4 +499,5 @@ export function drawGameState(gameState:GameState, context:CanvasRenderingContex
 
   // Draw optional developer layout diagnostics last.
   _drawReservedRects(layoutPlanner, context);
+  return { item, character };
 }
