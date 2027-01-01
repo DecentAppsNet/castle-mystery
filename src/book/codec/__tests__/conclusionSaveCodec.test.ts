@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { tag } from '@/common/tagCharUtil';
 import ClozeBlank, { UNSPECIFIED_ANSWER } from '@/conclusions/types/ClozeBlank';
-import SavedBookConclusion from '@/persistence/types/SavedBookConclusion';
+import SavedBookConclusion, { isValidSavedBookConclusion } from '@/persistence/types/SavedBookConclusion';
 import { decodeBookConclusion, encodeBookConclusion } from '../conclusionSaveCodec';
 import fixtureText from './fixtures/savedConclusion.json?raw';
 
@@ -17,15 +18,28 @@ describe('conclusionSaveCodec', () => {
     expect(encodeBookConclusion(_decodeFixture())).toEqual(save);
   });
 
+  it('accepts a legacy save without a hint and restores an empty hint', () => {
+    expect(save).not.toHaveProperty('lastGuessHintText');
+    expect(isValidSavedBookConclusion(save)).toBe(true);
+    expect(_decodeFixture().lastGuessHintText).toBe('');
+  });
+
+  it('rejects a non-string saved hint', () => {
+    expect(isValidSavedBookConclusion({ ...save, lastGuessHintText:123 })).toBe(false);
+  });
+
   it('round-trips live progress through JSON without sharing mutable state with the original', () => {
     const original = _decodeFixture();
     original.isComplete = true;
     original.isLocked = false;
     original.isOptional = false;
+    original.lastGuessHintText = `${tag(0)}A saved hint.`;
     const originalBlank = original.parts[1] as ClozeBlank;
     originalBlank.playerAnswerIndex = 1;
     const snapshot = encodeBookConclusion(original);
-    const restored = decodeBookConclusion(JSON.parse(JSON.stringify(snapshot)));
+    const parsed = JSON.parse(JSON.stringify(snapshot));
+    expect(isValidSavedBookConclusion(parsed)).toBe(true);
+    const restored = decodeBookConclusion(parsed);
     expect(restored).toEqual(original);
     expect(restored).not.toBe(original);
     expect((restored?.parts[1] as ClozeBlank).correctAnswerIndexes).not.toBe(originalBlank.correctAnswerIndexes);

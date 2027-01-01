@@ -35,6 +35,6 @@ export function drawTallyPage(page:TallyPage, pw:PageWriter, pageNo:number) {
     pw.addLineBreak();
     pw.setFontSize('s');
     const text = shameMarkCount === 1 ? `A false claim was made.` : `False claims were made.`;
-    pw.addTextLine(`${text}\nYou will be forgiven.`);
+    pw.addTextLine(`${text}\nIn mercy, may they be forgiven.`);
   }
 }

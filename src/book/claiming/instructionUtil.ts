@@ -3,11 +3,11 @@
 
 import { assert } from 'decent-portal';
 import { countConclusionMistakes, isConclusionMissingAnswers } from '@/conclusions';
+import { iterateConclusionAnswers } from '@/conclusions/conclusionUtil';
 import Conclusion from '@/conclusions/types/Conclusion';
 import ClozeBlank from '@/conclusions/types/ClozeBlank';
 import { randIntInRange, setSeed } from '@/common/randUtil';
 import { toEnglishNumber } from '@/common/numberTextUtil';
-import ClozePart from '@/conclusions/types/ClozePart';
 import { tag } from '@/common/tagCharUtil';
 import ClozeText from '@/conclusions/types/ClozeText';
 
@@ -32,7 +32,7 @@ export enum Codes {
 
   ANALYTICAL_TRUE_COMMON,
   ANALYTICAL_TRUE_UNUSED,
-  ANALYTICAL_TRUE_PERFECT_PANGRAM,
+  ANALYTICAL_TRUE_NO_GENERALIZATION,
   ANALYTICAL_FALSE_COMMON,
   ANALYTICAL_FALSE_UNUSED,
   ANALYTICAL_FALSE_NO_GENERALIZATION,
@@ -54,35 +54,22 @@ function _countBlanks(conclusion:Conclusion):number {
   return count;
 }
 
-function _isPartTrueAnswer(part:ClozePart):boolean {
-  if (part.type !== 'blank') return false;
-  const blankPart = part as ClozeBlank;
-  return blankPart.correctAnswerIndexes.includes(blankPart.playerAnswerIndex);
-}
-
 function _countTrueAnswers(conclusion:Conclusion, blankCount:number):number {
   const mistakeCount = countConclusionMistakes(conclusion);
   assert(mistakeCount <= blankCount);
   return blankCount - mistakeCount;
 }
 
-function _getAnswerText(part:ClozeBlank):string {
-  assert(part.type === 'blank');
-  return part.answerSet.answers[part.playerAnswerIndex];
-}
-
 function _findAnswers(conclusion:Conclusion, includeTrue:boolean):[includedAnswers:string[], excludedAnswers:string[]] {
   const includedAnswers:string[] = [], excludedAnswers:string[] = [];
-  conclusion.parts.forEach(p => {
-    if (p.type !== 'blank') return;
-    const isTrue = _isPartTrueAnswer(p);
-    const answerText = _getAnswerText(p as ClozeBlank);
-    if (isTrue === includeTrue) {
+  for (const { answerText, isCorrect } of iterateConclusionAnswers(conclusion)) {
+    assert(answerText !== null);
+    if (isCorrect === includeTrue) {
       includedAnswers.push(answerText);
     } else {
       excludedAnswers.push(answerText);
     }
-  });
+  }
   return [includedAnswers, excludedAnswers];
 }
 
@@ -231,12 +218,8 @@ function _getSingleAnswerHint(_conclusion:Conclusion):string {
 const LATIN_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 function _findCommonLetters(answers:string[]):string[] {
-  const letters = new Set<string>();
-  for(let i = 0; i < LATIN_ALPHABET.length; ++i) {
-    const letter = LATIN_ALPHABET[i].toUpperCase();
-    if (answers.every(a => a.indexOf(letter) !== -1)) letters.add(letter); 
-  }
-  return [...letters];
+  const answerLetters = answers.map(answer => _findAllLetters([answer]));
+  return [...LATIN_ALPHABET].filter(letter => answerLetters.every(letters => letters.includes(letter)));
 }
 
 function _findUnusedLetters(answers:string[]):string[] {
@@ -291,7 +274,7 @@ function _analyzeAnswers(includedAnswers:string[], excludedAnswers:string[], isT
   }
 
   // Possible only under very contrived inputs like "Mr. Jock", "TV quiz PhD", "bags few lynx".
-  const tagChar = tag(isTrue ? Codes.ANALYTICAL_TRUE_PERFECT_PANGRAM : Codes.ANALYTICAL_FALSE_NO_GENERALIZATION);
+  const tagChar = tag(isTrue ? Codes.ANALYTICAL_TRUE_NO_GENERALIZATION : Codes.ANALYTICAL_FALSE_NO_GENERALIZATION);
   return `${tagChar}no generalizations could be made`;
 }
 

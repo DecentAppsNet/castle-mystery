@@ -19,22 +19,29 @@ export function isConclusionMissingAnswers(conclusion: Conclusion): boolean {
   return false;
 }
 
-export function countConclusionMistakes(statement: Conclusion): number {
-  let mistakeCount = 0;
+export function* iterateConclusionAnswers(conclusion:Conclusion):Iterable<{ answerText:string|null, isCorrect:boolean }> {
   const selected = new Set<string>();
 
   // Count each wrong or repeated selection once; unspecified answers remain mistakes.
-  for (const part of statement.parts) {
-    if (part.type === ClozePartType.blank) {
-      const blank = part as ClozeBlank;
-      const answer = blank.playerAnswerIndex === UNSPECIFIED_ANSWER ? null
-        : normalizeCategoryPhrase(blank.answerSet.answers[blank.playerAnswerIndex]);
-      if (!blank.correctAnswerIndexes.includes(blank.playerAnswerIndex) || (answer !== null && selected.has(answer))) {
-        mistakeCount++;
-      }
-      if (answer !== null) selected.add(answer);
+  for (const part of conclusion.parts) {
+    if (part.type !== ClozePartType.blank) continue;
+    const blank = part as ClozeBlank;
+    if (blank.playerAnswerIndex === UNSPECIFIED_ANSWER) {
+      yield { answerText:null, isCorrect:false };
+      continue;
     }
+    const answerText = blank.answerSet.answers[blank.playerAnswerIndex];
+    const answer = normalizeCategoryPhrase(answerText);
+    const isCorrect = blank.correctAnswerIndexes.includes(blank.playerAnswerIndex) && !selected.has(answer);
+    selected.add(answer);
+    yield { answerText, isCorrect };
   }
+}
 
+export function countConclusionMistakes(conclusion:Conclusion):number {
+  let mistakeCount = 0;
+  for (const { isCorrect } of iterateConclusionAnswers(conclusion)) {
+    if (!isCorrect) mistakeCount++;
+  }
   return mistakeCount;
 }

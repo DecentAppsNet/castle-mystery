@@ -37,11 +37,13 @@ function _encodePart(part:ClozePart, answerSets:SavedBookAnswerSet[], indexes:Ma
 }
 
 export function encodeBookConclusion(conclusion:Conclusion):SavedBookConclusion {
-  const { id, title, isComplete, isLocked, isOptional, incorrectGuessCount, unlockConclusionIds, revealRoomIds } = conclusion;
+  const { id, title, isComplete, isLocked, isOptional, incorrectGuessCount, lastGuessHintText,
+    unlockConclusionIds, revealRoomIds } = conclusion;
   const answerSets:SavedBookAnswerSet[] = [];
   const indexes = new Map<AnswerSet, number>();
   const parts = conclusion.parts.map(part => _encodePart(part, answerSets, indexes));
   return { id, title, parts, answerSets, isComplete, isLocked, isOptional, incorrectGuessCount,
+    ...(lastGuessHintText !== '' ? { lastGuessHintText } : {}),
     unlockConclusionIds:[...unlockConclusionIds], revealRoomIds:[...revealRoomIds] };
 }
 
@@ -67,7 +69,8 @@ function _decodePart(part:SavedClozePart, answerSets:readonly AnswerSet[]):Cloze
 }
 
 export function decodeBookConclusion(save:SavedBookConclusion):Conclusion|null {
-  const { id, title, isComplete, isLocked, isOptional, incorrectGuessCount, unlockConclusionIds, revealRoomIds } = save;
+  const { id, title, isComplete, isLocked, isOptional, incorrectGuessCount, lastGuessHintText = '',
+    unlockConclusionIds, revealRoomIds } = save;
   if (!save.answerSets.every(({ sourceCategoryId }) => isNormalizedId(sourceCategoryId))) return null;
   const answerSets = save.answerSets.map(({ answers, sourceCategoryId }) => createAnswerSet([...answers], sourceCategoryId));
   const parts:ClozePart[] = [];
@@ -76,6 +79,6 @@ export function decodeBookConclusion(save:SavedBookConclusion):Conclusion|null {
     if (part === null) return null;
     parts.push(part);
   }
-  return { ...createDefaultConclusion(), id, title, parts, isComplete, isLocked, isOptional, incorrectGuessCount,
+  return { ...createDefaultConclusion(), id, title, parts, isComplete, isLocked, isOptional, incorrectGuessCount, lastGuessHintText,
     unlockConclusionIds:[...unlockConclusionIds], revealRoomIds:[...revealRoomIds] };
 }
