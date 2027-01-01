@@ -7,7 +7,7 @@ import { CharacterOwnedItemPlacement, INVENTORY, LEFT_HAND } from "@/game/itemOw
 import Item, { duplicateItem } from "@/game/types/Item";
 import Position from "@/game/types/Position";
 import ScalingFactors from "@/game/types/ScalingFactors";
-import Effect from "./types/Effect";
+import ItemTransferEffect from "./types/ItemTransferEffect";
 import EffectDrawCall from "./types/EffectDrawCall";
 import CharacterAnatomyContext from './types/CharacterAnatomyContext';
 import { assertNonNullable } from 'decent-portal';
@@ -48,12 +48,13 @@ function _handleDrop(drawCall:EffectDrawCall, item:Item, sourcePlacement:Charact
 
 /** Creates a deferred hand transfer or the existing draw-only inventory transfer to a room destination. */
 export function createDropEffect(item:Item, sourcePlacement:CharacterOwnedItemPlacement,
-    destinationFloorPosition:Position, startTime:number):Effect {
+    destinationFloorPosition:Position, startTime:number):ItemTransferEffect {
   const endTime = startTime + DROP_EFFECT_TIME;
   const effectItem = duplicateItem(item);
   const effectDestination = { ...destinationFloorPosition };
   return {
     kind:'dropItem',
+    itemId:item.id,
     startTime,
     endTime,
     anatomyHandler:sourcePlacement === INVENTORY ? null : (context, time) => {

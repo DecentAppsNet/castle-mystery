@@ -7,7 +7,7 @@ import { CharacterOwnedItemPlacement, INVENTORY, LEFT_HAND } from "@/game/itemOw
 import Item, { duplicateItem } from "@/game/types/Item";
 import Position, { duplicatePosition } from "@/game/types/Position";
 import ScalingFactors from "@/game/types/ScalingFactors";
-import Effect from "./types/Effect";
+import ItemTransferEffect from "./types/ItemTransferEffect";
 import EffectDrawCall from "./types/EffectDrawCall";
 import CharacterAnatomyContext from './types/CharacterAnatomyContext';
 import { assertNonNullable } from 'decent-portal';
@@ -48,12 +48,13 @@ function _handleTake(drawCall:EffectDrawCall, item:Item, destinationPlacement:Ch
 
 /** Creates a deferred room-image-center to hand transfer, or the existing draw-only inventory transfer. */
 export function createTakeEffect(item:Item, destinationPlacement:CharacterOwnedItemPlacement,
-    sourceFloorPosition:Position, sourceRoomItemI:number, startTime:number):Effect {
+    sourceFloorPosition:Position, sourceRoomItemI:number, startTime:number):ItemTransferEffect {
   const endTime = startTime + TAKE_EFFECT_TIME;
   const effectItem = duplicateItem(item);
   const effectSourcePosition = duplicatePosition(sourceFloorPosition);
   return {
     kind:'takeItem',
+    itemId:item.id,
     startTime,
     endTime,
     anatomyHandler:destinationPlacement === INVENTORY ? null : (context, time) => {

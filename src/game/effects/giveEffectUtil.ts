@@ -7,7 +7,7 @@ import { CharacterOwnedItemPlacement, INVENTORY, LEFT_HAND } from "@/game/itemOw
 import Item, { duplicateItem } from "@/game/types/Item";
 import ScalingFactors from "@/game/types/ScalingFactors";
 import { assertNonNullable } from "decent-portal";
-import Effect from "./types/Effect";
+import ItemTransferEffect from "./types/ItemTransferEffect";
 import EffectDrawCall from "./types/EffectDrawCall";
 
 const GIVE_EFFECT_TIME = 500;
@@ -46,11 +46,12 @@ function _handleGive(drawCall:EffectDrawCall, item:Item, sourcePlacement:Charact
 
 /** Creates an item effect that moves from its giver placement to a receiving character's center. */
 export function createGiveEffect(item:Item, sourcePlacement:CharacterOwnedItemPlacement,
-    receivingCharacterId:string, startTime:number):Effect {
+    receivingCharacterId:string, startTime:number):ItemTransferEffect {
   const endTime = startTime + GIVE_EFFECT_TIME;
   const effectItem = duplicateItem(item);
   return {
     kind:'giveItem',
+    itemId:item.id,
     startTime,
     endTime,
     anatomyHandler:sourcePlacement === INVENTORY ? null : (context, time) => {

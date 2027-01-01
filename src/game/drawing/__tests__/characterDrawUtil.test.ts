@@ -50,6 +50,7 @@ describe('characterDrawUtil', () => {
     ])('omits invisible items when the other items have isVisible=$isVisible', ({ isVisible, carryText }) => {
       const character = {
         ...createDefaultCharacter(),
+        effects:[],
         description:'Test character',
         items:[
           { ...createDefaultItem(), id:'pocket-item', isVisible },

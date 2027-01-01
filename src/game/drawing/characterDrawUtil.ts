@@ -5,10 +5,12 @@ import { clamp } from "@/common/numberUtil";
 import { DRAW_CHARACTER_DIAGNOSTICS } from '@/developer/config';
 import CanvasLayoutPlanner from "@/game/CanvasLayoutPlanner";
 import { isCharacterInteractive } from "@/game/interactivityUtil";
+import { getPopoverItems } from "@/game/itemOwnershipUtil";
 import { createBodyCanvasLayout, createBodyPose, calcHeadImageBounds, getHeadImageUrl, getResolvedBodyPart } from '@/game/characterBody';
 import { gameToCanvasPosition } from "./drawUtil";
 import { calcPanelOffset } from "./roomPanelProjectionUtil";
 import Character from "../types/Character";
+import CharacterWithEffects from "../types/CharacterWithEffects";
 import Rect from "../types/Rect";
 import Room from "../types/Room";
 import ScalingFactors from "../types/ScalingFactors";
@@ -132,8 +134,8 @@ function _drawObscuredActiveHeadFallback(centerX:number, centerY:number, widthPi
   context.restore();
 }
 
-function _createHiddenCarryText(character:Character, inHandItemCount:number):string|null {
-  const hiddenItemCount = character.items.filter(item => item.isVisible).length;
+function _createHiddenCarryText(items:Item[], inHandItemCount:number):string|null {
+  const hiddenItemCount = items.filter(item => item.isVisible).length;
   if (inHandItemCount === 0) {
     if (hiddenItemCount === 0) return "Carrying nothing.";
     if (hiddenItemCount === 1) return "Carrying 1 hidden item.";
@@ -152,12 +154,13 @@ function _createHeldItemPopoverEntry(item:Item, handLabel:'left hand'|'right han
   };
 }
 
-function _createCharacterPopoverBodyEntries(character:Character):PopoverBodyEntry[] {
+function _createCharacterPopoverBodyEntries(character:CharacterWithEffects):PopoverBodyEntry[] {
   const bodyEntries:PopoverBodyEntry[] = [{ type:'text', text:character.description }];
+  const { items, rightHandItem, leftHandItem } = getPopoverItems(character, character.effects);
   const heldItemEntries:PopoverBodyEntry[] = [];
-  if (character.rightHandItem?.isVisible) heldItemEntries.push(_createHeldItemPopoverEntry(character.rightHandItem, 'right hand'));
-  if (character.leftHandItem?.isVisible) heldItemEntries.push(_createHeldItemPopoverEntry(character.leftHandItem, 'left hand'));
-  const hiddenCarryText = _createHiddenCarryText(character, heldItemEntries.length);
+  if (rightHandItem?.isVisible) heldItemEntries.push(_createHeldItemPopoverEntry(rightHandItem, 'right hand'));
+  if (leftHandItem?.isVisible) heldItemEntries.push(_createHeldItemPopoverEntry(leftHandItem, 'left hand'));
+  const hiddenCarryText = _createHiddenCarryText(items, heldItemEntries.length);
   if (heldItemEntries.length) {
     bodyEntries.push({ type:'separator' });
     bodyEntries.push(...heldItemEntries);
@@ -258,7 +261,7 @@ export function drawCharacter(character:Character, displayPosition:Position, sca
   if (DRAW_CHARACTER_DIAGNOSTICS) drawCharacterAttachmentMarkers(layout.parts, context);
 }
 
-export function drawCharacterPopover(character:Character, scalingFactors:ScalingFactors, context:CanvasRenderingContext2D, time:number,
+export function drawCharacterPopover(character:CharacterWithEffects, scalingFactors:ScalingFactors, context:CanvasRenderingContext2D, time:number,
     imageSet:ImageSet, isTitleKnown:boolean, movingCharacterIds:ReadonlySet<string>,
     layoutPlanner:CanvasLayoutPlanner|null = null, room:Room|null = null) {
   if (!isCharacterInteractive(character)) return;
