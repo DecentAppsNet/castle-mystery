@@ -457,6 +457,11 @@ SSMM/HH\YYYYTT
 7:32:30 Pietro goes (60%)
 : faces left
 
+7:31:38 Maria @ Common Kitchen
+: thinks, "Where is that girl?"
+: thinks, "She takes her servant duties too lightly."
+: thinks, "A father is too forgiving a master, perhaps."
+
 7:30:50 Heinrich goes to Workshop Yard
 7:30:55 Giorgios goes to Workshop Yard (20%)
 7:30:56 Heinrich @ Workshop Yard
@@ -586,6 +591,10 @@ SSMM/HH\YYYYTT
 : Heinrich says "I will look for the abacus."
 7:32:32 Heinrich goes to Accounts Room (90%)
 7:32:29 Yusuf goes to Apprentices' Chamber
+
+7:32:28 Maria @ Common Kitchen
+: thinks, "He's had too much again."
+: thinks, "It's not fair to Andreas."
 
 7:32:29 King Frederick goes to Master's Hall (30%)
 7:32:32 King Frederick @ Master's Hall (30%)
