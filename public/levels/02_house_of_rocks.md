@@ -676,5 +676,5 @@ SSMM/HH\YYYYTT
 
 ## Labor Costs
 
-* conclusion=We don't know how much [Pietro di Ruggero di Palermo ] pays himself.---And it's unclear what [Anna di Pietro] is paid, though possibly 5 denari.---But of those whose wages we know, two are paid the most - [Salomone ben David di Palermo] who faces left at 7:32, and [Yusuf ibn Khalaf al-Balarmi] who faces right.
+* conclusion=We don't know how much [Pietro di Ruggero di Palermo ] pays himself.---And it's unclear what [Anna di Pietro] is paid, though possibly 5 denari.---But of those whose wages we know, two are paid the most - [Salomone ben David di Palermo | Yusuf ibn Khalaf al-Balarmi] and [Salomone ben David di Palermo | Yusuf ibn Khalaf al-Balarmi].
 * isOptional=true
