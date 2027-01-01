@@ -1,7 +1,9 @@
 import { useState, useEffect, ReactNode } from "react";
 
 import Selector from "@/components/selector/Selector"
+import commonStyles from '@/components/commonStyles.module.css';
 import SettingOption from "./types/SettingOption";
+import styles from './SettingsDialog.module.css';
 
 type Props = {
   label:string,
@@ -39,13 +41,17 @@ function SelectorSettingsRow({label, options, selectedId, onChange}:Props) {
     onChange(options[nextOptionNo].id);
   }
   
-  return <Selector 
-    label={label} 
-    optionNames={displayNames} 
-    selectedOptionNo={selectedOptionNo} 
-    popoverContent={popoverContent}
-    onChange={_onChange} 
-  />;
+  return (
+    <div className={styles.selectorRow}>
+      <span className={`${styles.selectorLabel} ${commonStyles.disableSelect}`}>{label}:</span>
+      <Selector
+        optionNames={displayNames}
+        selectedOptionNo={selectedOptionNo}
+        popoverContent={popoverContent}
+        onChange={_onChange}
+      />
+    </div>
+  );
 }
 
 export default SelectorSettingsRow;

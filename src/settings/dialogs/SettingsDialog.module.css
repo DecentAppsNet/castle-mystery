@@ -1,0 +1,26 @@
+.groupPanel {
+	display: flex;
+	flex-direction: column;
+	min-height: 20vh;
+	background-color: #c3b5a7;
+	border-radius: 0 0 8px 8px;
+  padding: 1vh;
+}
+
+.emptyMessage {
+	margin: auto;
+	text-align: center;
+}
+
+.selectorRow {
+	display: flex;
+	flex-wrap: wrap;
+}
+
+.selectorLabel {
+	box-sizing: border-box;
+	min-width: 15vh;
+	margin-top: .4vh;
+	padding-inline: .5vh;
+	font-size: 1.3vh;
+}

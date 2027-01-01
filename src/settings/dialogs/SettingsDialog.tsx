@@ -38,7 +38,7 @@ const yesNoOptions:SettingOption[] = [
 ]
 
 function _renderNoSettingsAvailable() {
-  return <p>No settings available yet.</p>
+  return <p className={styles.emptyMessage}>No settings available yet.</p>
 }
 
 function _renderDeveloperContent(settings:PlayerSettings, setSettings:(settings:PlayerSettings) => void) {
