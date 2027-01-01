@@ -7,6 +7,7 @@ import ConfirmNewGameDialog from "../dialogs/ConfirmNewGameDialog";
 const theMenuItems = [
   { id:'continue', label:'Continue' },
   { id:'newGame', label:'New Game' },
+  { id:'settings', label:'Settings' },
   { id:'about', label:'About' },
   { id:'community', label:'Community' }
 ] as const;

@@ -1,0 +1,1 @@
+export { getPlayerSettings } from './theSettings';

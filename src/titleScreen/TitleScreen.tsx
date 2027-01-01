@@ -9,6 +9,8 @@ import { drawTitleScene, findTitleMenuIndex, resetTitleScene } from "./titleDraw
 import ConfirmNewGameDialog from "./dialogs/ConfirmNewGameDialog";
 import type TitleInitResult from './types/TitleInitResult';
 import AboutDialog from "./dialogs/AboutDialog";
+import SettingsDialog from "@/settings/dialogs/SettingsDialog";
+import { assertNonNullable } from "decent-portal";
 
 type Props = {
   inputDisabled:boolean,
@@ -52,11 +54,28 @@ function TitleScreen({inputDisabled, allowLevelOverride, onChangeScreen, onInitC
     const result = initResultRef.current;
     if (!result || _isInputDisabled() || modalDialogName !== null) return;
     const item = _getMenuItems()[index];
-    if (item?.id === 'continue') onContinue(setModalDialogName, onChangeScreen);
-    else if (item?.id === 'newGame') {
-      void _runNewGame(() => onNewGame(result.shouldConfirmNewGame, setModalDialogName, onChangeScreen));
-    } else if (item?.id === 'about') setModalDialogName(AboutDialog.name);
-    else if (item?.id === 'community') onCommunity();
+    assertNonNullable(item);
+    switch(item.id) {
+      case 'continue':
+        onContinue(setModalDialogName, onChangeScreen);
+      return;
+
+      case 'newGame':
+        _runNewGame(() => onNewGame(result.shouldConfirmNewGame, setModalDialogName, onChangeScreen));
+      return;
+
+      case 'about':
+        setModalDialogName(AboutDialog.name);
+      return;
+      
+      case 'community':
+        onCommunity();
+      return;
+
+      case 'settings':
+        setModalDialogName(SettingsDialog.name);
+      return;
+    }
   }
 
   useEffect(() => {
@@ -140,6 +159,11 @@ function TitleScreen({inputDisabled, allowLevelOverride, onChangeScreen, onInitC
       <AboutDialog
         isOpen={modalDialogName === AboutDialog.name} 
         onOkay={() => { setModalDialogName(null); }}
+      />
+      <SettingsDialog 
+        isOpen={modalDialogName === SettingsDialog.name}
+        initialGroupId="gameplay"
+        onClose={() => { setModalDialogName(null); }}
       />
     </>
   );
