@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createDefaultConclusion } from '@/conclusions/types/Conclusion';
 import { createLayout, findControlAtPoint, findControlRect, updateControlRect } from '@/canvasControls';
 import { createAnswerSet } from '@/conclusions';
 import ClozeBlank from '@/conclusions/types/ClozeBlank';
@@ -15,8 +16,7 @@ function _createFixture(single:boolean = false, pageNo:number = 1) {
   const otherBlank = { ...blank };
   const page:Extract<BookPage, { kind:'conclusion' }> = {
     kind:'conclusion', headingText:'', chapterNo:1, levelUrl:'first.md', answerSetIdToPieceStyleNoMap:{ people:3 }, layoutTweaks:[],
-    conclusion:{ id:'synthetic', title:'Synthetic', parts:[blank, otherBlank], isComplete:false,
-      isLocked:false, isOptional:false, incorrectGuessCount:0, unlockConclusionIds:[], revealRoomIds:[] }
+    conclusion:{ ...createDefaultConclusion(), id:'synthetic', title:'Synthetic', parts:[blank, otherBlank] }
   };
   const bookState = createDefaultBookState();
   bookState.isVisible = true;

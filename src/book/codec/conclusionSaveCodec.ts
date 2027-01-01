@@ -8,7 +8,7 @@ import ClozeBlank, { UNSPECIFIED_ANSWER } from '@/conclusions/types/ClozeBlank';
 import ClozeImage from '@/conclusions/types/ClozeImage';
 import ClozePart from '@/conclusions/types/ClozePart';
 import ClozeText from '@/conclusions/types/ClozeText';
-import Conclusion from '@/conclusions/types/Conclusion';
+import Conclusion, { createDefaultConclusion } from '@/conclusions/types/Conclusion';
 import { isNormalizedId } from '@/game/idUtil';
 import SavedBookAnswerSet from '@/persistence/types/SavedBookAnswerSet';
 import SavedBookConclusion from '@/persistence/types/SavedBookConclusion';
@@ -76,6 +76,6 @@ export function decodeBookConclusion(save:SavedBookConclusion):Conclusion|null {
     if (part === null) return null;
     parts.push(part);
   }
-  return { id, title, parts, isComplete, isLocked, isOptional, incorrectGuessCount,
+  return { ...createDefaultConclusion(), id, title, parts, isComplete, isLocked, isOptional, incorrectGuessCount,
     unlockConclusionIds:[...unlockConclusionIds], revealRoomIds:[...revealRoomIds] };
 }

@@ -24,16 +24,17 @@ export function drawTallyPage(page:TallyPage, pw:PageWriter, pageNo:number) {
   pw.addLineBreak();
   pw.setFontSize('l');
   pw.addDivider();
-  pw.addTextLine(`Marks of Shame`);
+  pw.addTextLine(`Claim Records`);
   pw.addDivider();
   pw.setFontSize('m');
   const shameMarkCount = countShameMarks(page.conclusions);
   if (shameMarkCount === 0) {
-    pw.addTextLine('You bear no marks of shame\nfrom this chapter.');
+    pw.addTextLine('No false claims made.');
   } else {
     pw.addTallyMarks(shameMarkCount, 'red', pageNo);
     pw.addLineBreak();
     pw.setFontSize('s');
-    pw.addTextLine('These marks may later be expunged\nthrough acts of satisfaction.');
+    const text = shameMarkCount === 1 ? `A false claim was made.` : `False claims were made.`;
+    pw.addTextLine(`${text}\nYou will be forgiven.`);
   }
 }

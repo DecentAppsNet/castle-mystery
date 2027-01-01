@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createDefaultConclusion } from '@/conclusions/types/Conclusion';
 import { createLayout, findControlRect } from '@/canvasControls';
 import { clearSeed, setSeed } from '@/common/randUtil';
+import { hasTag } from '@/common/tagCharUtil';
 import { createAnswerSet } from '@/conclusions';
 import ClozeBlank from '@/conclusions/types/ClozeBlank';
-import { claimBookConclusion, getConclusionPageInstructionText, updateBookClaim as advanceClaim, updateBookClaimControls } from '../bookClaimControlUtil';
+import { claimBookConclusion, updateBookClaim as advanceClaim, updateBookClaimControls } from '../bookClaimControlUtil';
+import { Codes, getConclusionPageInstructionText, getHintText } from '../instructionUtil';
 import { onBookMouseDown } from '@/book/eventHandlers';
 import { beginBookPieceDrag, findBookPieceAtPoint, getVisibleBookPieces,
   updatePieceStackForConclusionPages } from '@/book/pieces';
@@ -35,8 +38,7 @@ function _createFixture(single:boolean = false) {
   const otherBlank:ClozeBlank = { ...blank, playerAnswerIndex:1 };
   const page:Extract<BookPage, { kind:'conclusion' }> = {
     kind:'conclusion', headingText:'', chapterNo:1, levelUrl:'first.md', answerSetIdToPieceStyleNoMap:{ people:3 }, layoutTweaks:[],
-    conclusion:{ id:'synthetic', title:'Synthetic', parts:[blank, otherBlank], isComplete:false,
-      isLocked:false, isOptional:false, incorrectGuessCount:0, unlockConclusionIds:[], revealRoomIds:[] }
+    conclusion:{ ...createDefaultConclusion(), id:'synthetic', title:'Synthetic', parts:[blank, otherBlank] }
   };
   const bookState = createDefaultBookState();
   bookState.isVisible = true;
@@ -476,34 +478,44 @@ describe('applyBookClaimResults()', () => {
 });
 
 describe('getConclusionPageInstructionText()', () => {
+  function expectInstruction(page:Extract<BookPage, { kind:'conclusion' }>, code:Codes):void {
+    expect(hasTag(getConclusionPageInstructionText(page.conclusion), code)).toBe(true);
+  }
+
   it('instructs a new unfinished conclusion to fill its blanks', () => {
-    const { page, blank } = _createFixture();
-    blank.playerAnswerIndex = -1;
-    expect(getConclusionPageInstructionText(page.conclusion)).toBe('Fill the blanks with knowledge.');
+    const { page, blank, otherBlank } = _createFixture();
+    blank.playerAnswerIndex = otherBlank.playerAnswerIndex = -1;
+    expectInstruction(page, Codes.INSTRUCTION_FILL_BLANKS);
   });
 
   it('invites the first claim once all answers are filled', () => {
     const { page } = _createFixture();
-    expect(getConclusionPageInstructionText(page.conclusion)).toBe('Claim this conclusion when you know truth.');
+    expectInstruction(page, Codes.INSTRUCTION_FIRST_CLAIM);
   });
 
-  it('explains a failed claim while blanks are empty', () => {
-    const { page, blank } = _createFixture();
-    blank.playerAnswerIndex = -1;
+  it('shows the last failed claim hint only while all blanks are empty', () => {
+    const { page, blank, otherBlank } = _createFixture();
+    page.conclusion.lastGuessHintText = getHintText(page.conclusion);
     page.conclusion.incorrectGuessCount = 1;
-    expect(getConclusionPageInstructionText(page.conclusion)).toBe('Your claim was false. Try again.');
+    blank.playerAnswerIndex = -1;
+    expectInstruction(page, Codes.INSTRUCTION_FILL_BLANKS);
+    otherBlank.playerAnswerIndex = -1;
+    expectInstruction(page, Codes.MILD_TWO_BLANKS);
   });
 
-  it('invites another claim after the player refills the blanks', () => {
+  it.each([
+    [1, Codes.INSTRUCTION_FIRST_RETRY],
+    [2, Codes.INSTRUCTION_LATER_RETRY]
+  ])('invites another claim after %i failed guesses and a refill', (incorrectGuessCount, code) => {
     const { page } = _createFixture();
-    page.conclusion.incorrectGuessCount = 2;
-    expect(getConclusionPageInstructionText(page.conclusion)).toBe('Claim correctly or take a mark of shame.');
+    page.conclusion.incorrectGuessCount = incorrectGuessCount;
+    expectInstruction(page, code);
   });
 
   it('gives completion priority over attempt history', () => {
     const { page } = _createFixture();
     page.conclusion.isComplete = true;
     page.conclusion.incorrectGuessCount = 2;
-    expect(getConclusionPageInstructionText(page.conclusion)).toBe('This conclusion is true.');
+    expectInstruction(page, Codes.INSTRUCTION_COMPLETE);
   });
 });

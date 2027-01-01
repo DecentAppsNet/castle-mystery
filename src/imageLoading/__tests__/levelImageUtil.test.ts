@@ -7,14 +7,13 @@ import { createDefaultCharacterBody, replaceHeadImage } from '@/game/characterBo
 import BodyPart from '@/game/characterBody/types/BodyPart';
 import { stubOffscreenCanvas } from '@/game/test/stubOffscreenCanvas';
 import { createGameState } from '@/game/gameUtil';
-import Conclusion from '@/conclusions/types/Conclusion';
+import Conclusion, { createDefaultConclusion } from '@/conclusions/types/Conclusion';
 import ClozePartType from '@/conclusions/types/ClozePartType';
 import { ROOM_DISCOVERY_ICON_URL } from '@/game/drawing/overlay';
 
 function _createImageConclusion(imageUrl:string|string[]):Conclusion {
   return {
-    id:'test', title:'Test', parts:[{ type:ClozePartType.image, imageUrl }],
-    isComplete:false, isLocked:false, isOptional:false, incorrectGuessCount:0, unlockConclusionIds:[], revealRoomIds:[]
+    ...createDefaultConclusion(), id:'test', title:'Test', parts:[{ type:ClozePartType.image, imageUrl }]
   };
 }
 

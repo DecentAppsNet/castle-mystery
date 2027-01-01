@@ -3,7 +3,7 @@ import { createLayout } from '@/canvasControls';
 import { createAnswerSet } from '@/conclusions';
 import AnswerSet from '@/conclusions/types/AnswerSet';
 import ClozeBlank from '@/conclusions/types/ClozeBlank';
-import Conclusion from '@/conclusions/types/Conclusion';
+import Conclusion, { createDefaultConclusion } from '@/conclusions/types/Conclusion';
 import { generateAnswerSetIdToPieceStyleNoMap } from '@/book/answerSetPieceStyleUtil';
 import { updatePieceStackForConclusionPages } from '../pieceGenerationUtil';
 import BookPage from '@/book/types/BookPage';
@@ -11,11 +11,11 @@ import BookState, { createDefaultBookState } from '@/book/types/BookState';
 
 function _createConclusionPage(conclusionId:string, answerSets:readonly AnswerSet[]):Extract<BookPage, { kind:'conclusion' }> {
   const conclusion:Conclusion = {
-      id:conclusionId, title:conclusionId,
-      parts:answerSets.map(answerSet => ({
-        type:'blank', answerSet, correctAnswerIndexes:answerSet.answers.map((_, index) => index), playerAnswerIndex:-1
-      })),
-      isComplete:false, isLocked:false, isOptional:false, incorrectGuessCount:0, unlockConclusionIds:[], revealRoomIds:[]
+    ...createDefaultConclusion(),
+    id:conclusionId, title:conclusionId,
+    parts:answerSets.map(answerSet => ({
+      type:'blank', answerSet, correctAnswerIndexes:answerSet.answers.map((_, index) => index), playerAnswerIndex:-1
+    }))
   };
   return {
     kind:'conclusion', headingText:'', chapterNo:1, levelUrl:'first.md', conclusion,
@@ -151,9 +151,9 @@ describe('pieceGenerationUtil', () => {
         createAnswerSet(['found'], 'verbs')
       ];
       const conclusion:Conclusion = {
+        ...createDefaultConclusion(),
         id:'one', title:'One',
-        parts:sets.map(answerSet => ({ type:'blank', answerSet, correctAnswerIndexes:[0], playerAnswerIndex:-1 })),
-        isComplete:false, isLocked:false, isOptional:false, incorrectGuessCount:0, unlockConclusionIds:[], revealRoomIds:[]
+        parts:sets.map(answerSet => ({ type:'blank', answerSet, correctAnswerIndexes:[0], playerAnswerIndex:-1 }))
       };
       const styles = generateAnswerSetIdToPieceStyleNoMap(conclusion);
       const state = _createBookState([

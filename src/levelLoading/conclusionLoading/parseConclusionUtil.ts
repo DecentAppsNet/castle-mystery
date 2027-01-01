@@ -1,7 +1,7 @@
 /* This file parses authored cloze conclusions and resolves their dependencies and reveal effects.
   If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
-import Conclusion from "@/conclusions/types/Conclusion";
+import Conclusion, { createDefaultConclusion } from "@/conclusions/types/Conclusion";
 import { normalizeId } from "@/game/idUtil";
 import Room from "@/game/types/Room";
 import ClozeCategory from "./types/ClozeCategory";
@@ -163,7 +163,7 @@ function _parseConclusion(conclusionName:string, sectionText:string, rooms:Reado
   const isOptional = parseBoolean(variables.isoptional?.value ?? 'false', errors,
     ['conclusions', conclusionName], 'isOptional');
   return errors.count > originalErrorCount ? 
-    null : { id, title, parts, isComplete, isLocked, isOptional, incorrectGuessCount:0, unlockConclusionIds, revealRoomIds }
+    null : { ...createDefaultConclusion(), id, title, parts, isComplete, isLocked, isOptional, unlockConclusionIds, revealRoomIds }
 }
 
 /** Locks conclusions that another conclusion is configured to unlock. */

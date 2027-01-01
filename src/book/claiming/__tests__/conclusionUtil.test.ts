@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import Conclusion from '@/conclusions/types/Conclusion';
+import Conclusion, { createDefaultConclusion } from '@/conclusions/types/Conclusion';
 import { areAllRequiredConclusionsComplete, countRemainingRequiredConclusions, countShameMarks } from '../conclusionUtil';
 
 function _createConclusion(isComplete:boolean = false, isOptional:boolean = false, incorrectGuessCount:number = 0):Conclusion {
-  return { id:'test', title:'Test', parts:[], isComplete, isOptional, incorrectGuessCount,
-    isLocked:false, unlockConclusionIds:[], revealRoomIds:[] };
+  return { ...createDefaultConclusion(), id:'test', title:'Test', isComplete, isOptional, incorrectGuessCount };
 }
 
 describe('conclusionUtil', () => {
@@ -35,13 +34,14 @@ describe('conclusionUtil', () => {
   });
 
   describe('countShameMarks()', () => {
-    it('counts no marks for an empty chapter or first failed claims', () => {
+    it('counts zero marks without failures and one mark for a first failure', () => {
       expect(countShameMarks([])).toBe(0);
-      expect(countShameMarks([_createConclusion(), _createConclusion(false, false, 1)])).toBe(0);
+      expect(countShameMarks([_createConclusion()])).toBe(0);
+      expect(countShameMarks([_createConclusion(), _createConclusion(false, false, 1)])).toBe(1);
     });
 
-    it('sums subsequent failed claims, including completed and optional conclusions', () => {
-      expect(countShameMarks([_createConclusion(true, false, 2), _createConclusion(false, true, 4)])).toBe(4);
+    it('sums all failed claims, including completed and optional conclusions', () => {
+      expect(countShameMarks([_createConclusion(true, false, 2), _createConclusion(false, true, 4)])).toBe(6);
     });
   });
 });

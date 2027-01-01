@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createDefaultConclusion } from '@/conclusions/types/Conclusion';
 import { createAnswerSet } from '@/conclusions';
 import ClozeBlank from '@/conclusions/types/ClozeBlank';
 import { getBookPieceBackgroundColor } from '../pieceColorUtil';
@@ -13,8 +14,7 @@ function _createFixture() {
   const otherBlank:ClozeBlank = { ...blank, playerAnswerIndex:-1 };
   const page:Extract<BookPage, { kind:'conclusion' }> = {
     kind:'conclusion', headingText:'', chapterNo:1, levelUrl:'first.md', answerSetIdToPieceStyleNoMap:{ people:3 }, layoutTweaks:[],
-    conclusion:{ id:'synthetic', title:'Synthetic', parts:[blank, otherBlank], isComplete:false,
-      isLocked:false, isOptional:false, incorrectGuessCount:0, unlockConclusionIds:[], revealRoomIds:[] }
+    conclusion:{ ...createDefaultConclusion(), id:'synthetic', title:'Synthetic', parts:[blank, otherBlank] }
   };
   const piece:Piece = { kind:'answer', pageI:0, text:'Second', styleNo:3, xPercent:50, yPercent:50, placement:null };
   const bookState = createDefaultBookState();

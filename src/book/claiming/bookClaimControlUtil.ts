@@ -1,11 +1,10 @@
-/* This file manages book-only claim resolution, instruction text, and claim-control placement.
+/* This file manages book-only claim resolution and claim-control placement.
    If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
 import { assert, assertNonNullable } from 'decent-portal';
 import { hideControl, showControl, updateControlRect } from '@/canvasControls';
 import ControlLayout from '@/canvasControls/types/ControlLayout';
-import { countConclusionMistakes, isConclusionMissingAnswers } from '@/conclusions';
-import Conclusion from '@/conclusions/types/Conclusion';
+import { countConclusionMistakes } from '@/conclusions';
 import ClozeBlank from '@/conclusions/types/ClozeBlank';
 import { applyBookClaimResults } from './bookClaimResultUtil';
 import { calcBookClaimTiming } from './bookClaimTimingUtil';
@@ -17,26 +16,10 @@ import BookState from '../types/BookState';
 import BookPage from '../types/BookPage';
 import BookControlId from '../drawing/types/BookControlId';
 import { findVisitChapterTarget } from '../chapterNavigationUtil';
+import { getHintText } from './instructionUtil';
 
 function _canClaim(page:BookPage|undefined):boolean {
   return page?.kind === 'conclusion' && canClaimConclusion(page.conclusion);
-}
-
-export function getConclusionPageInstructionText(conclusion:Conclusion):string {
-  // Completed conclusions no longer invite answer editing or another claim.
-  if (conclusion.isComplete) return 'This conclusion is true.';
-
-  // Share the readiness check and distinguish first attempts from retries.
-  if (!isConclusionMissingAnswers(conclusion)) {
-    return conclusion.incorrectGuessCount > 0
-      ? 'Claim correctly or take a mark of shame.'
-      : 'Claim this conclusion when you know truth.';
-  }
-  switch(conclusion.incorrectGuessCount) {
-    case 0: return 'Fill the blanks with knowledge.';
-    case 1: return 'Your claim was false. Try again.';
-    default: return 'Your falsehood earned a mark of shame.';
-  }
 }
 
 function _placeControl(id:BookControlId, rect:Rect, visible:boolean, controls:ControlLayout):void {
@@ -112,6 +95,7 @@ export function claimBookConclusion(bookState:BookState, pageNo:number, metaTime
   if (slots.length !== blanks.length || !blanks.every(blank => slots.some(slot => slot.blank === blank))) return;
   bookState.claimState = { conclusionPageI:pageNo - 1, page, blanks, correct:countConclusionMistakes(page.conclusion) === 0,
     startedAt:metaTime, resultApplied:false, ejectedCount:0 };
+  if (!bookState.claimState.correct) page.conclusion.lastGuessHintText = getHintText(page.conclusion);
   bookState.hungryPieceSlot = null;
   bookState.pieceSlotTransitions = [];
   updateBookClaimControls(bookState);

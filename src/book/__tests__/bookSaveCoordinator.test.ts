@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createDefaultConclusion } from '@/conclusions/types/Conclusion';
 import ClozeBlank from '@/conclusions/types/ClozeBlank';
 import levelText from '@/game/__tests__/fixtures/save-state.md?raw';
 import { loadValidLevelForTest } from '@/levelLoading/__tests__/testLevelUtil';
@@ -93,8 +94,7 @@ describe('BookSaveCoordinator', () => {
   it('defers immediate capture until all incorrect-claim ejections settle', async () => {
     const { book, writer } = _createSession();
     const page = { kind:'conclusion', chapterNo:1, headingText:'Claim', levelUrl:'/levels/first.md',
-      conclusion:{ id:'claim', title:'Claim', parts:[], isComplete:false, isLocked:false, isOptional:false,
-        incorrectGuessCount:1, unlockConclusionIds:[], revealRoomIds:[] },
+      conclusion:{ ...createDefaultConclusion(), id:'claim', title:'Claim', incorrectGuessCount:1 },
       layoutTweaks:[], answerSetIdToPieceStyleNoMap:{} } satisfies ConclusionPage;
     const blank: ClozeBlank = { type:'blank', answerSet:{ id:'items', sourceCategoryId:'items', answers:['Key'] },
       correctAnswerIndexes:[0], playerAnswerIndex:-1 };
@@ -129,8 +129,7 @@ describe('BookSaveCoordinator', () => {
   it('defers while correct-claim queue publication is pending', async () => {
     const { book, writer } = _createSession();
     const page:ConclusionPage = { kind:'conclusion', chapterNo:1, headingText:'Claim', levelUrl:'/levels/first.md',
-      conclusion:{ id:'claim', title:'Claim', parts:[], isComplete:false, isLocked:false, isOptional:false,
-        incorrectGuessCount:0, unlockConclusionIds:[], revealRoomIds:[] },
+      conclusion:{ ...createDefaultConclusion(), id:'claim', title:'Claim' },
       layoutTweaks:[], answerSetIdToPieceStyleNoMap:{} };
     book.pages.push(page);
     book.claimState = { conclusionPageI:0, page, blanks:[], startedAt:0, resultApplied:false,

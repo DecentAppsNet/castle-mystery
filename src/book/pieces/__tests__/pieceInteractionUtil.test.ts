@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createDefaultConclusion } from '@/conclusions/types/Conclusion';
 
 import { createLayout, updateControlRect } from '@/canvasControls';
 import { createDefaultBookState } from '@/book/types/BookState';
@@ -17,8 +18,7 @@ function _createBookState() {
   const bookState = createDefaultBookState();
   const firstPage:ConclusionPage = {
     kind:'conclusion', headingText:'', chapterNo:1, levelUrl:'first.md', answerSetIdToPieceStyleNoMap:{}, layoutTweaks:[],
-    conclusion:{ id:'first', title:'First', parts:[], isComplete:false, isLocked:false, isOptional:false,
-      incorrectGuessCount:0, unlockConclusionIds:[], revealRoomIds:[] }
+    conclusion:{ ...createDefaultConclusion(), id:'first', title:'First' }
   };
   const secondPage:ConclusionPage = {
     ...firstPage, conclusion:{ ...firstPage.conclusion, id:'second', title:'Second' }

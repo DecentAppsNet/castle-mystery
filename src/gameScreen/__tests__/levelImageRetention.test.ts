@@ -7,7 +7,7 @@ import { loadValidLevelForTest } from '@/levelLoading/__tests__/testLevelUtil';
 import defaultText from '@/levelLoading/__tests__/fixtures/default-level.md?raw';
 import { pathStoreMock } from '@/persistence/__tests__/pathStoreMock';
 import { stubOffscreenCanvas } from '@/game/test/stubOffscreenCanvas';
-import Conclusion from '@/conclusions/types/Conclusion';
+import Conclusion, { createDefaultConclusion } from '@/conclusions/types/Conclusion';
 import ClozePartType from '@/conclusions/types/ClozePartType';
 
 vi.mock('@/persistence/pathStore', async () => {
@@ -16,8 +16,7 @@ vi.mock('@/persistence/pathStore', async () => {
 });
 
 const imageConclusion:Conclusion = {
-  id:'test', title:'Test', parts:[{ type:ClozePartType.image, imageUrl:'/assets/conclusions/first.png' }],
-  isComplete:false, isLocked:false, isOptional:false, incorrectGuessCount:0, unlockConclusionIds:[], revealRoomIds:[]
+  ...createDefaultConclusion(), id:'test', title:'Test', parts:[{ type:ClozePartType.image, imageUrl:'/assets/conclusions/first.png' }]
 };
 
 describe('level image retention', () => {

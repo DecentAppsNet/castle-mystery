@@ -1,12 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { findBookImageUrls } from '@/book';
 import { createDefaultBookState } from '../types/BookState';
-import Conclusion from '@/conclusions/types/Conclusion';
+import Conclusion, { createDefaultConclusion } from '@/conclusions/types/Conclusion';
 import ClozePartType from '@/conclusions/types/ClozePartType';
 
 const emptyConclusion:Conclusion = {
-  id:'test', title:'Test', parts:[], isComplete:false, isLocked:false, isOptional:false,
-  incorrectGuessCount:0, unlockConclusionIds:[], revealRoomIds:[]
+  ...createDefaultConclusion(), id:'test', title:'Test'
 };
 
 describe('bookImageUrlUtil', () => {

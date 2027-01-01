@@ -18,5 +18,7 @@ export function areAllRequiredConclusionsComplete(conclusions:readonly Readonly<
 }
 
 export function countShameMarks(conclusions:readonly Readonly<Conclusion>[]):number {
-  return conclusions.reduce((count, conclusion) => count + Math.max(0, conclusion.incorrectGuessCount - 1), 0);
+  let count = 0;
+  conclusions.forEach(c => count += c.incorrectGuessCount);
+  return count;
 }

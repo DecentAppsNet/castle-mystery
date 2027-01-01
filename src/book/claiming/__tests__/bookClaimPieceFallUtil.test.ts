@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createDefaultConclusion } from '@/conclusions/types/Conclusion';
 import { createAnswerSet } from '@/conclusions';
 import { prepareBookClaimPieceFalls } from '../bookClaimPieceFallUtil';
 import { applyBookClaimResults } from '../bookClaimResultUtil';
@@ -16,8 +17,7 @@ function _fixture(correct:boolean = true) {
   const blank:ClozeBlank = { type:'blank', answerSet, correctAnswerIndexes:[0], playerAnswerIndex:0 };
   const page:Extract<BookPage, { kind:'conclusion' }> = {
     kind:'conclusion', headingText:'', chapterNo:1, levelUrl:'first.md', answerSetIdToPieceStyleNoMap:{ people:3 }, layoutTweaks:[],
-    conclusion:{ id:'fall', title:'Fall', parts:[blank], isComplete:false, isLocked:false, isOptional:false,
-      incorrectGuessCount:0, unlockConclusionIds:[], revealRoomIds:[] }
+    conclusion:{ ...createDefaultConclusion(), id:'fall', title:'Fall', parts:[blank] }
   };
   const claim:BookClaimState = { page, conclusionPageI:0, blanks:[blank], correct, startedAt:100,
     resultApplied:false, ejectedCount:0 };

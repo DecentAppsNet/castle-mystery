@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createDefaultConclusion } from '@/conclusions/types/Conclusion';
 
 import { createLayout } from '@/canvasControls';
 import { createAnswerSet } from '@/conclusions';
@@ -18,8 +19,7 @@ function _createPreparedBook(conclusionPageI:number = 0) {
   const otherBlank:ClozeBlank = { ...blank, correctAnswerIndexes:[1] };
   const page:Extract<BookPage, { kind:'conclusion' }> = {
     kind:'conclusion', headingText:'', chapterNo:1, levelUrl:'first.md', answerSetIdToPieceStyleNoMap:{ people:3 }, layoutTweaks:[],
-    conclusion:{ id:'synthetic', title:'Synthetic', parts:[blank, otherBlank], isComplete:false,
-      isLocked:false, isOptional:false, incorrectGuessCount:0, unlockConclusionIds:[], revealRoomIds:[] }
+    conclusion:{ ...createDefaultConclusion(), id:'synthetic', title:'Synthetic', parts:[blank, otherBlank] }
   };
   const piece = { kind:'answer' as const, pageI:conclusionPageI, text:'First', styleNo:3, xPercent:50, yPercent:50, placement:null };
   const parkedPiece = { ...piece, text:'Second', xPercent:75, yPercent:75 };

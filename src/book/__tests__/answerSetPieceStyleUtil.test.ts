@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { createAnswerSet } from '@/conclusions';
 import AnswerSet from '@/conclusions/types/AnswerSet';
 import ClozeBlank from '@/conclusions/types/ClozeBlank';
-import Conclusion from '@/conclusions/types/Conclusion';
+import Conclusion, { createDefaultConclusion } from '@/conclusions/types/Conclusion';
 import { generateAnswerSetIdToPieceStyleNoMap } from '../answerSetPieceStyleUtil';
 import { NOTE_PIECE_STYLE_NO } from '../pieces/pieceFlairUtil';
 
 function _createConclusion(answerSets:readonly AnswerSet[], id:string = 'one'):Conclusion {
   return {
+    ...createDefaultConclusion(),
     id, title:id,
-    parts:answerSets.map(answerSet => ({ type:'blank', answerSet, correctAnswerIndexes:[0], playerAnswerIndex:-1 })),
-    isComplete:false, isLocked:false, isOptional:false, incorrectGuessCount:0, unlockConclusionIds:[], revealRoomIds:[]
+    parts:answerSets.map(answerSet => ({ type:'blank', answerSet, correctAnswerIndexes:[0], playerAnswerIndex:-1 }))
   };
 }
 

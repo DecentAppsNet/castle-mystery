@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createDefaultConclusion } from '@/conclusions/types/Conclusion';
 import { createAnswerSet } from '@/conclusions';
 import ClozeBlank from '@/conclusions/types/ClozeBlank';
 import { calcBookClaimMessageAlpha, prepareBookClaimGlints } from '../bookClaimPresentationUtil';
@@ -17,9 +18,9 @@ function _createClaim(count:number = 2, correct:boolean = true):BookClaimState {
   }));
   const page:Extract<BookPage, { kind:'conclusion' }> = {
     kind:'conclusion', headingText:'', chapterNo:1, levelUrl:'first.md', answerSetIdToPieceStyleNoMap:{ people:3 }, layoutTweaks:[],
-    conclusion:{ id:'presentation', title:'Presentation', parts:blanks.flatMap(blank => [
+    conclusion:{ ...createDefaultConclusion(), id:'presentation', title:'Presentation', parts:blanks.flatMap(blank => [
       { type:'text' as const, text:' then ' }, blank
-    ]), isComplete:false, isLocked:false, isOptional:false, incorrectGuessCount:0, unlockConclusionIds:[], revealRoomIds:[] }
+    ]) }
   };
   return { page, conclusionPageI:0, blanks, startedAt:STARTED_AT, correct, resultApplied:false, ejectedCount:0 };
 }

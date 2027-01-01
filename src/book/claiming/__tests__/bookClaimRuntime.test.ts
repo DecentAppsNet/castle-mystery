@@ -1,11 +1,14 @@
 // Nonvisual timed-claim contracts through real exported updater, input, navigation, and layout APIs.
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createDefaultConclusion } from '@/conclusions/types/Conclusion';
 import { createLayout, findControlRect } from '@/canvasControls';
 import { clearSeed, setSeed } from '@/common/randUtil';
+import { hasTag } from '@/common/tagCharUtil';
 import { createAnswerSet } from '@/conclusions';
 import ClozeBlank from '@/conclusions/types/ClozeBlank';
 import { claimBookConclusion, updateBookClaim as advanceClaim, updateBookClaimControls } from '../bookClaimControlUtil';
 import { calcBookClaimMessageAlpha } from '../bookClaimPresentationUtil';
+import { Codes } from '../instructionUtil';
 import { onBookMouseDown, onBookMouseOver, onBookMouseUp, onBookMouseWheel } from '@/book/eventHandlers';
 import { goNextPage, goPrevPage, setPageNavigationButtonVisibility } from '@/book/navigationUtil';
 import { updatePieceStackForConclusionPages } from '@/book/pieces';
@@ -31,8 +34,8 @@ function _createFixture(correct:boolean = false, pageNo:number = 1, conclusionId
   const otherBlank:ClozeBlank = { type:'blank', answerSet, correctAnswerIndexes:[correct ? 1 : 0], playerAnswerIndex:1 };
   const page:Extract<BookPage, { kind:'conclusion' }> = {
     kind:'conclusion', headingText:'', chapterNo:1, levelUrl:'first.md', answerSetIdToPieceStyleNoMap:{ people:3 }, layoutTweaks:[],
-    conclusion:{ id:conclusionId, title:'Runtime', parts:[blank, { type:'text', text:' then ' }, otherBlank],
-      isComplete:false, isLocked:false, isOptional:false, incorrectGuessCount:0, unlockConclusionIds:[], revealRoomIds:[] }
+    conclusion:{ ...createDefaultConclusion(), id:conclusionId, title:'Runtime',
+      parts:[blank, { type:'text', text:' then ' }, otherBlank] }
   };
   const bookState = createDefaultBookState();
   bookState.isVisible = true;
@@ -122,7 +125,7 @@ describe('book claim runtime', () => {
     it('captures failure without mutating answers or inventory and does not rejudge later correctness', () => {
       const { bookState, page, blank, otherBlank } = _createFixture();
       const stack = bookState.pieceStack;
-      const before = structuredClone(stack);
+      const before = structuredClone({ stack, page });
       claimBookConclusion(bookState, 1, STARTED_AT);
       const claim = bookState.claimState!;
       expect(claim).toMatchObject({ conclusionPageI:0, correct:false, startedAt:STARTED_AT, resultApplied:false, ejectedCount:0 });
@@ -132,7 +135,10 @@ describe('book claim runtime', () => {
       expect(page.conclusion.incorrectGuessCount).toBe(0);
       expect([blank.playerAnswerIndex, otherBlank.playerAnswerIndex]).toEqual([0, 1]);
       expect(bookState.pieceStack).toBe(stack);
-      expect(stack).toEqual(before);
+      const hint = page.conclusion.lastGuessHintText;
+      expect(hasTag(hint, Codes.MILD_TWO_BLANKS)).toBe(true);
+      before.page.conclusion.lastGuessHintText = hint;
+      expect(stack).toEqual(before.stack);
       otherBlank.correctAnswerIndexes.splice(0, 1, 1);
       const afterAuthorChange = structuredClone(stack);
       setSeed(503);

@@ -1067,7 +1067,7 @@ r...
 
 # Conclusions
 
-* characters=King Frederick | Maryam bint Yūsuf | Matteo il Toro | Furia | Gualtiero of Masala | Pope Innocent III | Garsenda II de Sabran | Alfonso of Aragon | Roberto di Monreale | Ugolino di Conti | Benedetto di Monreale
+* characters=King Frederick | Maryam bint Yūsuf | Matteo il Toro | Furia | Gualtiero di Palearia | Pope Innocent III | Garsenda II de Sabran | Alfonso of Aragon | Roberto di Monreale | Ugolino di Conti | Benedetto di Monreale
 * senses=the overhead rafters | a manner of speaking | fear of recapture | a gilded cage | an unexpected disguise | the Chancellor's custody | the King's secret hiding place | a fit of rage
 * items=glove | net | discarded note | kitchen knife | broth cauldron | manuscript
 

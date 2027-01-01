@@ -2,21 +2,15 @@
 import { describe, expect, it } from 'vitest';
 import { createAnswerSet } from '../answerSetUtil';
 import { countConclusionMistakes, isConclusionMissingAnswers } from '../conclusionUtil';
-import Conclusion from '../types/Conclusion';
+import Conclusion, { createDefaultConclusion } from '../types/Conclusion';
 import { UNSPECIFIED_ANSWER } from '../types/ClozeBlank';
 import ClozePartType from '../types/ClozePartType';
 
 function createConclusion(overrides:Partial<Conclusion> = {}):Conclusion {
   return {
+    ...createDefaultConclusion(),
     id:'test-conclusion',
     title:'Test Statement',
-    parts:[],
-    isComplete:false,
-    isLocked:false,
-    isOptional:false,
-    incorrectGuessCount:0,
-    unlockConclusionIds:[],
-    revealRoomIds:[],
     ...overrides
   };
 }

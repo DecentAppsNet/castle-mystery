@@ -3,7 +3,7 @@
 
 import ClozePart from "@/conclusions/types/ClozePart";
 import ClozePartType from "@/conclusions/types/ClozePartType";
-import Conclusion from "@/conclusions/types/Conclusion";
+import Conclusion, { createDefaultConclusion } from "@/conclusions/types/Conclusion";
 import { isCharacterInteractive } from "@/game/interactivityUtil";
 import Character from "@/game/types/Character";
 import ClozeCategory from "./types/ClozeCategory";
@@ -108,15 +108,13 @@ export function createGeneratedIdentityConclusion(conclusionsSectionText:string,
   if (!parts.length || errors.count > originalErrorCount) return null;
 
   const conclusion:Conclusion = {
-    incorrectGuessCount:0,
+    ...createDefaultConclusion(),
     id:'identities',
     title:convertStraightQuotesToDirectional(overrides.title ?? 'Identities'),
     parts,
     unlockConclusionIds:overrides.unlockConclusionIds ?? [],
     revealRoomIds:overrides.revealRoomIds ?? [],
-    isComplete:false,
-    isOptional:overrides.isOptional,
-    isLocked:false
+    isOptional:overrides.isOptional
   }
   return conclusion;
 }
