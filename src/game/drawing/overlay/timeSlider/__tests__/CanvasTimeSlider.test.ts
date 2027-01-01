@@ -95,11 +95,7 @@ describe('canvas timeline scrubbing', () => {
     playPause(true);
     updateGameState(gameState, popPlayerEvents(), 100, 1);
 
-    mouseMove(patPoint.x, patPoint.y);
-    mouseDown(patPoint.x, patPoint.y);
-    mouseWheel(-1);
-    playPause(false);
-    updateGameState(gameState, popPlayerEvents(), 150, 1, undefined, true);
+    updateGameState(gameState, [], 150, 1, undefined, true);
 
     expect(gameState.canvasTimeSlider.state).toBe('Active');
     expect(gameState.hoveredCharacterId).toBeNull();
@@ -109,9 +105,11 @@ describe('canvas timeline scrubbing', () => {
     expect(gameState.camera.targetZoomAmount).toBe(.5);
 
     mouseDown(patPoint.x, patPoint.y);
-    updateGameState(gameState, popPlayerEvents(), 200, 1);
-    expect(gameState.canvasTimeSlider.state).toBe('Inactive');
+    playPause(false);
+    updateGameState(gameState, popPlayerEvents(), 200, 1, undefined, true);
+    expect(gameState.canvasTimeSlider.state).toBe('Active');
     expect(gameState.activeCharacterId).toBe('pat');
+    expect(gameState.isPlaying).toBe(false);
   });
 
   it('zooms on a press while already hovered and restores zoom on release inside the slider', () => {
@@ -239,7 +237,7 @@ describe('canvas timeline scrubbing', () => {
     expect(camera.currentRect).toEqual(previousTarget);
   });
 
-  it('accepts drag updates but ignores competing input and hover while active', () => {
+  it('accepts drag updates but ignores competing input and hover while scrubbing', () => {
     const { gameState, patPoint } = _createScrubScene();
     gameState.camera.zoomAmount = .5;
     mouseMove(patPoint.x, patPoint.y);
@@ -261,7 +259,7 @@ describe('canvas timeline scrubbing', () => {
     expect(gameState.isPlaying).toBe(false);
   });
 
-  it('keeps commands before the press and accepts commands after release in the same frame', () => {
+  it('keeps commands before the press and accepts commands after release over the slider in the same frame', () => {
     const { gameState, patPoint } = _createScrubScene();
     gameState.camera.zoomAmount = .5;
     mouseWheel(-1);
@@ -270,14 +268,14 @@ describe('canvas timeline scrubbing', () => {
     mouseMove(patPoint.x, patPoint.y, .25);
     mouseWheel(1);
     playPause(false);
-    mouseUp(patPoint.x, patPoint.y, true);
+    mouseUp(patPoint.x, patPoint.y, false, true);
     changeTime(7_000);
     playPause(true);
-    updateGameState(gameState, popPlayerEvents(), 100, 1);
+    updateGameState(gameState, popPlayerEvents(), 100, 1, undefined, true);
 
     expect(gameState.camera.zoomAmount).toBe(.6);
     expect(gameState.metaTimeEffects).toContainEqual(expect.objectContaining({ kind:'pause', startTime:100 }));
-    expect(gameState.canvasTimeSlider.state).toBe('Inactive');
+    expect(gameState.canvasTimeSlider.state).toBe('Active');
     expect(gameState.time).toBe(7_000);
     expect(gameState.isPlaying).toBe(true);
   });

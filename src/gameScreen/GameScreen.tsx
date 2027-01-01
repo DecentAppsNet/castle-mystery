@@ -119,7 +119,7 @@ function GameScreen({ inputDisabled, initialLevelUrl, onChangeScreen, onInitComp
   }
 
   function _isInputDisabled():boolean {
-    return _isViewInputDisabled() || gameState?.canvasTimeSlider.state === 'Active';
+    return _isViewInputDisabled() || levelViewRef.current?.isScrubTracking() === true;
   }
 
   async function _returnToTitle():Promise<void> {
@@ -217,7 +217,7 @@ function GameScreen({ inputDisabled, initialLevelUrl, onChangeScreen, onInitComp
   useLayoutEffect(() => {
     if (!gameState) return;
     const onKeyDown = (event:KeyboardEvent) => {
-      if (!_isViewInputDisabled() && gameState.canvasTimeSlider.state === 'Active') {
+      if (!_isViewInputDisabled() && levelViewRef.current?.isScrubTracking()) {
         if (['ArrowRight', 'ArrowLeft', 'Space', 'Tab'].includes(event.code)) event.preventDefault();
         return;
       }

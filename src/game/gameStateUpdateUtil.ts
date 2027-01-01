@@ -102,8 +102,8 @@ export function updateGameState(gameState:GameState, events:PlayerEvent[], metaT
       _seekCanvasScrub(gameState, scrubPress, metaTime);
       return;
     }
-    if (slider.state === 'Active' && event.type !== PlayerEventType.MOUSEUP) {
-      if (slider.isScrubbing && event.type === PlayerEventType.MOUSEMOVE) _seekCanvasScrub(gameState, (event as MouseMoveEvent).scrubFraction, metaTime);
+    if (slider.isScrubbing && event.type !== PlayerEventType.MOUSEUP) {
+      if (event.type === PlayerEventType.MOUSEMOVE) _seekCanvasScrub(gameState, (event as MouseMoveEvent).scrubFraction, metaTime);
       return;
     }
     const snapshotCharacters = gameState.timelineSnapshot.characters;
