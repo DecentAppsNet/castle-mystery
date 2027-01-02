@@ -123,7 +123,7 @@ function SettingsDialog({isOpen, onClose, initialGroupId}:Props) {
       console.error(err);
       return;
     }
-    close();
+    onClose();
   }
 
   const groupNames = groupOptions.map(o => o.displayName);

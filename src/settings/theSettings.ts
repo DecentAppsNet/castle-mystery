@@ -1,11 +1,11 @@
 import PlayerSettings, { createDefaultPlayerSettings } from "./types/PlayerSettings";
+import { getPlayerSettings as loadPlayerSettings, setPlayerSettings } from "@/persistence/playerSettings";
 
 let theSettings:PlayerSettings|null = null;
 
 async function _loadPlayerSettings():Promise<PlayerSettings> {
-  // TODO - add loading from persistence. A function under /src/persistence/playerSettings.ts will check that all expected type 
-  // members are present. This function would be the place for any additional validation of the data needed. (if any)
-  return createDefaultPlayerSettings();
+  const nextSettings = await loadPlayerSettings();
+  return nextSettings ?? createDefaultPlayerSettings();
 }
 
 export async function getPlayerSettings():Promise<PlayerSettings> {
@@ -15,5 +15,5 @@ export async function getPlayerSettings():Promise<PlayerSettings> {
 
 export async function updatePlayerSettings(settings:PlayerSettings):Promise<void> {
   theSettings = settings;
-  // TODO - add saving to persistence.
+  await setPlayerSettings(settings);
 }
