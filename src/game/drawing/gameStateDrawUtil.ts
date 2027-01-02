@@ -4,7 +4,7 @@
 
 import { assertNonNullable } from "decent-portal";
 
-import { DRAW_RESERVED_RECTS } from "@/developer/config";
+import { getPlayerSettings } from '@/settings';
 import CanvasLayoutPlanner from "@/game/CanvasLayoutPlanner";
 import { isCharacterInteractive, isItemInteractive } from "../interactivityUtil";
 import { calcRoomRoofBounds } from "../roomRoofUtil";
@@ -65,7 +65,7 @@ function _drawSceneFade(context:CanvasRenderingContext2D, { fadeOutAmount, inter
 }
 
 function _drawReservedRects(layoutPlanner:CanvasLayoutPlanner, context:CanvasRenderingContext2D) {
-  if (!DRAW_RESERVED_RECTS) return;
+  if (!getPlayerSettings().drawReservedRects) return;
   context.save();
   context.strokeStyle = '#f00';
   context.lineWidth = 1;

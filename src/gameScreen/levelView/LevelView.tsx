@@ -22,7 +22,7 @@ import { drawBook, showBook, hideBook, findBookNoteClick, onBookMouseDown, onBoo
 import BookState from '@/book/types/BookState';
 import Piece from '@/book/types/Piece';
 import { findMetaTimeNow } from '@/game/metaTimeUtil';
-import { DRAW_FPS_COUNTER } from '@/developer/config';
+import { getPlayerSettings } from '@/settings';
 import { updateAndDrawFps } from '@/developer/fpsUtil';
 import AddPageNoteDialog from './dialogs/AddPageNoteDialog';
 import { createPageNoteActions } from './dialogs/pageNoteActions';
@@ -295,7 +295,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
       drawBook(bookState, findMetaTimeNow(), currentGameState.imageSet, context, onStorageError, loadedLevelUrl, onBookImmediateSave);
     }
     _cancelInvalidBookDrag();
-    if (frame.canRenderScene && currentGameState && DRAW_FPS_COUNTER) {
+    if (frame.canRenderScene && currentGameState && getPlayerSettings().drawFpsCounter) {
       updateAndDrawFps(frameStartMetaTime, findMetaTimeNow(), context);
     }
 

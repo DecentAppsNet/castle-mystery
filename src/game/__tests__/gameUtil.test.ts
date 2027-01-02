@@ -10,9 +10,12 @@ import { ImageSet } from '@/imageLoading';
 import { pauseGameState, updateGameState } from '@/game/gameStateUpdateUtil';
 import PlayerEventType from '@/game/playerEvents/types/PlayerEventType';
 import { loadValidLevelForTest, replaceSection } from '@/levelLoading/__tests__/testLevelUtil';
+import { createDefaultPlayerSettings } from '@/settings/types/PlayerSettings';
 import levelTimesBaseText from '@/levelLoading/__tests__/fixtures/level-times-base.md?raw';
 import discoveryStateText from './fixtures/discovery-state.md?raw';
 import fadePlaytestText from './fixtures/fade-playtest.md?raw';
+
+vi.mock('@/settings', () => ({ getPlayerSettings:() => createDefaultPlayerSettings() }));
 
 describe('gameUtil', () => {
   afterEach(() => {

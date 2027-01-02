@@ -2,7 +2,7 @@
    If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
 import { hatchRect } from "@/common/drawing/hatchUtil";
-import { DISPLAY_SLIDER_TIME } from "@/developer/config";
+import { getPlayerSettings } from '@/settings';
 import { COLOR_BLACK, COLOR_SPEECH_BUBBLE_FILL } from "@/game/drawing/drawColorConstants";
 import { drawPlayPauseGlyph } from "@/game/effects/playPauseEffectUtil";
 import Rect from "@/game/types/Rect";
@@ -278,7 +278,7 @@ export function drawTimeSlider(context:CanvasRenderingContext2D, time:number, { 
   _drawHead(context, headImage, 0, 0, THUMB_HEIGHT_CHR * unit, grooveStroke);
   context.restore();
 
-  if (DISPLAY_SLIDER_TIME) {
+  if (getPlayerSettings().showTimeOnSlider) {
     _drawSliderTime(context, time, baseLeft + baseWidth / 2, centerY + grooveStroke / 2,
       baseTop + baseHeight, baseWidth, grooveStroke);
   }

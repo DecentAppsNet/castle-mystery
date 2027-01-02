@@ -4,7 +4,7 @@
 
 import { assertNonNullable } from "decent-portal";
 
-import { DRAW_ITEM_DIAGNOSTICS } from "@/developer/config";
+import { getPlayerSettings } from '@/settings';
 import CanvasLayoutPlanner from "@/game/CanvasLayoutPlanner";
 import { calcItemCuboidHeightPixels, calcItemCuboidWidthPixels } from "@/game/itemSizeUtil";
 import { isItemInteractive } from "@/game/interactivityUtil";
@@ -152,7 +152,7 @@ function _drawItemImage(image:ImageAsset, x:number, y:number, imageRect:ItemImag
   if (!image.image.width || !image.image.height) return;
   const { x:drawX, y:drawY, width, height } = _getItemImageDestination(x, y, imageRect);
   imageSet.drawImage(image, drawX, drawY, width, height, context);
-  if (DRAW_ITEM_DIAGNOSTICS && imageRect.widthPixels > 0 && imageRect.heightPixels > 0) {
+  if (getPlayerSettings().drawItemDiagnostics && imageRect.widthPixels > 0 && imageRect.heightPixels > 0) {
     context.strokeStyle = '#f00';
     context.lineWidth = 1;
     context.strokeRect(drawX, drawY, imageRect.widthPixels, imageRect.heightPixels);

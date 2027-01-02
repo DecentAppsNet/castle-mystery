@@ -10,7 +10,7 @@ function _isObject(something:unknown):something is object {
   return typeof something === 'object' && something !== null && !Array.isArray(something);
 }
 
-export async function getPlayerSettings():Promise<PlayerSettings|null> {
+export async function loadPlayerSettings():Promise<PlayerSettings|null> {
   const text = await getText(PLAYER_SETTINGS_KEY);
   if (text === null) return null;
 

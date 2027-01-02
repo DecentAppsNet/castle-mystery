@@ -4,6 +4,9 @@ import { calcBottomControlGeometry } from '../bottomControlGeometry';
 import { drawTimeSlider } from '../timeSliderDrawUtil';
 import type CanvasMarkerModel from '../types/CanvasMarkerModel';
 import type Point from '@/game/types/Point';
+import { createDefaultPlayerSettings } from '@/settings/types/PlayerSettings';
+
+vi.mock('@/settings', () => ({ getPlayerSettings:() => createDefaultPlayerSettings() }));
 
 afterEach(() => vi.unstubAllGlobals());
 

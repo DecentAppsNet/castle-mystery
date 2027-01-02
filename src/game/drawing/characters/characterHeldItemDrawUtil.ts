@@ -2,7 +2,7 @@
   If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
 import { calcItemCuboidHeightPixels, calcItemCuboidWidthPixels } from "@/game/itemSizeUtil";
-import { DRAW_CHARACTER_DIAGNOSTICS } from '@/developer/config';
+import { getPlayerSettings } from '@/settings';
 import { isItemInteractive } from "@/game/interactivityUtil";
 import { COLUMN_WIDTH } from "@/game/roomGridUtil";
 import { calcItemSpritePanelOffset } from "../roomPanelProjectionUtil";
@@ -62,7 +62,7 @@ function _drawHeldItem(item:Item, character:Character, layout:CharacterLayout, h
   context.transform(transform.horizontalX, transform.horizontalY, transform.verticalX, transform.verticalY,
     transform.translateX, transform.translateY);
   drawItemAtCanvasPosition(item, centeredRect.x - rect.x, centeredRect.y - rect.y, imageDrawRect, context, imageSet);
-  if (DRAW_CHARACTER_DIAGNOSTICS && rect.width > 0 && rect.height > 0) {
+  if (getPlayerSettings().drawCharacterDiagnostics && rect.width > 0 && rect.height > 0) {
     context.strokeStyle = '#00f';
     context.lineWidth = 1;
     context.strokeRect(centeredRect.x, centeredRect.y, centeredRect.width, centeredRect.height);

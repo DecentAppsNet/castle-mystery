@@ -2,7 +2,7 @@
   If this file grows beyond 500 lines of code, read the "Refactoring Large Files" section in CONTRIBUTING.md before making changes. */
 
 import { clamp } from "@/common/numberUtil";
-import { DRAW_CHARACTER_DIAGNOSTICS } from '@/developer/config';
+import { getPlayerSettings } from '@/settings';
 import CanvasLayoutPlanner from "@/game/CanvasLayoutPlanner";
 import { isCharacterInteractive } from "@/game/interactivityUtil";
 import { getPopoverItems } from "@/game/itemOwnershipUtil";
@@ -258,7 +258,7 @@ export function drawCharacter(character:Character, displayPosition:Position, sca
   drawHeldItemsBehindCharacter(character, layout, scalingFactors, context, imageSet);
   drawCharacterBody(layout.parts, character.facingDirection, imageSet, scalingFactors.roomLineWidth, context);
   drawHeldItemsInFrontOfCharacter(character, layout, scalingFactors, context, imageSet);
-  if (DRAW_CHARACTER_DIAGNOSTICS) drawCharacterAttachmentMarkers(layout.parts, context);
+  if (getPlayerSettings().drawCharacterDiagnostics) drawCharacterAttachmentMarkers(layout.parts, context);
 }
 
 export function drawCharacterPopover(character:CharacterWithEffects, scalingFactors:ScalingFactors, context:CanvasRenderingContext2D, time:number,
