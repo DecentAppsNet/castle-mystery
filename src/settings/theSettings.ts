@@ -1,3 +1,4 @@
+import { assertNonNullable } from "decent-portal";
 import PlayerSettings, { createDefaultPlayerSettings } from "./types/PlayerSettings";
 import { getPlayerSettings as loadPlayerSettings, setPlayerSettings } from "@/persistence/playerSettings";
 
@@ -8,12 +9,17 @@ async function _loadPlayerSettings():Promise<PlayerSettings> {
   return nextSettings ?? createDefaultPlayerSettings();
 }
 
-export async function getPlayerSettings():Promise<PlayerSettings> {
-  if (!theSettings) theSettings = await _loadPlayerSettings();
+export function getPlayerSettings():PlayerSettings {
+  assertNonNullable(theSettings);
   return theSettings;
 }
 
 export async function updatePlayerSettings(settings:PlayerSettings):Promise<void> {
   theSettings = settings;
   await setPlayerSettings(settings);
+}
+
+export async function initPlayerSettingsAsNeeded():Promise<void> {
+  if (theSettings) return;
+  theSettings = await _loadPlayerSettings();
 }

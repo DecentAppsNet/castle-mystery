@@ -336,15 +336,14 @@ describe('book claim resolution', () => {
     });
   });
 
-  it('routes a real hand-button click to claim only its conclusion', async () => {
+  it('routes a real hand-button click to claim only its conclusion', () => {
     const { bookState, page, otherBlank, layout } = _createFixture();
     otherBlank.correctAnswerIndexes.push(1);
     updateBookClaimControls(bookState);
     const rect = findControlRect(layout.controlLayout, 'claim');
-    vi.mocked(getPlayerSettings).mockResolvedValueOnce(createDefaultPlayerSettings());
+    vi.mocked(getPlayerSettings).mockReturnValueOnce(createDefaultPlayerSettings());
     expect(onBookMouseDown(rect.x + rect.width / 2, rect.y + rect.height / 2, 123, bookState, true)).toBe(false);
-    await vi.waitFor(() => expect(bookState.claimState)
-      .toMatchObject({ page, conclusionPageI:0, startedAt:123, correct:true, resultApplied:false }));
+    expect(bookState.claimState).toMatchObject({ page, conclusionPageI:0, startedAt:123, correct:true, resultApplied:false });
     expect(page.conclusion.isComplete).toBe(false);
     updateBookClaim(bookState, 5622);
     expect(page.conclusion.isComplete).toBe(false);

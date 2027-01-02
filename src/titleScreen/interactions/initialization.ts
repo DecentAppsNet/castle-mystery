@@ -7,6 +7,7 @@ import { getBookSaveState } from '@/persistence/bookSaveState';
 import { isServingLocally } from '@/developer/devEnvUtil';
 import { CASTLE_URL, CLOUD_URLS, FREDERICK_HEAD_URL, FURIA_FLYING_URL, FURIA_PERCHING_URL } from '../titleImageUrls';
 import type TitleInitResult from '../types/TitleInitResult';
+import { initPlayerSettingsAsNeeded } from '@/settings/theSettings';
 
 async function _loadVersionLabel():Promise<string|null> {
   try {
@@ -30,15 +31,19 @@ function _isPlainMarkdownFilename(filename:string):boolean {
     && [...name.slice(1)].every(character => (startCharacters + '. ').includes(character));
 }
 
-export async function init(onVersionLabel:(label:string|null) => void,
-  allowLevelOverride:boolean):Promise<TitleInitResult|{ levelUrl:string }> {
+// TODO - readability mess on next line.
+export async function init(onVersionLabel:(label:string|null) => void, allowLevelOverride:boolean):Promise<TitleInitResult|{ levelUrl:string }> {
+
+  await initPlayerSettingsAsNeeded();
+
   if (allowLevelOverride && isServingLocally()) {
     const filename = new URLSearchParams(window.location.search).get('level');
     if (filename && _isPlainMarkdownFilename(filename)) {
       return { levelUrl:`/levels/${encodeURIComponent(filename)}` };
     }
   }
-  void _loadVersionLabel().then(onVersionLabel);
+  
+  _loadVersionLabel().then(onVersionLabel);
   const imageSet = new ImageSet();
   const [results, bookSaveKind] = await Promise.all([
     Promise.allSettled([CASTLE_URL, ...CLOUD_URLS, FREDERICK_HEAD_URL, FURIA_FLYING_URL, FURIA_PERCHING_URL]

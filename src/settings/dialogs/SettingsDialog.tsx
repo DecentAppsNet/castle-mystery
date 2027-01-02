@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import ModalDialog from "@/components/modalDialogs/ModalDialog";
 import styles from './SettingsDialog.module.css';
@@ -38,19 +38,28 @@ const yesNoOptions:SettingOption[] = [
   {id:'false', displayName:'No', explanation:null}
 ]
 
+const developerOptions = [
+  { key:'showTimeOnSlider', label:'Show time on slider?' },
+  { key:'drawReservedRects', label:'Draw reserved rectangles?' },
+  { key:'drawCharacterDiagnostics', label:'Draw character diagnostics?' },
+  { key:'drawItemDiagnostics', label:'Draw item diagnostics?' },
+  { key:'drawFpsCounter', label:'Show FPS counter?' }
+] as const;
+
 function _renderNoSettingsAvailable() {
   return <p className={styles.emptyMessage}>No settings available yet.</p>
 }
 
 function _renderDeveloperContent(settings:PlayerSettings, setSettings:(settings:PlayerSettings) => void) {
-  return <>
-    <SelectorSettingsRow 
-      label='Show time on slider?' 
+  return developerOptions.map(({ key, label }) => (
+    <SelectorSettingsRow
+      key={key}
+      label={label}
       options={yesNoOptions}
-      selectedId={settings.showTimeOnSlider ? 'true' : 'false'} 
-      onChange={(nextId) => setSettings({...duplicatePlayerSettings(settings), showTimeOnSlider:nextId === 'true'})}
+      selectedId={settings[key] ? 'true' : 'false'}
+      onChange={(nextId) => setSettings({...duplicatePlayerSettings(settings), [key]:nextId === 'true'})}
     />
-  </>;
+  ));
 }
 
 function _renderGameplayContent(settings:PlayerSettings, setSettings:(settings:PlayerSettings) => void) {
@@ -107,13 +116,8 @@ function _findGroupIById(groupId:GroupId):number {
 }
 
 function SettingsDialog({isOpen, onClose, initialGroupId}:Props) {
-  const [settings, setSettings] = useState<PlayerSettings|null>(null);
+  const [settings, setSettings] = useState(getPlayerSettings);
   const [groupI, setGroupI] = useState<number>(_findGroupIById(initialGroupId));
-
-  useEffect(() => {
-    if (settings) return;
-    getPlayerSettings().then(setSettings);
-  }, []);
 
   async function _onSettingsChange(nextSettings:PlayerSettings) {
     setSettings(nextSettings);
@@ -130,7 +134,7 @@ function SettingsDialog({isOpen, onClose, initialGroupId}:Props) {
     <ModalDialog title="Settings" onCancel={onClose} isOpen={isOpen}>
       <Selector optionNames={groupNames} selectedOptionNo={groupI} onChange={setGroupI} displayAsTabs/>
       <div className={styles.groupPanel}>
-        {settings === null ? null : _renderGroupContent(groupId, settings, _onSettingsChange)}
+        {_renderGroupContent(groupId, settings, _onSettingsChange)}
       </div>
       <DialogFooter>
         <DialogButton text="Close" onClick={onClose} isPrimary />

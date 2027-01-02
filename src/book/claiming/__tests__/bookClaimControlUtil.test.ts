@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createDefaultConclusion } from '@/conclusions/types/Conclusion';
 import { createLayout, findControlAtPoint, findControlRect, updateControlRect } from '@/canvasControls';
 import { createAnswerSet } from '@/conclusions';
@@ -8,6 +8,9 @@ import { onBookMouseDown } from '@/book/eventHandlers';
 import BookPage from '@/book/types/BookPage';
 import { setPageNavigationButtonVisibility } from '@/book/navigationUtil';
 import { createDefaultBookState } from '@/book/types/BookState';
+import { createDefaultPlayerSettings } from '@/settings/types/PlayerSettings';
+
+vi.mock('@/settings', () => ({ getPlayerSettings:() => createDefaultPlayerSettings() }));
 
 function _createFixture(single:boolean = false, pageNo:number = 1) {
   // Use filled but incorrect answers: claim readiness must not check correctness.

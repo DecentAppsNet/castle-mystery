@@ -288,10 +288,10 @@ describe('book claim runtime', () => {
       expect(layout.controlLayout.controls.find(control => control.id === 'closeBook')?.isVisible).toBe(true);
     });
 
-    it('uses the saved hint style and claims only the displayed conclusion when another spread has the same ID', async () => {
+    it('uses the saved hint style and claims only the displayed conclusion when another spread has the same ID', () => {
       const { bookState, page, blank, otherBlank, layout } = _createFixture(false, 3);
       page.conclusion.incorrectGuessCount = 2;
-      vi.mocked(getPlayerSettings).mockResolvedValueOnce({ ...createDefaultPlayerSettings(), epistemicStyle:'purist' });
+      vi.mocked(getPlayerSettings).mockReturnValueOnce({ ...createDefaultPlayerSettings(), epistemicStyle:'purist' });
       const otherSpread = _createFixture(false, 1, page.conclusion.id);
       bookState.pages[0] = otherSpread.page;
       bookState.pieceStack.push(...otherSpread.bookState.pieceStack);
@@ -300,7 +300,7 @@ describe('book claim runtime', () => {
       const beforeConclusion = structuredClone(otherSpread.page.conclusion);
       const rect = findControlRect(layout.controlLayout, 'claim');
       onBookMouseDown(rect.x + rect.width / 2, rect.y + rect.height / 2, STARTED_AT, bookState, true);
-      await vi.waitFor(() => expect(bookState.claimState?.page).toBe(page));
+      expect(bookState.claimState?.page).toBe(page);
       expect(bookState.claimState?.conclusionPageI).toBe(2);
       expect(hasTag(page.conclusion.lastGuessHintText, Codes.MILD_TWO_BLANKS)).toBe(true);
       claimBookConclusion(bookState, 1, STARTED_AT + 1);

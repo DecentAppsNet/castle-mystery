@@ -160,11 +160,13 @@ function TitleScreen({inputDisabled, allowLevelOverride, onChangeScreen, onInitC
         isOpen={modalDialogName === AboutDialog.name} 
         onOkay={() => { setModalDialogName(null); }}
       />
-      <SettingsDialog 
-        isOpen={modalDialogName === SettingsDialog.name}
-        initialGroupId="gameplay"
-        onClose={() => { setModalDialogName(null); }}
-      />
+      {modalDialogName === SettingsDialog.name && (
+        <SettingsDialog
+          isOpen
+          initialGroupId="gameplay"
+          onClose={() => { setModalDialogName(null); }}
+        />
+      )}
     </>
   );
 }

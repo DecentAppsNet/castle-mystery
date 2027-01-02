@@ -91,11 +91,8 @@ export function onBookMouseDown(canvasX:number, canvasY:number, metaTime:number,
   if (id === 'claim') {
     const { pageNo } = bookState;
     const leftPageNo = isLeftPageNo(pageNo) ? pageNo : pageNo - 1;
-    const page = bookState.pages[leftPageNo - 1];
-    void getPlayerSettings().then(({ epistemicStyle }) => {
-      if (bookState.pageNo !== pageNo || bookState.pages[leftPageNo - 1] !== page) return;
-      claimBookConclusion(bookState, leftPageNo, metaTime, epistemicStyle);
-    }).catch(console.error);
+    const { epistemicStyle } = getPlayerSettings();
+    claimBookConclusion(bookState, leftPageNo, metaTime, epistemicStyle);
   }
   return false;
 }
