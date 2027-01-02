@@ -16,7 +16,8 @@ type GroupId = 'video'|'audio'|'gameplay'|'developer'|'controls';
 type Props = {
   isOpen:boolean,
   initialGroupId:GroupId,
-  onClose:() => void
+  onClose:() => void,
+  onMainMenu?:() => void
 }
 
 const groupOptions:SettingOption[] = [
@@ -83,7 +84,7 @@ function _renderControlsContent() {
         <li>Click on time slider to change position in time or press <span className={styles.key}>left/right</span></li>
         <li>Click on play/pause button to toggle playback or press <span className={styles.key}>space</span>.</li>
         <li>Click on book button to open the book or press <span className={styles.key}>B</span>.</li>
-        <li>Click on gear button to open main menu or press <span className={styles.key}>esc</span>.</li>
+        <li>Click on gear button to open Settings or press <span className={styles.key}>esc</span>.</li>
         <li>Use mousewheel to adjust zoom level.</li>
         <li>Other buttons on the screen can be hovered/clicked.</li>
       </ul>
@@ -115,7 +116,7 @@ function _findGroupIById(groupId:GroupId):number {
   return 0;
 }
 
-function SettingsDialog({isOpen, onClose, initialGroupId}:Props) {
+function SettingsDialog({isOpen, onClose, onMainMenu, initialGroupId}:Props) {
   const [settings, setSettings] = useState(getPlayerSettings);
   const [groupI, setGroupI] = useState<number>(_findGroupIById(initialGroupId));
 
@@ -137,7 +138,8 @@ function SettingsDialog({isOpen, onClose, initialGroupId}:Props) {
         {_renderGroupContent(groupId, settings, _onSettingsChange)}
       </div>
       <DialogFooter>
-        <DialogButton text="Close" onClick={onClose} isPrimary />
+        {onMainMenu && <DialogButton text="Main Menu" onClick={onMainMenu} />}
+        <DialogButton text={onMainMenu ? 'Continue' : 'Close'} onClick={onClose} isPrimary />
       </DialogFooter>
     </ModalDialog>
   );

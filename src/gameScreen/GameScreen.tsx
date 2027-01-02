@@ -21,6 +21,7 @@ import { acceptPreparedLevelState } from './levelPreparation';
 import BookState from "@/book/types/BookState";
 import DeveloperDialog from "@/developer/dialogs/DeveloperDialog";
 import { isServingLocally } from "@/developer/devEnvUtil";
+import SettingsDialog from '@/settings/dialogs/SettingsDialog';
 
 function _isEditableTarget(target:EventTarget|null):boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -53,6 +54,7 @@ function GameScreen({ inputDisabled, initialLevelUrl, onChangeScreen, onInitComp
   const [storageErrorMessage, setStorageErrorMessage] = useState<string|null>(null);
   const [isInitialClosedFramePainted, setIsInitialClosedFramePainted] = useState(false);
   const [modalDialogName, setModalDialogName] = useState<string|null>(null);
+  const isSettingsOpen = modalDialogName === SettingsDialog.name;
   const [developerLevels, setDeveloperLevels] = useState<{ urls:string[], error:string|null }|null>(null);
 
   useEffect(() => {
@@ -120,6 +122,11 @@ function GameScreen({ inputDisabled, initialLevelUrl, onChangeScreen, onInitComp
 
   function _isInputDisabled():boolean {
     return _isViewInputDisabled() || levelViewRef.current?.isScrubTracking() === true;
+  }
+
+  function _openSettings():void {
+    if (_isInputDisabled() || modalDialogName !== null) return;
+    setModalDialogName(SettingsDialog.name);
   }
 
   async function _returnToTitle():Promise<void> {
@@ -217,6 +224,7 @@ function GameScreen({ inputDisabled, initialLevelUrl, onChangeScreen, onInitComp
   useLayoutEffect(() => {
     if (!gameState) return;
     const onKeyDown = (event:KeyboardEvent) => {
+      if (isSettingsOpen) return;
       if (!_isViewInputDisabled() && levelViewRef.current?.isScrubTracking()) {
         if (['ArrowRight', 'ArrowLeft', 'Space', 'Tab'].includes(event.code)) event.preventDefault();
         return;
@@ -260,18 +268,18 @@ function GameScreen({ inputDisabled, initialLevelUrl, onChangeScreen, onInitComp
 
       if (event.code === "Escape") {
         if (modalDialogName || event.defaultPrevented || levelViewRef.current?.handleBookShortcut('hide')) return;
-        _returnToTitle();
+        _openSettings();
         return;
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [gameState, inputDisabled, modalDialogName, onChangeScreen]);
+  }, [gameState, inputDisabled, isSettingsOpen, modalDialogName]);
 
   return (
     <div ref={applicationRootRef} className={styles.container} inert={isGameDisabled || inputDisabled}>
-      <div className={styles.content}>
+      <div className={styles.content} inert={isSettingsOpen}>
         <LevelView 
           ref={levelViewRef}
           gameState={gameState} 
@@ -281,8 +289,8 @@ function GameScreen({ inputDisabled, initialLevelUrl, onChangeScreen, onInitComp
           onBookInteractionCommitted={() => bookSaveCoordinatorRef.current?.requestDebouncedSave()}
           loadedLevelUrl={loadedLevel?.levelUrl ?? null}
           isGameDisabled={_isGameDisabled}
-          isInputDisabled={_isViewInputDisabled}
-          onReturnToTitle={_returnToTitle}
+          isInputDisabled={() => isSettingsOpen || _isViewInputDisabled()}
+          onOpenSettings={_openSettings}
           onChapterLevelSelected={levelUrl => _handleLevelSelect(levelUrl, true)}
           onStateChanged={_handleStateChanged}
           beforeWorldFrame={state => { if (state === saveGameStateRef.current) saveCoordinatorRef.current?.beforeFrame(); }}
@@ -292,6 +300,9 @@ function GameScreen({ inputDisabled, initialLevelUrl, onChangeScreen, onInitComp
         />
         {storageErrorMessage && <p className={styles.storageError} role="alert">{storageErrorMessage}</p>}
       </div>
+      {isSettingsOpen && (
+        <SettingsDialog isOpen initialGroupId="gameplay" onClose={() => setModalDialogName(null)} onMainMenu={_returnToTitle} />
+      )}
       <DeveloperDialog 
         isOpen={modalDialogName===DeveloperDialog.name} 
         levelUrls={developerLevels?.urls ?? []}

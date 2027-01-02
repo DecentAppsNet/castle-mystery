@@ -49,7 +49,7 @@ type Props = {
   loadedLevelUrl:string|null,
   isGameDisabled:() => boolean,
   isInputDisabled:() => boolean,
-  onReturnToTitle:() => Promise<void>,
+  onOpenSettings:() => void,
   onChapterLevelSelected:(levelUrl:string) => void,
   beforeWorldFrame:(gameState:GameState) => void,
   onStateChanged:(gameState:GameState) => void,
@@ -78,7 +78,7 @@ type Props = {
  * Failure keeps curtains closed; unmount cancels a pending close without starting loading.
  * Canvas owns scheduling; elapsed-time progression resumes on drawing after a hidden tab.
  */
-function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSave, onBookInteractionCommitted, loadedLevelUrl, isGameDisabled, isInputDisabled, onReturnToTitle, onChapterLevelSelected,
+function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSave, onBookInteractionCommitted, loadedLevelUrl, isGameDisabled, isInputDisabled, onOpenSettings, onChapterLevelSelected,
     beforeWorldFrame, onStateChanged, onInitialClosedFrame, onOpeningStarted, hasLoadingFailed}:Props) {
   const acceptedGameStateRef = useRef<GameState|null>(gameState); // Game state instance that is ready for drawing use.
   const frameStateRef = useRef<LevelViewFrameState>({ transition:null, preparedCache:null,
@@ -389,7 +389,7 @@ function LevelView({ref, gameState, bookState, onStorageError, onBookImmediateSa
         const currentGameState = acceptedGameStateRef.current;
         if (overlayPress && !bookState?.isVisible && currentGameState
           && findOverlayControlAtPoint(canvasX, canvasY) === overlayPress) {
-          if (overlayPress === 'gear') void onReturnToTitle();
+          if (overlayPress === 'gear') onOpenSettings();
           else if (e.button === 0) toggleCanvasPlayback(currentGameState);
           return;
         }
