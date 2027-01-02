@@ -10,6 +10,7 @@ import { randIntInRange, setSeed } from '@/common/randUtil';
 import { toEnglishNumber } from '@/common/numberTextUtil';
 import { tag } from '@/common/tagCharUtil';
 import ClozeText from '@/conclusions/types/ClozeText';
+import EpistemicStyle from '@/settings/types/EpistemicStyle';
 
 /** @internal Exported for tests to identify message branches without matching prose. */
 export enum Codes {
@@ -297,7 +298,7 @@ function _setConsistentRandomSeed(conclusion:Conclusion) {
   setSeed(seed);
 }
 
-export function getHintText(conclusion:Conclusion):string {
+export function getHintText(conclusion:Conclusion, epistemicStyle:EpistemicStyle):string {
   assert(!isConclusionMissingAnswers(conclusion)); // Only pass completed conclusions.
   _setConsistentRandomSeed(conclusion);
 
@@ -306,19 +307,24 @@ export function getHintText(conclusion:Conclusion):string {
   if (blankCount === 1) return _getSingleAnswerHint(conclusion);
   const trueCount = _countTrueAnswers(conclusion, blankCount);
 
+  if (epistemicStyle === 'purist') return _getMildHint(blankCount);
+
   switch(conclusion.incorrectGuessCount) {
     case 0: return _getMildHint(blankCount);
     case 1: return _getModerateHint(blankCount, trueCount);
     case 2: return _getGenerousHint(blankCount, trueCount);
+    
     default: 
-     // Alternate between analytical and generous hints. The former, while more precise, can be annoying for someone 
-     // trying to guess with conventional solving. The intent of analytical hints is 1. to send a signal to the player that
-     // their guessing implies they want to use a more abstract style of solving, and perhaps dissaude them from this style, or
-     // 2. make the solution abstractly solvable, if that is what player wants. The effort in arriving at the solution may
-     // be akin to completing a game of Mastermind, where a series of guesses are made and possibilities narrowed based on feedback.
-     return (conclusion.incorrectGuessCount % 2 === 1) 
-      ? _getAnalyticalHint(conclusion, blankCount, trueCount)
-      : _getGenerousHint(blankCount, trueCount);
+      if (epistemicStyle !== 'experimenter') return _getGenerousHint(blankCount, trueCount);
+
+      // Alternate between analytical and generous hints. The former, while more precise, can be annoying for someone 
+      // trying to guess with conventional solving. The intent of analytical hints is 1. to send a signal to the player that
+      // their guessing implies they want to use a more abstract style of solving, and perhaps dissaude them from this style, or
+      // 2. make the solution abstractly solvable, if that is what player wants. The effort in arriving at the solution may
+      // be akin to completing a game of Mastermind, where a series of guesses are made and possibilities narrowed based on feedback.
+      return (conclusion.incorrectGuessCount % 2 === 1) 
+          ? _getAnalyticalHint(conclusion, blankCount, trueCount)
+          : _getGenerousHint(blankCount, trueCount);
   }
 }
 

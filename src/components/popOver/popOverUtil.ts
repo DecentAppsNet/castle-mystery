@@ -5,7 +5,7 @@ import Direction from "./types/Direction";
 import Rect from "./types/PopOverRect";
 import { browserClientRect } from "@/common/windowUtil";
 
-export const DEFAULT_DIRECTIONS:Direction[] = [Direction.ABOVE, Direction.BELOW, Direction.RIGHT, Direction.LEFT];
+const DEFAULT_DIRECTIONS:Direction[] = [Direction.ABOVE, Direction.BELOW, Direction.RIGHT, Direction.LEFT];
 
 function _domRectToRect(rect:DOMRect):Rect {
   return {

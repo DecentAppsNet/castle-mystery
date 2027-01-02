@@ -4,6 +4,7 @@
 import { assert } from "decent-portal";
 
 import { isPositionInRect } from "@/game/rectUtil";
+import { getPlayerSettings } from '@/settings';
 import BookState from "./types/BookState";
 import { hideBook } from "./drawing/bookAnimationUtil";
 import { calcPageRect, calcPageViewOffsetX, isLeftPageNo } from "./drawing/bookLayoutUtil";
@@ -88,8 +89,13 @@ export function onBookMouseDown(canvasX:number, canvasY:number, metaTime:number,
   if (id === 'prevPage') goPrevPage(metaTime, bookState, onCommitted);
   if (id === 'nextPage') goNextPage(metaTime, bookState, onCommitted);
   if (id === 'claim') {
-    const leftPageNo = bookState.pageNo % 2 === 1 ? bookState.pageNo : bookState.pageNo - 1;
-    claimBookConclusion(bookState, leftPageNo, metaTime);
+    const { pageNo } = bookState;
+    const leftPageNo = isLeftPageNo(pageNo) ? pageNo : pageNo - 1;
+    const page = bookState.pages[leftPageNo - 1];
+    void getPlayerSettings().then(({ epistemicStyle }) => {
+      if (bookState.pageNo !== pageNo || bookState.pages[leftPageNo - 1] !== page) return;
+      claimBookConclusion(bookState, leftPageNo, metaTime, epistemicStyle);
+    }).catch(console.error);
   }
   return false;
 }

@@ -115,15 +115,13 @@ function SettingsDialog({isOpen, onClose, initialGroupId}:Props) {
     getPlayerSettings().then(setSettings);
   }, []);
 
-  async function _saveAndClose() {
-    if (!settings) return;
+  async function _onSettingsChange(nextSettings:PlayerSettings) {
+    setSettings(nextSettings);
     try {
-      await updatePlayerSettings(settings);
+      await updatePlayerSettings(nextSettings);
     } catch(err) {
       console.error(err);
-      return;
     }
-    onClose();
   }
 
   const groupNames = groupOptions.map(o => o.displayName);
@@ -132,11 +130,10 @@ function SettingsDialog({isOpen, onClose, initialGroupId}:Props) {
     <ModalDialog title="Settings" onCancel={onClose} isOpen={isOpen}>
       <Selector optionNames={groupNames} selectedOptionNo={groupI} onChange={setGroupI} displayAsTabs/>
       <div className={styles.groupPanel}>
-        {settings === null ? null : _renderGroupContent(groupId, settings, setSettings)}
+        {settings === null ? null : _renderGroupContent(groupId, settings, _onSettingsChange)}
       </div>
       <DialogFooter>
-        <DialogButton text="Cancel" onClick={onClose} />
-        <DialogButton text="Save" onClick={_saveAndClose} isPrimary disabled={settings === null}/>
+        <DialogButton text="Close" onClick={onClose} isPrimary />
       </DialogFooter>
     </ModalDialog>
   );

@@ -6,7 +6,7 @@ import { clearSeed, setSeed } from '@/common/randUtil';
 import { hasTag } from '@/common/tagCharUtil';
 import { createAnswerSet } from '@/conclusions';
 import ClozeBlank from '@/conclusions/types/ClozeBlank';
-import { claimBookConclusion, updateBookClaim as advanceClaim, updateBookClaimControls } from '../bookClaimControlUtil';
+import { claimBookConclusion as startClaim, updateBookClaim as advanceClaim, updateBookClaimControls } from '../bookClaimControlUtil';
 import { calcBookClaimMessageAlpha } from '../bookClaimPresentationUtil';
 import { Codes } from '../instructionUtil';
 import { onBookMouseDown, onBookMouseOver, onBookMouseUp, onBookMouseWheel } from '@/book/eventHandlers';
@@ -19,9 +19,17 @@ import BookLayout from '@/book/drawing/types/BookLayout';
 import PieceSlotLayout from '@/book/drawing/types/PieceSlotLayout';
 import BookPage from '@/book/types/BookPage';
 import BookState, { createDefaultBookState } from '@/book/types/BookState';
+import { getPlayerSettings } from '@/settings';
+import { createDefaultPlayerSettings } from '@/settings/types/PlayerSettings';
+
+vi.mock('@/settings', () => ({ getPlayerSettings:vi.fn() }));
 
 const STARTED_AT = 12000;
 const reportStorageError = vi.fn();
+
+function claimBookConclusion(state:BookState, pageNo:number, time:number) {
+  startClaim(state, pageNo, time, 'experimenter');
+}
 
 function updateBookClaim(state:BookState, time:number) {
   advanceClaim(state, time, reportStorageError);
@@ -280,8 +288,10 @@ describe('book claim runtime', () => {
       expect(layout.controlLayout.controls.find(control => control.id === 'closeBook')?.isVisible).toBe(true);
     });
 
-    it('claims only the displayed conclusion when another spread has the same ID', () => {
+    it('uses the saved hint style and claims only the displayed conclusion when another spread has the same ID', async () => {
       const { bookState, page, blank, otherBlank, layout } = _createFixture(false, 3);
+      page.conclusion.incorrectGuessCount = 2;
+      vi.mocked(getPlayerSettings).mockResolvedValueOnce({ ...createDefaultPlayerSettings(), epistemicStyle:'purist' });
       const otherSpread = _createFixture(false, 1, page.conclusion.id);
       bookState.pages[0] = otherSpread.page;
       bookState.pieceStack.push(...otherSpread.bookState.pieceStack);
@@ -290,13 +300,14 @@ describe('book claim runtime', () => {
       const beforeConclusion = structuredClone(otherSpread.page.conclusion);
       const rect = findControlRect(layout.controlLayout, 'claim');
       onBookMouseDown(rect.x + rect.width / 2, rect.y + rect.height / 2, STARTED_AT, bookState, true);
-      expect(bookState.claimState?.page).toBe(page);
+      await vi.waitFor(() => expect(bookState.claimState?.page).toBe(page));
       expect(bookState.claimState?.conclusionPageI).toBe(2);
+      expect(hasTag(page.conclusion.lastGuessHintText, Codes.MILD_TWO_BLANKS)).toBe(true);
       claimBookConclusion(bookState, 1, STARTED_AT + 1);
       expect(bookState.claimState?.page).toBe(page);
       setSeed(503);
       updateBookClaim(bookState, STARTED_AT + 4500);
-      expect(page.conclusion.incorrectGuessCount).toBe(1);
+      expect(page.conclusion.incorrectGuessCount).toBe(3);
       expect([blank.playerAnswerIndex, otherBlank.playerAnswerIndex]).toEqual([-1, -1]);
       expect(otherSpread.page.conclusion).toEqual(beforeConclusion);
       expect(untouchedPieces).toEqual(beforePieces);

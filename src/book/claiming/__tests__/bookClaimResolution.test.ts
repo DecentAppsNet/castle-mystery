@@ -5,7 +5,7 @@ import { clearSeed, setSeed } from '@/common/randUtil';
 import { hasTag } from '@/common/tagCharUtil';
 import { createAnswerSet } from '@/conclusions';
 import ClozeBlank from '@/conclusions/types/ClozeBlank';
-import { claimBookConclusion, updateBookClaim as advanceClaim, updateBookClaimControls } from '../bookClaimControlUtil';
+import { claimBookConclusion as startClaim, updateBookClaim as advanceClaim, updateBookClaimControls } from '../bookClaimControlUtil';
 import { Codes, getConclusionPageInstructionText, getHintText } from '../instructionUtil';
 import { onBookMouseDown } from '@/book/eventHandlers';
 import { beginBookPieceDrag, findBookPieceAtPoint, getVisibleBookPieces,
@@ -16,12 +16,19 @@ import BookClaimState from '../types/BookClaimState';
 import BookPage from '@/book/types/BookPage';
 import BookState, { createDefaultBookState } from '@/book/types/BookState';
 import { pushLevelChanges } from '@/persistence/levelChangeQueue';
+import { getPlayerSettings } from '@/settings';
+import { createDefaultPlayerSettings } from '@/settings/types/PlayerSettings';
 
 vi.mock('@/persistence/levelChangeQueue', () => ({ pushLevelChanges:vi.fn() }));
+vi.mock('@/settings', () => ({ getPlayerSettings:vi.fn() }));
 
 const enqueue = vi.mocked(pushLevelChanges);
 const reportStorageError = vi.fn();
 const onClaimSettled = vi.fn<() => void>();
+
+function claimBookConclusion(state:BookState, pageNo:number, time:number) {
+  startClaim(state, pageNo, time, 'experimenter');
+}
 
 function updateBookClaim(state:BookState, time:number) {
   advanceClaim(state, time, reportStorageError, onClaimSettled);
@@ -329,13 +336,15 @@ describe('book claim resolution', () => {
     });
   });
 
-  it('routes a real hand-button click to claim only its conclusion', () => {
+  it('routes a real hand-button click to claim only its conclusion', async () => {
     const { bookState, page, otherBlank, layout } = _createFixture();
     otherBlank.correctAnswerIndexes.push(1);
     updateBookClaimControls(bookState);
     const rect = findControlRect(layout.controlLayout, 'claim');
+    vi.mocked(getPlayerSettings).mockResolvedValueOnce(createDefaultPlayerSettings());
     expect(onBookMouseDown(rect.x + rect.width / 2, rect.y + rect.height / 2, 123, bookState, true)).toBe(false);
-    expect(bookState.claimState).toMatchObject({ page, conclusionPageI:0, startedAt:123, correct:true, resultApplied:false });
+    await vi.waitFor(() => expect(bookState.claimState)
+      .toMatchObject({ page, conclusionPageI:0, startedAt:123, correct:true, resultApplied:false }));
     expect(page.conclusion.isComplete).toBe(false);
     updateBookClaim(bookState, 5622);
     expect(page.conclusion.isComplete).toBe(false);
@@ -495,7 +504,7 @@ describe('getConclusionPageInstructionText()', () => {
 
   it('shows the last failed claim hint only while all blanks are empty', () => {
     const { page, blank, otherBlank } = _createFixture();
-    page.conclusion.lastGuessHintText = getHintText(page.conclusion);
+    page.conclusion.lastGuessHintText = getHintText(page.conclusion, 'experimenter');
     page.conclusion.incorrectGuessCount = 1;
     blank.playerAnswerIndex = -1;
     expectInstruction(page, Codes.INSTRUCTION_FILL_BLANKS);

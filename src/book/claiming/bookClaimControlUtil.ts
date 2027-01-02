@@ -17,6 +17,7 @@ import BookPage from '../types/BookPage';
 import BookControlId from '../drawing/types/BookControlId';
 import { findVisitChapterTarget } from '../chapterNavigationUtil';
 import { getHintText } from './instructionUtil';
+import EpistemicStyle from '@/settings/types/EpistemicStyle';
 
 function _canClaim(page:BookPage|undefined):boolean {
   return page?.kind === 'conclusion' && canClaimConclusion(page.conclusion);
@@ -81,7 +82,7 @@ export function updateBookClaimControls(bookState:Readonly<BookState>, loadedLev
   }
 }
 
-export function claimBookConclusion(bookState:BookState, pageNo:number, metaTime:number):void {
+export function claimBookConclusion(bookState:BookState, pageNo:number, metaTime:number, epistemicStyle:EpistemicStyle):void {
   // Ignore stale clicks, noninteractive pages, and incomplete answer sets.
   const { layout } = bookState;
   const page = bookState.pages[pageNo - 1];
@@ -95,7 +96,7 @@ export function claimBookConclusion(bookState:BookState, pageNo:number, metaTime
   if (slots.length !== blanks.length || !blanks.every(blank => slots.some(slot => slot.blank === blank))) return;
   bookState.claimState = { conclusionPageI:pageNo - 1, page, blanks, correct:countConclusionMistakes(page.conclusion) === 0,
     startedAt:metaTime, resultApplied:false, ejectedCount:0 };
-  if (!bookState.claimState.correct) page.conclusion.lastGuessHintText = getHintText(page.conclusion);
+  if (!bookState.claimState.correct) page.conclusion.lastGuessHintText = getHintText(page.conclusion, epistemicStyle);
   bookState.hungryPieceSlot = null;
   bookState.pieceSlotTransitions = [];
   updateBookClaimControls(bookState);

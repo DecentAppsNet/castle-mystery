@@ -23,7 +23,7 @@ const analyticalPrefixes = [
 
 function analyticalCodesFor(selections:readonly string[], correctForFirst:number):Set<Codes> {
   const codes = Object.values(Codes).filter((code):code is Codes => typeof code === 'number');
-  const hints = analyticalPrefixes.map(prefix => getHintText(createGuess(3, selections, correctForFirst, prefix)));
+  const hints = analyticalPrefixes.map(prefix => getHintText(createGuess(3, selections, correctForFirst, prefix), 'experimenter'));
   return new Set(codes.filter(code => hints.some(hint => hasTag(hint, code))));
 }
 
@@ -52,12 +52,18 @@ describe('getHintText()', () => {
   ])('selects hint $code after $incorrectGuessCount failures with $correctCount of $blankCount correct',
     ({ incorrectGuessCount, blankCount, correctCount, code }) => {
       const selections = ['Alice', 'Bob', 'Carol', 'Dan', 'Eve', 'Frank'].slice(0, blankCount);
-      expect(hasTag(getHintText(createGuess(incorrectGuessCount, selections, correctCount)), code)).toBe(true);
+      expect(hasTag(getHintText(createGuess(incorrectGuessCount, selections, correctCount), 'experimenter'), code)).toBe(true);
     });
 
   it('counts a repeated selection as a mistake even when both blanks accept it', () => {
     const guess = createGuess(2, ['ALICE', 'ALICE'], 2);
-    expect(hasTag(getHintText(guess), Codes.GENEROUS_ONE_OF_TWO_TRUE)).toBe(true);
+    expect(hasTag(getHintText(guess, 'experimenter'), Codes.GENEROUS_ONE_OF_TWO_TRUE)).toBe(true);
+  });
+
+  it('caps late hints at the level allowed by the epistemic style', () => {
+    const guess = createGuess(3, ['CAT', 'CAR', 'BOAT', 'BAT'], 2);
+    expect(hasTag(getHintText(guess, 'purist'), Codes.MILD)).toBe(true);
+    expect(hasTag(getHintText(guess, 'reasoner'), Codes.GENEROUS_HALF_TRUE)).toBe(true);
   });
 
   it('offers common-letter hints for either answer group when each has a shared letter', () => {
