@@ -11,7 +11,7 @@ import DialogButton from "@/components/modalDialogs/DialogButton";
 import { getPlayerSettings, updatePlayerSettings } from "../theSettings";
 import Selector from "@/components/selector/Selector";
 
-type GroupId = 'video'|'audio'|'gameplay'|'developer';
+type GroupId = 'video'|'audio'|'gameplay'|'developer'|'controls';
 
 type Props = {
   isOpen:boolean,
@@ -23,6 +23,7 @@ const groupOptions:SettingOption[] = [
   {id:'gameplay', displayName:'Gameplay', explanation:null},
   {id:'video', displayName:'Video', explanation:null},
   {id:'audio', displayName:'Audio', explanation:null},
+  {id:'controls', displayName:'Controls', explanation:null},
   {id:'developer', displayName:'Developer', explanation:null}
 ];
 
@@ -63,11 +64,37 @@ function _renderGameplayContent(settings:PlayerSettings, setSettings:(settings:P
   </>
 }
 
+function _renderControlsContent() {
+  return (
+    <>
+      <h2>Game (when book is closed)</h2>
+      <ul>
+        <li>Hover over things you want to learn about.</li>
+        <li>Click on characters to change active character or press <span className={styles.key}>tab</span>.</li>
+        <li>Click on time slider to change position in time or press <span className={styles.key}>left/right</span></li>
+        <li>Click on play/pause button to toggle playback or press <span className={styles.key}>space</span>.</li>
+        <li>Click on book button to open the book or press <span className={styles.key}>B</span>.</li>
+        <li>Click on gear button to open main menu or press <span className={styles.key}>esc</span>.</li>
+        <li>Use mousewheel to adjust zoom level.</li>
+        <li>Other buttons on the screen can be hovered/clicked.</li>
+      </ul>
+      <h2>Book</h2>
+      <ul>
+        <li>Drag conclusion answers to fill in blanks.</li>
+        <li>Click on book to create a freeform text note. It may be dragged, edited, deleted.</li>
+        <li>Click on “X” button to close the book or press <span className={styles.key}>B</span></li>
+        <li>Other buttons on the screen can be hovered/clicked.</li>
+      </ul>
+    </>
+  );
+}
+
 function _renderGroupContent(groupId:GroupId, settings:PlayerSettings, setSettings:(settings:PlayerSettings) => void) {
   switch(groupId) {
     case 'video': return _renderNoSettingsAvailable();
     case 'audio': return _renderNoSettingsAvailable();
     case 'gameplay': return _renderGameplayContent(settings, setSettings);
+    case 'controls': return _renderControlsContent();
     case 'developer': return _renderDeveloperContent(settings, setSettings);
   }
 }

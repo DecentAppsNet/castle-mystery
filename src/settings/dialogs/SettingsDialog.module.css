@@ -24,3 +24,11 @@
 	padding-inline: .5vh;
 	font-size: 1.3vh;
 }
+
+.key {
+  font-family:'Courier New', Courier, monospace;
+  background-color: #999;
+  font-weight: bold;
+  border-radius:.5vh;
+  padding:.2vh;
+}
