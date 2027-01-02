@@ -6,6 +6,7 @@ import LevelView from "@/gameScreen/levelView/LevelView";
 import GameState from "@/game/types/GameState";
 import { changeLevel, loadDeveloperLevelUrls, resetLevel } from "./interactions/levels";
 import { urlToFilename } from '@/common/urlUtil';
+import { createKeyRepeatCheck } from '@/common/keyRepeatUtil';
 import { pushLevelChanges } from '@/persistence/levelChangeQueue';
 import type LevelViewHandle from './levelView/types/LevelViewHandle';
 import type LevelLoadRequest from './types/LevelLoadRequest';
@@ -223,6 +224,7 @@ function GameScreen({ inputDisabled, initialLevelUrl, onChangeScreen, onInitComp
 
   useLayoutEffect(() => {
     if (!gameState) return;
+    const shouldHandleKeyPress = createKeyRepeatCheck();
     const onKeyDown = (event:KeyboardEvent) => {
       if (isSettingsOpen) return;
       if (!_isViewInputDisabled() && levelViewRef.current?.isScrubTracking()) {
@@ -230,7 +232,10 @@ function GameScreen({ inputDisabled, initialLevelUrl, onChangeScreen, onInitComp
         return;
       }
       if (_isInputDisabled()) return;
-      if (event.repeat || _isEditableTarget(event.target)) return;
+      if (_isEditableTarget(event.target)) return;
+
+      const isTimelineArrow = event.code === "ArrowRight" || event.code === "ArrowLeft";
+      if (event.repeat && !isTimelineArrow) return;
 
       if (event.code === "KeyB") {
         if (modalDialogName || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -238,8 +243,9 @@ function GameScreen({ inputDisabled, initialLevelUrl, onChangeScreen, onInitComp
         return;
       }
 
-      if (event.code === "ArrowRight" || event.code === "ArrowLeft") {
+      if (isTimelineArrow) {
         event.preventDefault();
+        if (!shouldHandleKeyPress(event)) return;
         const findBeat = event.code === "ArrowRight" ? findNextTimelineBeat : findPreviousTimelineBeat;
         const beatTime = findBeat(gameState.baseRooms, gameState.timeline, gameState.time, gameState.activeCharacterId);
         changeTime(beatTime);
