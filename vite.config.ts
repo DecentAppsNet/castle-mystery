@@ -6,6 +6,57 @@ import react from '@vitejs/plugin-react';
 import fs from 'node:fs';
 import path from 'node:path';
 
+function caseSensitiveImportsPlugin():Plugin {
+  let root:string;
+  const entriesByDirectory = new Map<string, Set<string>>();
+
+  return {
+    name: 'case-sensitive-imports',
+    apply: 'build',
+    enforce: 'pre',
+    configResolved(config) {
+      root = config.root;
+    },
+    buildStart() {
+      entriesByDirectory.clear();
+    },
+    async resolveId(source, importer, options) {
+      if (!importer || (!source.startsWith('.') && !path.isAbsolute(source))) return null;
+      const resolved = await this.resolve(source, importer, { ...options, skipSelf:true });
+      if (!resolved || resolved.external) return resolved;
+
+      const requestedPath = source.split(/[?#]/, 1)[0];
+      const resolvedPath = resolved.id.split(/[?#]/, 1)[0];
+      const candidates = [resolvedPath];
+      const explicitPath = path.resolve(path.dirname(importer.split(/[?#]/, 1)[0]), requestedPath);
+      if (explicitPath !== resolvedPath && fs.existsSync(explicitPath)) candidates.push(explicitPath);
+
+      for (const candidate of candidates) {
+        if (!path.isAbsolute(candidate)) continue;
+        const relativePath = path.relative(root, candidate);
+        const segments = relativePath.split(path.sep);
+        if (segments[0] === '..' || path.isAbsolute(relativePath) || segments.includes('node_modules')) continue;
+
+        let directory = root;
+        for (const segment of segments) {
+          let entries = entriesByDirectory.get(directory);
+          if (!entries) {
+            entries = new Set(fs.readdirSync(directory));
+            entriesByDirectory.set(directory, entries);
+          }
+          if (!entries.has(segment)) {
+            const actualName = [...entries].find(entry => entry.toLowerCase() === segment.toLowerCase());
+            if (actualName) this.error(`Import ${JSON.stringify(source)} in ${importer} has incorrect casing: ${JSON.stringify(segment)} should be ${JSON.stringify(actualName)}.`);
+            break;
+          }
+          directory = path.join(directory, segment);
+        }
+      }
+      return resolved;
+    }
+  };
+}
+
 // `npm run dev-gen` only: serve a JSON list of the flat _gen.*.md candidate levels under
 // public/levels/ so the app can show them (prefixed "(GEN) ") in the level selector for manual
 // verification. Read fresh per request, so a newly generated candidate appears on a browser refresh
@@ -32,7 +83,7 @@ export default defineConfig(({mode}) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
     base: './',
-    plugins: [react(), ...(mode === 'dev-gen' ? [genLevelsIndexPlugin()] : [])],
+    plugins: [caseSensitiveImportsPlugin(), react(), ...(mode === 'dev-gen' ? [genLevelsIndexPlugin()] : [])],
     css: {
       modules: {
         scopeBehaviour: 'local',

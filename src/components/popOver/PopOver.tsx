@@ -1,7 +1,7 @@
 import { useState, useRef, ReactNode, MouseEvent, useEffect, CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 
-import styles from './Popover.module.css';
+import styles from './PopOver.module.css';
 import Direction from './types/Direction';
 import { calcPopoverPositionStyle, getTryDirections } from './popOverUtil';
 
