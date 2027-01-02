@@ -1,7 +1,7 @@
 {
   "name": "castle-mystery",
   "private": true,
-  "version": "0.0.10",
+  "version": "0.0.11",
   "type": "module",
   "scripts": {
     "cmgen": "node --experimental-strip-types scripts/cmgen.ts",
